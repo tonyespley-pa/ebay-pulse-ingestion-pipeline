@@ -10,6 +10,8 @@ import logging
 from dotenv import load_dotenv
 from pydantic import BaseModel, Field
 
+from utils import filter_mentions, save_to_csv, save_to_json
+
 load_dotenv()
 
 logger = logging.getLogger("bcr_api")
@@ -17,13 +19,10 @@ log_level = os.getenv('LOG_LEVEL', 'INFO').upper()
 logger.setLevel(getattr(logging, log_level, logging.INFO))
 
 GROUP_NAME = "insights-genie"
-NUMBER_OF_DAYS = 2
+SAMPLE_PERCENTAGE = 100
+NUMBER_OF_DAYS = 100
 END_DATE = (datetime.date.today() + datetime.timedelta(days=1)).isoformat() + "T05:00:00" # sample end date tomorrow to account for other timezones
 START_DATE = (datetime.date.today() - datetime.timedelta(days=NUMBER_OF_DAYS)).isoformat() + "T05:00:00"
-QUERY_LIST_START = 0
-NUMBER_OF_QUERIES = 7
-EXCEL_FILE_PATH = "downloads/excel/"
-JSON_FILE_PATH = "downloads/json/"
 
 
 # INFO: There is bug in the bwresources.py where the validate_query_search is using language instead of languages
@@ -58,10 +57,12 @@ class BWManager(BaseModel):
         for query in self.queries:
             query.update(
                 {
-                    "samplePercentage": 50,
+                    "samplePercentage": SAMPLE_PERCENTAGE,
                     "languages": ["en"]
                 }
             )
+            query["booleanQuery"] += " NOT (site:twitter.com)"
+        print(f"Added filters to {len(self.queries)} queries: samplePercentage={SAMPLE_PERCENTAGE}, languages=['en'], excluding twitter.com")
 
     def upload_queries(self):
         if not self.queries:
@@ -70,6 +71,9 @@ class BWManager(BaseModel):
             group_name=GROUP_NAME,
             query_data_list=self.queries
         )
+        wait_time = 30 + len(self.queries) * 2
+        print(f"Waiting for {wait_time} seconds to ensure queries are processed...")
+        time.sleep(wait_time)
 
     def extract_mentions(self):
         group_mentions = self.groups.get_mentions(
@@ -77,43 +81,8 @@ class BWManager(BaseModel):
             startDate=START_DATE,
             endDate=END_DATE
         )
+        print(f"Extracted {len(group_mentions)} mentions from Brandwatch")
         self.mentions = group_mentions
-
-    def save_to_json(self, filename: str = "mentions.json"):
-        timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
-        filename = JSON_FILE_PATH + timestamp + "_" + filename
-        if not os.path.exists(filename):
-            os.makedirs(os.path.dirname(filename), exist_ok=True)
-        with open(filename, "w") as f:
-            json.dump(self.mentions, f, indent=4)
-        print(f"Saved {len(self.mentions)} mentions to {filename}")
-
-    def save_to_csv(self, filename: str = "mentions.csv"):
-        timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
-        filename = EXCEL_FILE_PATH + timestamp + "_" + filename
-        if not os.path.exists(filename):
-            os.makedirs(os.path.dirname(filename), exist_ok=True)
-        df = pd.DataFrame(self.mentions)
-        df.to_csv(filename, index=False)
-        print(f"Saved {len(self.mentions)} mentions to {filename}")
-
-    def filter_mentions(self):
-        cols_to_keep = [
-            "author",
-            "contentSourceName",
-            "countryCode",
-            "date",
-            "fullText",
-            "queryName",
-            "reachEstimate", # in the UI it is "Reach (new)"
-            "title",
-            "url",
-        ]
-        filtered_mentions = []
-        for mention in self.mentions:
-            filtered_mention = {col: mention.get(col, None) for col in cols_to_keep}
-            filtered_mentions.append(filtered_mention)
-        self.mentions = filtered_mentions
 
     def deep_delete_group(self):
         """Delete the group and all its associated queries."""
@@ -122,62 +91,83 @@ class BWManager(BaseModel):
 
 # Helper functions for main execution flow
 
-def load_query_list(self, query_list_start: int, number_of_queries: int):
-    with open("query_list.json", "r") as f:
-        query_list = json.load(f)
-        self.queries = query_list[query_list_start:query_list_start + number_of_queries]
-
-
-def execute_brandwatch_pipeline(bw_manager : BWManager,query_list_start: int = QUERY_LIST_START, number_of_queries: int = NUMBER_OF_QUERIES):
+# Main execution functions
+def execute_brandwatch_pipeline(bw_manager : BWManager):
     """Execute the full Brandwatch pipeline from loading queries, extracting the mentions to deleting the group."""
     bw_manager.add_filters()
-    bw_manager.upload_queries()
-    bw_manager.extract_mentions()
-    bw_manager.filter_mentions()
-    bw_manager.save_to_csv()
-    bw_manager.save_to_json()
-    bw_manager.deep_delete_group()
+    bw_manager.upload_queries() # 8 api calls
+    bw_manager.extract_mentions() # 7 api calls * number of pages
+    mentions = filter_mentions(mentions=bw_manager.mentions) 
+    save_to_csv(mentions=mentions, filename="mentions_filtered.csv")
+    save_to_json(mentions=mentions, filename="mentions_filtered.json")
+    bw_manager.deep_delete_group() # 8 api calls?
 
 def download_mentions(bw_manager : BWManager):
+    """Download mentions without uploading queries or deleting the group."""
     bw_manager.extract_mentions()
-    bw_manager.save_to_csv(filename="mentions.csv")
-    bw_manager.save_to_json(filename="mentions.json")
-    bw_manager.filter_mentions()
-    bw_manager.save_to_csv(filename="mentions_filtered.csv")
-    bw_manager.save_to_json(filename="mentions_filtered.json")
+    mentions = filter_mentions(mentions=bw_manager.mentions)
+    save_to_csv(mentions=mentions, filename="mentions_filtered.csv")
+    save_to_json(mentions=mentions, filename="mentions_filtered.json")
 
-if __name__ == "__main__":
-    bwproject=BWProject(token=os.getenv("BRANDWATCH_TOKEN"), project = os.getenv("BRANDWATCH_PROJECT"))
-    groups=BWGroups(bwproject=bwproject)
+def single_query_processing(query_number : int = 0):
+    with open("new_marketplace_queries.json", "r") as f:
+        query_list = json.load(f)
+    print(f"Total queries in the list: {len(query_list)}")
+    if query_number >= len(query_list):
+        raise ValueError(f"Query number {query_number} is out of range. Total queries: {len(query_list)}")
+    query = query_list[query_number]
 
+    print(f"Processing single query '{query['name']}'"
+            f" with sample percentage {SAMPLE_PERCENTAGE}%"
+            f" from {START_DATE} to {END_DATE}")
+    
+    bw_manager = BWManager(
+        project = bwproject,
+        groups = groups,
+        queries = [query]
+    )
 
+    execute_brandwatch_pipeline(bw_manager)
 
-    with open("query_list.json", "r") as f:
-            query_list = json.load(f)
+def batch_processing(batch_size : int = 1, total_batches : int = 1):
+    with open("new_marketplace_queries.json", "r") as f:
+        query_list = json.load(f)
     print(f"Total queries in the list: {len(query_list)}")
 
-    batch_size = 7
     query_batches = [query_list[i:i + batch_size] for i in range(0, len(query_list), batch_size)]
+    query_batches = query_batches[:total_batches]
+    print(f"Total batches to process: {len(query_batches)}")
 
     for batch in query_batches:
-        print(f"Processing batch of {len(batch)} queries")
+        print(f"Processing batch of {len(batch)} queries"
+                f" with sample percentage {SAMPLE_PERCENTAGE}%"
+                f" from {START_DATE} to {END_DATE}")
+        print(f"batch: {batch}")
         bw_manager = BWManager(
             project = bwproject,
             groups = groups,
             queries = batch
         )
+
+        # Execute with retry logic
         try:
             execute_brandwatch_pipeline(bw_manager)
         except Exception as e:
             print(f"Error occurred: {e}")
-            print("Waiting for 1800 seconds (30min) before retrying...")
-            time.sleep(1800)
+            print("Waiting for 660 seconds (11min) before retrying...")
+            time.sleep(660)
             try:
                 execute_brandwatch_pipeline(bw_manager)
             except Exception as e:
                 print(f"Second attempt failed: {e}")
                 print("Skipping this batch and moving to the next one.")
 
-    # execute_brandwatch_pipeline(bw_manager)
+
+if __name__ == "__main__":
+    bwproject=BWProject(token=os.getenv("BRANDWATCH_TOKEN"), project = os.getenv("BRANDWATCH_PROJECT"))
+    groups=BWGroups(bwproject=bwproject)
+
+    single_query_processing(query_number=0)
+
 
     # download_mentions(bw_manager)
