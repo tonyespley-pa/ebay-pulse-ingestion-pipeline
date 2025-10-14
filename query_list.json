@@ -1,0 +1,111 @@
+[
+    {
+        "name": "eBay",
+        "booleanQuery": "eBay OR EBAY OR @eBay OR #eBay NOT (site:twitter.com)"
+    },
+    {
+        "name": "Walmart",
+        "booleanQuery": "Walmart OR @Walmart OR #Walmart OR \"Walmart.com\" NOT (site:twitter.com)"
+    },
+    {
+        "name": "WhatNot",
+        "booleanQuery": "WhatNot OR @WhatNot OR #WhatNot OR \"What Not\" OR Whatnot NOT (site:twitter.com)"
+    },
+    {
+        "name": "Temu",
+        "booleanQuery": "Temu OR @Temu_Official OR #Temu OR \"Temu.com\" OR \"shop temu\" NOT (site:twitter.com)"
+    },
+    {
+        "name": "Vinted",
+        "booleanQuery": "Vinted OR @Vinted OR #Vinted OR \"Vinted.com\" NOT (site:twitter.com)"
+    },
+    {
+        "name": "Mercari",
+        "booleanQuery": "Mercari OR @Mercari_app OR #Mercari OR \"Mercari.com\" NOT (site:twitter.com)"
+    },
+    {
+        "name": "Poshmark",
+        "booleanQuery": "Poshmark OR @Poshmark OR #Poshmark OR \"Poshmark.com\" NOT (site:twitter.com)"
+    },
+    {
+        "name": "Alibaba",
+        "booleanQuery": "Alibaba OR @Alibaba OR #Alibaba OR \"Alibaba.com\" NOT (site:twitter.com)"
+    },
+    {
+        "name": "AliExpress",
+        "booleanQuery": "AliExpress OR @AliExpress OR #AliExpress OR \"AliExpress.com\" NOT (site:twitter.com)"
+    },
+    {
+        "name": "Wish",
+        "booleanQuery": "Wish OR @Wish OR #Wish OR \"Wish.com\" OR \"shop wish\" NOT (site:twitter.com)"
+    },
+    {
+        "name": "Kaufland",
+        "booleanQuery": "Kaufland OR @Kaufland OR #Kaufland OR \"Kaufland.de\" NOT (site:twitter.com)"
+    },
+    {
+        "name": "Argos",
+        "booleanQuery": "Argos OR @Argos_Online OR #Argos OR \"Argos.co.uk\" NOT (site:twitter.com)"
+    },
+    {
+        "name": "Kleinanzeigen",
+        "booleanQuery": "Kleinanzeigen OR @Kleinanzeigen OR #Kleinanzeigen OR \"kleinanzeigen.de\" NOT (site:twitter.com)"
+    },
+    {
+        "name": "Momox",
+        "booleanQuery": "Momox OR @Momox OR #Momox OR \"Momox.de\" NOT (site:twitter.com)"
+    },
+    {
+        "name": "Idealo",
+        "booleanQuery": "Idealo OR @Idealo OR #Idealo OR \"Idealo.de\" NOT (site:twitter.com)"
+    },
+    {
+        "name": "Gumtree",
+        "booleanQuery": "Gumtree OR @Gumtree OR #Gumtree OR \"Gumtree.com\" NOT (site:twitter.com)"
+    },
+    {
+        "name": "TikTok Shop",
+        "booleanQuery": "\"TikTok Shop\" OR \"tiktok shop\" OR @TikTokShop OR #TikTokShop NOT (site:twitter.com)"
+    },
+    {
+        "name": "Shein",
+        "booleanQuery": "Shein OR @shein_official OR #Shein OR \"Shein.com\" NOT (site:twitter.com)"
+    },
+    {
+        "name": "Zalando",
+        "booleanQuery": "Zalando OR @Zalando OR #Zalando OR \"Zalando.com\" NOT (site:twitter.com)"
+    },
+    {
+        "name": "Vestiaire Collective",
+        "booleanQuery": "\"Vestiaire Collective\" OR @VestiaireC OR #VestiaireCollective OR vestiairecollective.com NOT (site:twitter.com)"
+    },
+    {
+        "name": "Grailed",
+        "booleanQuery": "Grailed OR @Grailed OR #Grailed OR \"Grailed.com\" NOT (site:twitter.com)"
+    },
+    {
+        "name": "Depop",
+        "booleanQuery": "Depop OR @Depop OR #Depop OR \"Depop.com\" NOT (site:twitter.com)"
+    },
+    {
+        "name": "SSENSE",
+        "booleanQuery": "SSENSE OR @SSENSE OR #SSENSE OR \"SSENSE.com\" NOT (site:twitter.com)"
+    },
+    {
+        "name": "TK Maxx",
+        "booleanQuery": "\"TK Maxx\" OR \"TK Max\" OR @tkmaxx OR #TKMaxx OR tkmaxx.com NOT (site:twitter.com)"
+    },
+    {
+        "name": "The RealReal",
+        "booleanQuery": "\"The RealReal\" OR @therealreal OR #TheRealReal OR therealreal.com NOT (site:twitter.com)"
+    },
+    {
+        "name": "StockX",
+        "booleanQuery": "StockX OR @StockX OR #StockX OR \"StockX.com\" NOT (site:twitter.com)"
+    },
+    {
+        "name": "Chrono24",
+        "booleanQuery": "Chrono24 OR @Chrono24 OR #Chrono24 OR \"Chrono24.com\" NOT (site:twitter.com)"
+    }
+]
+ 
