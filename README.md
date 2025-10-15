@@ -1,5 +1,16 @@
 # ingestor
 
+## Environment Setup
+
+To export the environment variables from `.env`, use:
+
+```bash
+set -a
+source .env
+set +a
+```
+
+
 ## Brandwatch API
 When you use the API for the first time you have to authenticate with Brandwatch. This will get you an access token. The access token is stored in a credentials file (`tokens.txt` in this example). Once you've authenticated your access token will be read from that file so you won't need to enter your password again (until your token expires).
 

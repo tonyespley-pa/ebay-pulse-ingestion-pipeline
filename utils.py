@@ -80,3 +80,9 @@ def join_cols(df : pd.DataFrame) -> pd.DataFrame:
     
     return df
 
+def load_queries_from_file(filename: str) -> list[dict]:
+    """Load queries from a JSON file."""
+    with open(filename, "r") as f:
+        queries = json.load(f)
+    print(f"Loaded {len(queries)} queries from {filename}")
+    return queries
