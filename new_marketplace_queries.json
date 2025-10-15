@@ -16,10 +16,6 @@
         "booleanQuery": "AliExpress OR @AliExpress OR #AliExpress OR \"AliExpress.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Wish",
-        "booleanQuery": "Wish OR @Wish OR #Wish OR \"Wish.com\" OR \"shop wish\" NOT (site:twitter.com)"
-    },
-    {
         "name": "Kaufland",
         "booleanQuery": "Kaufland OR @Kaufland OR #Kaufland OR \"Kaufland.de\" NOT (site:twitter.com)"
     },
