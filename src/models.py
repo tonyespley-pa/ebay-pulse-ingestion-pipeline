@@ -1,4 +1,5 @@
 import datetime
+import uuid
 from typing import List
 
 from loguru import logger
@@ -59,6 +60,7 @@ class QueryExecutionSpecification(BaseModel):
 
 
 class Post(BaseModel):
+    query_exec: QueryExecutionSpecification
     source: str
     country_code: str
     marketplace: str
