@@ -33,7 +33,7 @@ class QueryDefinition(BaseModel):
         may be smaller than the rest. Windows also run from right to left, starting
         with the given end_date, back to the start_date.
         """
-        if start_date > end_date:
+        if start_date >= end_date:
             raise ValueError("start_date must be before end_date")
 
         if start_date < self.start_date:
@@ -41,10 +41,10 @@ class QueryDefinition(BaseModel):
 
         result: List[datetime.date] = []
         run_date = end_date
-        while run_date > start_date:
+        while run_date >= start_date:
             logger.debug(run_date.isoformat())
-            result.append(run_date)
-            run_date = max(start_date, run_date - self.time_window)
+            result.append(max(start_date, run_date))
+            run_date = run_date - self.time_window
         return result
 
 

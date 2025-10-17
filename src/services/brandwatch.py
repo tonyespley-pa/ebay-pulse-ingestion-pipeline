@@ -71,6 +71,13 @@ class BWExtractor:
             nr_retries: int = 5,
             wait_seconds: int = 660,
     ):
+        """
+        A Brandwatch Extractor can extract Posts from Brandwatch. Defined by a
+        QueryExecutionSpecification.
+
+        **NOTE:** One can only ever have one Brandwatch extractor running at the same time
+        for the same contract.
+        """
         self.project: BWProject = project or _execute_with_retry(
             BWProject,
             token=settings.BRANDWATCH_TOKEN,
@@ -153,6 +160,6 @@ class BWExtractor:
                 publication_timestamp=mention.get("date"),
                 raw_properties=mention,
             )
-            for time_window in self.query_spec.windows()
+            for time_window in self.query_spec.windows
             for mention in self._extract_mentions(time_window)
         ]

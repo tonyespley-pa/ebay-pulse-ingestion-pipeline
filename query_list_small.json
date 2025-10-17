@@ -1,0 +1,7 @@
+[
+    {
+        "name": "eBay",
+        "booleanQuery": "eBay OR EBAY OR @eBay OR #eBay NOT (site:twitter.com)"
+    }
+]
+ 
