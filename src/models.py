@@ -21,7 +21,7 @@ class QueryDefinition(BaseModel):
         )
     )
 
-    def generate_date_windows(
+    def create_window_boundaries(
             self,
             start_date: datetime.date,
             end_date: datetime.date,
@@ -42,7 +42,6 @@ class QueryDefinition(BaseModel):
         result: List[datetime.date] = []
         run_date = end_date
         while run_date >= start_date:
-            logger.debug(run_date.isoformat())
             result.append(max(start_date, run_date))
             run_date = run_date - self.time_window
         return result
@@ -66,7 +65,7 @@ class QueryExecutionSpecification(BaseModel):
 
     @computed_field
     def windows(self) -> List[TimeWindow]:
-        windows_boundaries = self.query.generate_date_windows(
+        windows_boundaries = self.query.create_window_boundaries(
             start_date=self.start_date,
             end_date=self.end_date,
         )

@@ -36,22 +36,21 @@ def create_query_specs(
 
 
 @task
-def run_queries(query_specs: List[QueryExecutionSpecification]) -> List[QueryResults]:
-    logger.info("Running {nr_queries} queries", nr_queries=len(query_specs))
-    result: List[QueryResults] = list()
-    for query_spec in query_specs:
-        bw_manager = BWExtractor(query_spec)
-        result.append(
-            QueryResults(
-                query_spec=query_spec,
-                posts=bw_manager.extract_posts()
-            )
-        )
-    return result
+def run_single_query(query_spec: QueryExecutionSpecification) -> QueryResults:
+    logger.info("Running query '{query_name}'", query_name=query_spec.query.name)
+    bw_manager = BWExtractor(query_spec)
+    return QueryResults(
+        query_spec=query_spec,
+        posts=bw_manager.extract_posts()
+    )
 
 
 @task
-def write_posts(query_results: QueryResults, batch_size: int) -> None:
+def write_posts(
+        path: str,
+        query_results: QueryResults,
+        batch_size: int,
+) -> None:
     if len(query_results.posts) == 0:
         logger.warning(
             "There are no Posts for query '{query_name}' "
@@ -73,7 +72,7 @@ def write_posts(query_results: QueryResults, batch_size: int) -> None:
             "Writing posts to file {filename}",
             filename=filename,
         )
-        with open(filename, "w") as f:
+        with open(path + filename, "w") as f:
             for post in query_results.posts[i:i + batch_size]:
                 f.write(post.model_dump_json(exclude={"query_exec"}))
                 f.write("\n")
@@ -93,15 +92,14 @@ def pipeline(
         end_date=end_date,
     )
     queries_specs_future = create_query_specs.submit(filename, start_date, end_date)
-    queries_results_future = run_queries.submit(queries_specs_future)
+    queries_specs = queries_specs_future.result()
 
-    results_list = queries_results_future.result()
+    results_list: List[QueryResults] = [run_single_query(qs) for qs in queries_specs]
 
     write_futures = [
-        write_posts.submit(qr, batch_size=1000)
+        write_posts.submit("output/", qr, batch_size=1000)
         for qr in results_list
     ]
-
     for wf in write_futures:
         wf.result()
 
