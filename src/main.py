@@ -92,13 +92,16 @@ def pipeline(
         start_date=start_date,
         end_date=end_date,
     )
-    query_specs = create_query_specs(filename, start_date, end_date)
-    query_results = run_queries(query_specs)
-    write_posts.map(query_results)
+    queries_specs = create_query_specs(filename, start_date, end_date)
+    queries_results = run_queries(queries_specs)
+    write_posts.map(
+        query_results=queries_results,
+        batch_size=1000,
+    )
 
 
 def main():
-    start_date = datetime.date.today() - datetime.timedelta(days=2)
+    start_date = datetime.date.today() - datetime.timedelta(days=1)
     end_date = datetime.date.today()
     pipeline("query_list_small.json", start_date, end_date)
 
