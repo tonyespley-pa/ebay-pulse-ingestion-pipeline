@@ -92,12 +92,18 @@ def pipeline(
         start_date=start_date,
         end_date=end_date,
     )
-    queries_specs = create_query_specs(filename, start_date, end_date)
-    queries_results = run_queries(queries_specs)
-    write_posts.map(
-        query_results=queries_results,
-        batch_size=1000,
-    )
+    queries_specs_future = create_query_specs.submit(filename, start_date, end_date)
+    queries_results_future = run_queries.submit(queries_specs_future)
+
+    results_list = queries_results_future.result()
+
+    write_futures = [
+        write_posts.submit(qr, batch_size=1000)
+        for qr in results_list
+    ]
+
+    for wf in write_futures:
+        wf.result()
 
 
 def main():
