@@ -3,7 +3,7 @@ import uuid
 from typing import List
 
 from loguru import logger
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, model_validator, computed_field
 
 
 class QueryDefinition(BaseModel):
@@ -47,8 +47,8 @@ class QueryDefinition(BaseModel):
             run_date = max(start_date, run_date - self.time_window)
         return result
 
-class QueryExecutionSpecification(BaseModel):
-    query: QueryDefinition
+
+class TimeWindow(BaseModel):
     start_date: datetime.date
     end_date: datetime.date
 
@@ -59,8 +59,28 @@ class QueryExecutionSpecification(BaseModel):
         return self
 
 
+class QueryExecutionSpecification(BaseModel):
+    query: QueryDefinition
+    start_date: datetime.date
+    end_date: datetime.date
+
+    @computed_field
+    def windows(self) -> List[TimeWindow]:
+        windows_boundaries = self.query.generate_date_windows(
+            start_date=self.start_date,
+            end_date=self.end_date,
+        )
+        return [
+            TimeWindow(
+                start_date=windows_boundaries[i + 1],
+                end_date=windows_boundaries[i],
+            )
+            for i in range(0, len(windows_boundaries) - 1)
+        ]
+
+
 class Post(BaseModel):
-    query_exec: QueryExecutionSpecification
+    query_spec: QueryExecutionSpecification
     source: str
     country_code: str
     marketplace: str
@@ -70,3 +90,8 @@ class Post(BaseModel):
     reach: int
     publication_timestamp: datetime.datetime
     raw_properties: dict
+
+
+class QueryResults(BaseModel):
+    query_spec: QueryExecutionSpecification
+    posts: List[Post]

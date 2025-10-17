@@ -1,129 +1,76 @@
 import datetime
-from collections import defaultdict, namedtuple
-from itertools import chain  #, batched
-from typing import List, Dict, Any, TypeVar, DefaultDict, Tuple
+import json
+from typing import List
 
 from loguru import logger
 from prefect import flow, task
 
-from models import QueryDefinition, QueryExecutionSpecification, Post
+from models import QueryDefinition, QueryExecutionSpecification, Post, QueryResults
 from services.brandwatch import BWExtractor
-
-
-BatchedPosts = namedtuple("BatchedPosts", ["index", "posts"])
-
-
-@task
-def create_queries() -> List[QueryDefinition]:
-    return [
-        QueryDefinition(
-            name="eBay",
-            query="eBay OR EBAY OR @eBay OR #eBay NOT (site:twitter.com)"
-        )
-    ]
 
 
 @task
 def create_query_specs(
-        query: QueryDefinition,
+        filename: str,
         start_date: datetime.date,
         end_date: datetime.date,
 ) -> List[QueryExecutionSpecification]:
-    logger.debug(
-        "Creating query specs for query '{query_name}' of type '{query_type}'",
-        query_name=query.name,
-        query_type=type(query),
-    )
-    windows = query.generate_date_windows(start_date=start_date, end_date=end_date)
-    logger.debug(
-        "Got {nr_windows} window(s) for query '{query_name}': {windows}",
-        nr_windows=len(windows),
-        query_name=query.name,
-        windows=str(windows),
-    )
+    logger.info("Creating query specs from {filename}", filename=filename)
+
+    with open(filename) as f:
+        query_configs = json.load(f)
+    logger.info("Creating {nr_queries} queries", nr_queries=len(query_configs))
+
     return [
         QueryExecutionSpecification(
-            query=query,
-            start_date=windows[i + 1],
-            end_date=windows[i],
+            query = QueryDefinition(
+                name=query_config.get("name"),
+                query=query_configs.get("booleanQuery"),
+                # TODO using defaults now, may want to specify in config
+            ),
+            start_date=start_date,
+            end_date=end_date,
         )
-        for i in range(0, len(windows) - 1)
+        for query_config in query_configs
     ]
 
 
 @task
-def flatten_specs(
-        specs_lists: List[List[QueryExecutionSpecification]]
-) -> List[QueryExecutionSpecification]:
-    return list(chain(*specs_lists))
-
-
-@task
-def create_batches(posts_per_query: List[List[Post]], batch_size: int = 1000) -> List[BatchedPosts]:
-    """
-    Creates batches from lists of posts (one list per query spec).
-    Returns a flat list of BatchedPosts, each containing the starting index
-    within its source list and the corresponding slice of posts.
-    Max batch size defaults to 1000.
-    """
-    logger.debug(
-        "Creating batches of (max) batch size '{batch_size}'",
-        batch_size=batch_size,
-    )
-    batches: List[BatchedPosts] = []
-    for posts in posts_per_query:
-        for i in range(0, len(posts), batch_size):
-            batches.append(BatchedPosts(i, posts[i:(i + batch_size)]))
-    return batches
-
-
-@task
-def run_queries(query_specs: List[QueryExecutionSpecification]) -> List[List[Post]]:
-    result: List[List[Post]] = list()
+def run_queries(query_specs: List[QueryExecutionSpecification]) -> List[QueryResults]:
+    result: List[QueryResults] = list()
     for query_spec in query_specs:
         bw_manager = BWExtractor(query_spec)
-        result.append(bw_manager.extract_posts())
-    logger.debug(
-        "Retrieved {nr_posts} posts from {nr_queries} queries",
-        nr_posts=sum(len(ps) for ps in result),
-        nr_queries=len(query_specs),
-    )
+        result.append(
+            QueryResults(
+                query_spec=query_spec,
+                posts=bw_manager.extract_posts()
+            )
+        )
     return result
 
 
 @task
-def write_post(batched_posts: BatchedPosts):
-    print(batched_posts)
-    return
-
-    if len(batched_posts.posts) == 0:
+def write_posts(query_results: QueryResults, batch_size: int) -> None:
+    if len(query_results.posts) == 0:
         return
-
-    first_post = batched_posts.posts[0]
-    filename = (
-        f"posts-{first_post.query_exec.query.query}-"
-        f"{first_post.query_exec.start_date.isoformat()}-"
-        f"{first_post.query_exec.end_date.isoformat()}-"
-        f"{batched_posts.index:04}.jsonl"
+    filename_base = (
+        f"posts-{query_results.query_spec.query.name}-"
+        f"{query_results.query_spec.start_date.isoformat()}-"
+        f"{query_results.query_spec.end_date.isoformat()}-"
     )
-    with open(filename, "w") as f:
-        for post in batched_posts.posts:
-            f.write(post.model_dump_json(exclude={"query_exec"}))
-            f.write("\n")
+    for i in range(0, len(query_results.posts), batch_size):
+        filename = filename_base + f"{i:04}.jsonl"
+        with open(filename, "w") as f:
+            for post in query_results.posts[i:i + batch_size]:
+                f.write(post.model_dump_json(exclude={"query_exec"}))
+                f.write("\n")
 
 
 @flow
 def pipeline(start_date: datetime.date, end_date: datetime.date):
-    queries = create_queries()
-    query_spec_lists = create_query_specs.map(
-        query=queries,
-        start_date=start_date,
-        end_date=end_date,
-    )
-    query_specs = flatten_specs(query_spec_lists)
-    posts_per_query_spec = run_queries(query_specs)
-    post_batches = create_batches(posts_per_query_spec)
-    write_post.map(post_batches)  # map over flat list of BatchedPosts
+    query_specs = create_query_specs()
+    query_results = run_queries(query_specs)
+    write_posts.map(query_results)
 
 
 def main():

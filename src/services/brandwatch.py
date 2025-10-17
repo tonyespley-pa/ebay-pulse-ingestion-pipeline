@@ -1,12 +1,13 @@
+import datetime
 import time
-from typing import Optional, Any, TypeVar, List
+from typing import Optional, Any, TypeVar, List, Dict
 from collections.abc import Callable
 
 from bcr_api.bwproject import BWProject, BWUser
 from bcr_api.bwresources import BWGroups, BWQueries
 from loguru import logger
 
-from models import QueryExecutionSpecification, Post
+from models import QueryExecutionSpecification, Post, QueryDefinition, TimeWindow
 from settings import settings
 
 
@@ -65,7 +66,7 @@ class BWExtractor:
 
     def __init__(
             self,
-            query_exec: QueryExecutionSpecification,
+            query_spec: QueryExecutionSpecification,
             project: Optional[BWProject] = None,
             nr_retries: int = 5,
             wait_seconds: int = 660,
@@ -77,24 +78,24 @@ class BWExtractor:
         )
         self.queries = BWQueries(self.project)
 
-        self.query_exec = query_exec
+        self.query_spec = query_spec
         self.nr_retries = nr_retries
         self.wait_seconds = wait_seconds
 
         if self._query_exists():
             logger.info(
                 "Removing existing query '{query_name}'",
-                query_name=self.query_exec.query.name,
+                query_name=self.query_spec.query.name,
             )
         self._upload_query()
 
     def _query_exists(self) -> bool:
         logger.debug(
             "Checking if query '{query_name}' already exists in the Brandwatch project",
-            query_name=self.query_exec.query.name,
+            query_name=self.query_spec.query.name,
         )
         try:
-            resource_id = self.queries.get_resource_id(self.query_exec.query.name)
+            resource_id = self.queries.get_resource_id(self.query_spec.query.name)
             return self.queries.check_resource_exists(resource_id)
         except KeyError:
             return False
@@ -102,44 +103,49 @@ class BWExtractor:
     def _remove_query(self):
         logger.debug(
             "Removing query '{query_name}' from the Brandwatch project",
-            query_name=self.query_exec.query.name,
+            query_name=self.query_spec.query.name,
         )
         _execute_with_retry(
             self.queries.delete,
-            self.query_exec.query.name,
+            self.query_spec.query.name,
         )
 
     def _upload_query(self):
         logger.debug(
             "Uploading query '{query_name}' to the Brandwatch project",
-            query_name=self.query_exec.query.name,
+            query_name=self.query_spec.query.name,
         )
         _execute_with_retry(
             self.queries.upload,
-            name=self.query_exec.query.name,
-            booleanQuery=self.query_exec.query.query,
-            languages=self.query_exec.query.languages,
-            samplePercentage=self.query_exec.query.sample_percentage,
-            startDate=self.query_exec.query.start_date.isoformat(),
+            name=self.query_spec.query.name,
+            booleanQuery=self.query_spec.query.query,
+            languages=self.query_spec.query.languages,
+            samplePercentage=self.query_spec.query.sample_percentage,
+            startDate=self.query_spec.query.start_date.isoformat(),
+        )
+
+    def _extract_mentions(
+            self,
+            time_window: TimeWindow,
+    ) -> List[Dict[str, Any]]:
+        logger.debug(
+            "Extracting posts from '{query_name}' on the Brandwatch project",
+            query_name=self.query_spec.query.name,
+        )
+        return _execute_with_retry(
+            self.queries.get_mentions,
+            name=self.query_spec.query.name,
+            startDate=time_window.start_date.isoformat(),
+            endDate=time_window.end_date.isoformat(),
         )
 
     def extract_posts(self) -> List[Post]:
-        logger.debug(
-            "Extracting posts from '{query_name}' on the Brandwatch project",
-            query_name=self.query_exec.query.name,
-        )
-        mentions = _execute_with_retry(
-            self.queries.get_mentions,
-            name=self.query_exec.query.name,
-            startDate=self.query_exec.start_date.isoformat(),
-            endDate=self.query_exec.end_date.isoformat(),
-        )
         return [
             Post(
-                query_exec=self.query_exec,
+                query_spec=self.query_spec,
                 source=mention.get("contentSourceName"),
                 country_code=mention.get("countryCode") or "oth",
-                marketplace=self.query_exec.query.name,
+                marketplace=self.query_spec.query.name,
                 content=mention.get("fullText"),
                 url=mention.get("url"),
                 author=mention.get("author"),
@@ -147,5 +153,6 @@ class BWExtractor:
                 publication_timestamp=mention.get("date"),
                 raw_properties=mention,
             )
-            for mention in mentions
+            for time_window in self.query_spec.windows()
+            for mention in self._extract_mentions(time_window)
         ]
