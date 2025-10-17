@@ -32,7 +32,7 @@ def create_query_specs(
     ]
 
 
-@task
+@task(persist_result=False)
 def run_single_query(query_spec: QueryExecutionSpecification) -> QueryResults:
     logger.info("Running query '{query_name}'", query_name=query_spec.query.name)
     bw_manager = BWExtractor(query_spec)
@@ -85,7 +85,11 @@ def write_posts(
             posts=query_results.posts[(i * batch_size): ((i+1) * batch_size)]
         )
         with open(path + filename, "w") as f:
-            f.write(result_batch.model_dump_json())
+            f.write(
+                result_batch.model_dump_json(
+                    exclude={"query_spec": {"windows"}}
+                )
+            )
 
 
 @flow

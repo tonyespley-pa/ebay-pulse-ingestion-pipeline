@@ -64,7 +64,7 @@ class QueryExecutionSpecification(BaseModel):
     end_date: datetime.date
 
     @computed_field
-    def _windows(self) -> List[TimeWindow]:
+    def windows(self) -> List[TimeWindow]:
         windows_boundaries = self.query.create_window_boundaries(
             start_date=self.start_date,
             end_date=self.end_date,
