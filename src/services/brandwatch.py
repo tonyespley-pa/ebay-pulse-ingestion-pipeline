@@ -167,6 +167,6 @@ class BWExtractor:
                 publication_timestamp=mention.get("date"),
                 raw_properties=mention,
             )
-            for time_window in self.query_spec.windows
+            for time_window in self.query_spec._windows
             for mention in self._extract_mentions(time_window)
         ]

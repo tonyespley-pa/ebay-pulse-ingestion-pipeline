@@ -1,7 +1,7 @@
 import datetime
 import hashlib
 import json
-from typing import List
+from typing import List, Dict
 
 from loguru import logger
 from prefect import flow, task
@@ -12,11 +12,11 @@ from services.brandwatch import BWExtractor
 
 @task
 def create_query_specs(
-        query_config: Dict,
+        query_configs: List[Dict],
         start_date: datetime.date,
         end_date: datetime.date,
 ) -> List[QueryExecutionSpecification]:
-    logger.info("Creating {nr_queries} queries", nr_queries=len(query_config))
+    logger.info("Creating {nr_queries} queries", nr_queries=len(query_configs))
 
     return [
         QueryExecutionSpecification(
@@ -28,7 +28,7 @@ def create_query_specs(
             start_date=start_date,
             end_date=end_date,
         )
-        for query_config in query_config
+        for query_config in query_configs
     ]
 
 
@@ -62,7 +62,8 @@ def write_posts(
 
     nr_batches = -(len(query_results.posts) // -batch_size)  # ceil integer fraction
     filename_base = (
-        f"posts-{query_results.query_spec.query.name}-"
+        f"posts-{query_config_file_hash}-"
+        f"{query_results.query_spec.query.name}-"
         f"{query_results.query_spec.start_date.isoformat()}-"
         f"{query_results.query_spec.end_date.isoformat()}-"
     )
@@ -75,7 +76,7 @@ def write_posts(
         "nr_batches": nr_batches,
     }
     for i in range(0, nr_batches):
-        filename = filename_base + f"{i:03}.jsonl"
+        filename = filename_base + f"{i:03}.json"
         logger.debug("Writing posts to file {filename}", filename=filename)
         result_batch = QueryResultsBatch(
             **result_config,
@@ -106,7 +107,11 @@ def pipeline(
     config_file_hash = hashlib.md5(file_content.encode("utf-8")).hexdigest()
     query_config = json.loads(file_content)
 
-    queries_specs_future = create_query_specs.submit(filename, start_date, end_date)
+    queries_specs_future = create_query_specs.submit(
+        query_configs=query_config,
+        start_date=start_date,
+        end_date=end_date,
+    )
     queries_specs = queries_specs_future.result()
 
     results_list: List[QueryResults] = [run_single_query(qs) for qs in queries_specs]
