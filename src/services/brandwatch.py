@@ -1,13 +1,12 @@
-import datetime
 import time
 from typing import Optional, Any, TypeVar, List, Dict
 from collections.abc import Callable
 
 from bcr_api.bwproject import BWProject, BWUser
-from bcr_api.bwresources import BWGroups, BWQueries
+from bcr_api.bwresources import BWQueries
 from loguru import logger
 
-from models import QueryExecutionSpecification, Post, QueryDefinition, TimeWindow
+from models import QueryExecutionSpecification, Post, TimeWindow
 from settings import settings
 
 
@@ -100,17 +99,17 @@ class BWExtractor:
         if self._query_exists():
             logger.info(
                 "Removing existing query '{query_name}'",
-                query_name=self.query_spec.query.name,
+                query_name=settings.BRANDWATCH_QUERY_NAME,
             )
         self._upload_query()
 
     def _query_exists(self) -> bool:
         logger.debug(
             "Checking if query '{query_name}' already exists in the Brandwatch project",
-            query_name=self.query_spec.query.name,
+            query_name=settings.BRANDWATCH_QUERY_NAME,
         )
         try:
-            resource_id = self.queries.get_resource_id(self.query_spec.query.name)
+            resource_id = self.queries.get_resource_id(settings.BRANDWATCH_QUERY_NAME)
             return self.queries.check_resource_exists(resource_id)
         except KeyError:
             return False
@@ -118,21 +117,21 @@ class BWExtractor:
     def _remove_query(self):
         logger.debug(
             "Removing query '{query_name}' from the Brandwatch project",
-            query_name=self.query_spec.query.name,
+            query_name=settings.BRANDWATCH_QUERY_NAME,
         )
         _execute_with_retry(
             self.queries.delete,
-            self.query_spec.query.name,
+            settings.BRANDWATCH_QUERY_NAME,
         )
 
     def _upload_query(self):
         logger.debug(
             "Uploading query '{query_name}' to the Brandwatch project",
-            query_name=self.query_spec.query.name,
+            query_name=settings.BRANDWATCH_QUERY_NAME,
         )
         _execute_with_retry(
             self.queries.upload,
-            name=self.query_spec.query.name,
+            name=settings.BRANDWATCH_QUERY_NAME,
             booleanQuery=self.query_spec.query.query,
             languages=self.query_spec.query.languages,
             samplePercentage=self.query_spec.query.sample_percentage,
@@ -149,7 +148,7 @@ class BWExtractor:
         )
         return _execute_with_retry(
             self.queries.get_mentions,
-            name=self.query_spec.query.name,
+            name=settings.BRANDWATCH_QUERY_NAME,
             startDate=time_window.start_date.isoformat(),
             endDate=time_window.end_date.isoformat(),
         )

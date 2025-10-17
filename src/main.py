@@ -140,9 +140,9 @@ def pipeline(
 
 
 def main():
-    start_date = datetime.date.today() - datetime.timedelta(days=1)
+    start_date = datetime.date.today() - datetime.timedelta(days=3)
     end_date = datetime.date.today()
-    pipeline("query_list_small.json", start_date, end_date)
+    pipeline("query_list.json", start_date, end_date)
 
 
 if __name__ == "__main__":
