@@ -79,7 +79,6 @@ class QueryExecutionSpecification(BaseModel):
 
 
 class Post(BaseModel):
-    query_spec: QueryExecutionSpecification
     source: str
     country_code: str
     marketplace: str
@@ -94,3 +93,13 @@ class Post(BaseModel):
 class QueryResults(BaseModel):
     query_spec: QueryExecutionSpecification
     posts: List[Post]
+
+
+class QueryResultsBatch(QueryResults):
+    query_config_file: str
+    query_config_file_hash: str
+    run_timestamp: datetime.datetime
+    output_file: str
+    nr_posts: int
+    nr_batches: int
+    batch_nr: int

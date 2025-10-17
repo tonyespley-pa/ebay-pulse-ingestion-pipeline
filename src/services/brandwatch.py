@@ -34,6 +34,14 @@ def _execute_with_retry(
         *args: Any,
         **kwargs: Any,
 ) -> _T:
+    """
+    This function takes a callable and args and kwargs, calls the function with these
+    parameters. When that call throws an exception, this function waits a predefined
+    number of seconds (_WAIT_SECONDS) before retrying. It tries a maximum of _NR_RETRIES.
+
+    The result of calling the callable is returned - or if the maximum number of retries
+    is reached, a TimeoutError is raised.
+    """
     retry_count = _NR_RETRIES
     while retry_count > 0:
         try:
@@ -149,7 +157,6 @@ class BWExtractor:
     def extract_posts(self) -> List[Post]:
         return [
             Post(
-                query_spec=self.query_spec,
                 source=mention.get("contentSourceName"),
                 country_code=mention.get("countryCode") or "oth",
                 marketplace=self.query_spec.query.name,

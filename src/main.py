@@ -1,25 +1,22 @@
 import datetime
+import hashlib
 import json
 from typing import List
 
 from loguru import logger
 from prefect import flow, task
 
-from models import QueryDefinition, QueryExecutionSpecification, QueryResults
+from models import QueryDefinition, QueryExecutionSpecification, QueryResults, QueryResultsBatch
 from services.brandwatch import BWExtractor
 
 
 @task
 def create_query_specs(
-        filename: str,
+        query_config: Dict,
         start_date: datetime.date,
         end_date: datetime.date,
 ) -> List[QueryExecutionSpecification]:
-    logger.info("Creating query specs from {filename}", filename=filename)
-
-    with open(filename) as f:
-        query_configs = json.load(f)
-    logger.info("Creating {nr_queries} queries", nr_queries=len(query_configs))
+    logger.info("Creating {nr_queries} queries", nr_queries=len(query_config))
 
     return [
         QueryExecutionSpecification(
@@ -31,7 +28,7 @@ def create_query_specs(
             start_date=start_date,
             end_date=end_date,
         )
-        for query_config in query_configs
+        for query_config in query_config
     ]
 
 
@@ -48,6 +45,8 @@ def run_single_query(query_spec: QueryExecutionSpecification) -> QueryResults:
 @task
 def write_posts(
         path: str,
+        query_config_file: str,
+        query_config_file_hash: str,
         query_results: QueryResults,
         batch_size: int,
 ) -> None:
@@ -61,21 +60,31 @@ def write_posts(
         )
         return
 
+    nr_batches = -(len(query_results.posts) // -batch_size)  # ceil integer fraction
     filename_base = (
         f"posts-{query_results.query_spec.query.name}-"
         f"{query_results.query_spec.start_date.isoformat()}-"
         f"{query_results.query_spec.end_date.isoformat()}-"
     )
-    for i in range(0, len(query_results.posts), batch_size):
-        filename = filename_base + f"{i:04}.jsonl"
-        logger.debug(
-            "Writing posts to file {filename}",
-            filename=filename,
+    result_config = {
+        "query_spec": query_results.query_spec,
+        "query_config_file": query_config_file,
+        "query_config_file_hash": query_config_file_hash,
+        "run_timestamp": datetime.datetime.now(),
+        "nr_posts": len(query_results.posts),
+        "nr_batches": nr_batches,
+    }
+    for i in range(0, nr_batches):
+        filename = filename_base + f"{i:03}.jsonl"
+        logger.debug("Writing posts to file {filename}", filename=filename)
+        result_batch = QueryResultsBatch(
+            **result_config,
+            output_file=filename,
+            batch_nr=i,
+            posts=query_results.posts[(i * batch_size): ((i+1) * batch_size)]
         )
         with open(path + filename, "w") as f:
-            for post in query_results.posts[i:i + batch_size]:
-                f.write(post.model_dump_json(exclude={"query_exec"}))
-                f.write("\n")
+            f.write(result_batch.model_dump_json())
 
 
 @flow
@@ -91,14 +100,26 @@ def pipeline(
         start_date=start_date,
         end_date=end_date,
     )
+    with open(filename) as f:
+        file_content = f.read()
+
+    config_file_hash = hashlib.md5(file_content.encode("utf-8")).hexdigest()
+    query_config = json.loads(file_content)
+
     queries_specs_future = create_query_specs.submit(filename, start_date, end_date)
     queries_specs = queries_specs_future.result()
 
     results_list: List[QueryResults] = [run_single_query(qs) for qs in queries_specs]
 
     write_futures = [
-        write_posts.submit("output/", qr, batch_size=1000)
-        for qr in results_list
+        write_posts.submit(
+            path="output/",
+            query_config_file=filename,
+            query_config_file_hash=config_file_hash,
+            query_results=query_results,
+            batch_size=1000,
+        )
+        for query_results in results_list
     ]
     for wf in write_futures:
         wf.result()
