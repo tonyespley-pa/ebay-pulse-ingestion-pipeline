@@ -118,18 +118,23 @@ def pipeline(
     )
     queries_specs = queries_specs_future.result()
 
-    results_list: List[QueryResults] = [run_single_query(qs) for qs in queries_specs]
-
-    write_futures = [
-        write_posts.submit(
-            path="output/",
-            query_config_file=filename,
-            query_config_file_hash=config_file_hash,
-            query_results=query_results,
-            batch_size=1000,
+    # Start writing as soon as each query finishes; ensure only one extraction at a time
+    write_futures = []
+    for qs in queries_specs:
+        result_future = run_single_query.submit(qs)
+        write_futures.append(
+            write_posts.submit(
+                path="output/",
+                query_config_file=filename,
+                query_config_file_hash=config_file_hash,
+                query_results=result_future,
+                batch_size=1000,
+            )
         )
-        for query_results in results_list
-    ]
+        # Block starting the next extraction until this one is done to keep sequential behavior
+        result_future.result()
+
+    # Wait for all writes to finish
     for wf in write_futures:
         wf.result()
 
