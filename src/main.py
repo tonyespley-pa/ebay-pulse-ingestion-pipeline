@@ -21,7 +21,7 @@ def create_query_specs(
     return [
         QueryExecutionSpecification(
             query = QueryDefinition(
-                name=query_config.get("name"),
+                marketplace=query_config.get("name"),
                 query=query_config.get("booleanQuery"),
                 # TODO using defaults now, may want to specify in config
             ),
@@ -34,7 +34,10 @@ def create_query_specs(
 
 @task(persist_result=False)
 def run_single_query(query_spec: QueryExecutionSpecification) -> QueryResults:
-    logger.info("Running query '{query_name}'", query_name=query_spec.query.name)
+    logger.info(
+        "Running query for marketplace '{marketplace}'",
+        marketplace=query_spec.query.marketplace,
+    )
     bw_manager = BWExtractor(query_spec)
     return QueryResults(
         query_spec=query_spec,
@@ -54,7 +57,7 @@ def write_posts(
         logger.warning(
             "There are no Posts for query '{query_name}' "
             "between {start_date} and {end_date}",
-            query_name=query_results.query_spec.query.name,
+            query_name=query_results.query_spec.query.marketplace,
             start_date=query_results.query_spec.start_date,
             end_date=query_results.query_spec.end_date,
         )
@@ -63,7 +66,7 @@ def write_posts(
     nr_batches = -(len(query_results.posts) // -batch_size)  # ceil integer fraction
     filename_base = (
         f"posts-{query_config_file_hash}-"
-        f"{query_results.query_spec.query.name}-"
+        f"{query_results.query_spec.query.marketplace}-"
         f"{query_results.query_spec.start_date.isoformat()}-"
         f"{query_results.query_spec.end_date.isoformat()}-"
     )

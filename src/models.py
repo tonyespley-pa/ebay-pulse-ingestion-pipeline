@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field, model_validator, computed_field
 
 
 class QueryDefinition(BaseModel):
-    name: str
+    marketplace: str
     query: str
     time_window: datetime.timedelta = Field(
         default_factory=lambda: datetime.timedelta(days=1),

@@ -126,8 +126,8 @@ class BWExtractor:
 
     def _upload_query(self):
         logger.debug(
-            "Uploading query '{query_name}' to the Brandwatch project",
-            query_name=settings.BRANDWATCH_QUERY_NAME,
+            "Uploading query for marketplace '{marketplace}' to the Brandwatch project",
+            marketplace=self.query_spec.query.marketplace,
         )
         _execute_with_retry(
             self.queries.upload,
@@ -143,8 +143,8 @@ class BWExtractor:
             time_window: TimeWindow,
     ) -> List[Dict[str, Any]]:
         logger.debug(
-            "Extracting posts from '{query_name}' on the Brandwatch project",
-            query_name=self.query_spec.query.name,
+            "Extracting posts for marketplace '{marketplace}' on the Brandwatch project",
+            marketplace=self.query_spec.query.marketplace,
         )
         return _execute_with_retry(
             self.queries.get_mentions,
@@ -158,7 +158,7 @@ class BWExtractor:
             Post(
                 source=mention.get("contentSourceName"),
                 country_code=mention.get("countryCode") or "oth",
-                marketplace=self.query_spec.query.name,
+                marketplace=self.query_spec.query.marketplace,
                 content=mention.get("fullText"),
                 url=mention.get("url"),
                 author=mention.get("author"),
