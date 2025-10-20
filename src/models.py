@@ -1,8 +1,6 @@
 import datetime
-import uuid
 from typing import List
 
-from loguru import logger
 from pydantic import BaseModel, Field, model_validator, computed_field
 
 

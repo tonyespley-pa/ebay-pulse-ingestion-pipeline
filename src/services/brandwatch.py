@@ -7,6 +7,7 @@ from bcr_api.bwresources import BWQueries
 from loguru import logger
 
 from models import QueryExecutionSpecification, Post, TimeWindow
+from services.transform import brandwatch_mention_to_post
 from settings import settings
 
 
@@ -155,17 +156,7 @@ class BWExtractor:
 
     def extract_posts(self) -> List[Post]:
         return [
-            Post(
-                source=mention.get("contentSourceName"),
-                country_code=mention.get("countryCode") or "oth",
-                marketplace=self.query_spec.query.marketplace,
-                content=mention.get("fullText"),
-                url=mention.get("url"),
-                author=mention.get("author"),
-                reach=mention.get("reachEstimate") or 1,
-                publication_timestamp=mention.get("date"),
-                raw_properties=mention,
-            )
+            brandwatch_mention_to_post(mention)
             for time_window in self.query_spec.windows
             for mention in self._extract_mentions(time_window)
         ]
