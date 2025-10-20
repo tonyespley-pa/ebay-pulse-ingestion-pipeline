@@ -3,6 +3,7 @@ import hashlib
 import json
 from typing import List, Dict
 
+import zstd
 from loguru import logger
 from prefect import flow, task
 
@@ -87,12 +88,10 @@ def write_posts(
             batch_nr=i,
             posts=query_results.posts[(i * batch_size): ((i+1) * batch_size)]
         )
-        with open(path + filename, "w") as f:
-            f.write(
-                result_batch.model_dump_json(
-                    exclude={"query_spec": {"windows"}}
-                )
-            )
+        with open(path + filename + ".zst", "wb") as f:
+            batch_json = result_batch.model_dump_json(exclude={"query_spec": {"windows"}})
+            batch_json_compressed = zstd.compress(batch_json.encode("utf-8"))
+            f.write(batch_json_compressed)
 
 
 @flow

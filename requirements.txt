@@ -4,3 +4,4 @@ pydantic
 pydantic-settings
 pandas
 prefect
+zstd
