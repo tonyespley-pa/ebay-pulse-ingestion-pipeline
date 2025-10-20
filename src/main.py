@@ -1,12 +1,15 @@
 import datetime
 import hashlib
 import json
+import sys
 import time
 from typing import List, Dict
 
+import pytimeparse
 import zstd
 from loguru import logger
 from prefect import flow, task
+from prefect.runtime import task_run
 
 from models import QueryDefinition, QueryExecutionSpecification, QueryResults, QueryResultsBatch
 from services.brandwatch import BWExtractor
@@ -34,7 +37,11 @@ def create_query_specs(
     ]
 
 
-@task(persist_result=False)
+def single_query_name() -> str:
+    return f"run_single_query '{task_run.parameters['query_spec'].query.marketplace}'"
+
+
+@task(persist_result=False, task_run_name=single_query_name)
 def run_single_query(query_spec: QueryExecutionSpecification) -> QueryResults:
     logger.info(
         "Running query for marketplace '{marketplace}'",
@@ -49,7 +56,7 @@ def run_single_query(query_spec: QueryExecutionSpecification) -> QueryResults:
     )
 
 
-@task
+@task(task_run_name="writing '{path}'")
 def write_posts(
         path: str,
         query_config_file: str,
@@ -144,11 +151,12 @@ def pipeline(
         wf.result()
 
 
-def main():
-    start_date = datetime.date.today() - datetime.timedelta(days=3)
+def main(since: str):
+    since_seconds = pytimeparse.parse(since)
     end_date = datetime.date.today()
+    start_date = end_date - datetime.timedelta(seconds=since_seconds)
     pipeline("query_list.json", start_date, end_date)
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1] if len(sys.argv) > 1 else "2d")

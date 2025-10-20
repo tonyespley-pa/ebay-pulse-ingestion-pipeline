@@ -5,3 +5,4 @@ pydantic-settings
 pandas
 prefect
 zstd
+pytimeparse
