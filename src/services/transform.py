@@ -14,23 +14,25 @@ def _get_translations() -> Dict[str, Dict[str, str]]:
     return _TRANSLATIONS
 
 
+# A mapping dictionary from Brandwatch field name to Post field name and default value
 _BRANDWATCH_MAPPING = {
-    "contentSourceName": "source",
-    "countryCode": "country_code",
-    "fullText": "content",
-    "url": "url",
-    "author": "author",
-    "reachEstimate": "reach",
-    "date": "publication_timestamp",
+    "contentSourceName": ("source", None),
+    "countryCode": ("country_code", "oth"),
+    "fullText": ("content", ""),
+    "url": ("url", ""),
+    "author": ("author", ""),
+    "reachEstimate": ("reach", 1),
+    "date": ("publication_timestamp", None),
 }
 
 
-def brandwatch_mention_to_post(mention: dict) -> Post:
+def brandwatch_mention_to_post_fields(mention: dict) -> Dict[str, Any]:
     # map Brandwatch fields to Post fields
     post_data: Dict[str, Any] = {
-        translated:mention.get(original, None)
-        for translated, original in _BRANDWATCH_MAPPING.items()
+        mapped[0]:mention.get(original, None) or mapped[1]
+        for original, mapped in _BRANDWATCH_MAPPING.items()
     }
+
     # Make any data translations required
     for translate_key in _get_translations().keys():
         if translate_key in post_data.keys():
@@ -39,6 +41,7 @@ def brandwatch_mention_to_post(mention: dict) -> Post:
                 post_data[translate_key] = translation_table[post_data[translate_key]]
             elif "_" in translation_table:
                 post_data[translate_key] = translation_table["_"]
+
     # Retain raw properties for later reference
     post_data["raw_properties"] = mention
-    return Post.model_validate(post_data)
+    return post_data

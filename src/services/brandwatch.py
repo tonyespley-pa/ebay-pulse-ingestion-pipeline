@@ -7,7 +7,7 @@ from bcr_api.bwresources import BWQueries
 from loguru import logger
 
 from models import QueryExecutionSpecification, Post, TimeWindow
-from services.transform import brandwatch_mention_to_post
+from services.transform import brandwatch_mention_to_post_fields
 from settings import settings
 
 
@@ -91,7 +91,10 @@ class BWExtractor:
             token=settings.BRANDWATCH_TOKEN,
             project=settings.BRANDWATCH_PROJECT,
         )
-        self.queries = BWQueries(self.project)
+        self.queries = _execute_with_retry(
+            BWQueries,
+            self.project,
+        )
 
         self.query_spec = query_spec
         self.nr_retries = nr_retries
@@ -106,8 +109,12 @@ class BWExtractor:
 
     def _query_exists(self) -> bool:
         logger.debug(
-            "Checking if query '{query_name}' already exists in the Brandwatch project",
+            "Checking if query '{query_name}' already exists "
+            "for marketplace {marketplace}, "
+            "in Brandwatch project {project_id}",
             query_name=settings.BRANDWATCH_QUERY_NAME,
+            marketplace=self.query_spec.query.marketplace,
+            project_id=settings.BRANDWATCH_PROJECT,
         )
         try:
             resource_id = self.queries.get_resource_id(settings.BRANDWATCH_QUERY_NAME)
@@ -117,8 +124,9 @@ class BWExtractor:
 
     def _remove_query(self):
         logger.debug(
-            "Removing query '{query_name}' from the Brandwatch project",
+            "Removing query '{query_name}' from Brandwatch project {project_id}",
             query_name=settings.BRANDWATCH_QUERY_NAME,
+            project_id=settings.BRANDWATCH_PROJECT,
         )
         _execute_with_retry(
             self.queries.delete,
@@ -126,9 +134,13 @@ class BWExtractor:
         )
 
     def _upload_query(self):
-        logger.debug(
-            "Uploading query for marketplace '{marketplace}' to the Brandwatch project",
+        logger.info(
+            "Uploading query for marketplace '{marketplace}' "
+            "to query '{query_name}', "
+            "in Brandwatch project {project_id}",
             marketplace=self.query_spec.query.marketplace,
+            query_name=settings.BRANDWATCH_QUERY_NAME,
+            project_id=settings.BRANDWATCH_PROJECT,
         )
         _execute_with_retry(
             self.queries.upload,
@@ -156,7 +168,12 @@ class BWExtractor:
 
     def extract_posts(self) -> List[Post]:
         return [
-            brandwatch_mention_to_post(mention)
+            Post.model_validate(
+                {
+                    "marketplace": self.query_spec.query.marketplace,
+                    **brandwatch_mention_to_post_fields(mention),
+                }
+            )
             for time_window in self.query_spec.windows
             for mention in self._extract_mentions(time_window)
         ]

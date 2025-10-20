@@ -1,6 +1,7 @@
 import datetime
 import hashlib
 import json
+import time
 from typing import List, Dict
 
 import zstd
@@ -40,6 +41,8 @@ def run_single_query(query_spec: QueryExecutionSpecification) -> QueryResults:
         marketplace=query_spec.query.marketplace,
     )
     bw_manager = BWExtractor(query_spec)
+    logger.debug("Created BW Extractor -- waiting to let this settle")
+    time.sleep(60)  # let Brandwatch settle with this new query
     return QueryResults(
         query_spec=query_spec,
         posts=bw_manager.extract_posts()
