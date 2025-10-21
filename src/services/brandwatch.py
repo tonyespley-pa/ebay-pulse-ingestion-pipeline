@@ -75,6 +75,7 @@ class BWExtractor:
     def __init__(
             self,
             query_spec: QueryExecutionSpecification,
+            query_number: int,
             project: Optional[BWProject] = None,
             nr_retries: int = 5,
             wait_seconds: int = 660,
@@ -97,27 +98,32 @@ class BWExtractor:
         )
 
         self.query_spec = query_spec
+        self.query_number = query_number
         self.nr_retries = nr_retries
         self.wait_seconds = wait_seconds
 
         if self._query_exists():
             logger.info(
                 "Removing existing query '{query_name}'",
-                query_name=settings.BRANDWATCH_QUERY_NAME,
+                query_name=self.query_name,
             )
         self._upload_query()
+
+    @property
+    def query_name(self) -> str:
+        return f"{settings.BRANDWATCH_QUERY_NAME}-{self.query_number}"
 
     def _query_exists(self) -> bool:
         logger.debug(
             "Checking if query '{query_name}' already exists "
             "for marketplace {marketplace}, "
             "in Brandwatch project {project_id}",
-            query_name=settings.BRANDWATCH_QUERY_NAME,
+            query_name=self.query_name,
             marketplace=self.query_spec.query.marketplace,
             project_id=settings.BRANDWATCH_PROJECT,
         )
         try:
-            resource_id = self.queries.get_resource_id(settings.BRANDWATCH_QUERY_NAME)
+            resource_id = self.queries.get_resource_id(self.query_name)
             return self.queries.check_resource_exists(resource_id)
         except KeyError:
             return False
@@ -125,12 +131,12 @@ class BWExtractor:
     def _remove_query(self):
         logger.debug(
             "Removing query '{query_name}' from Brandwatch project {project_id}",
-            query_name=settings.BRANDWATCH_QUERY_NAME,
+            query_name=self.query_name,
             project_id=settings.BRANDWATCH_PROJECT,
         )
         _execute_with_retry(
             self.queries.delete,
-            settings.BRANDWATCH_QUERY_NAME,
+            self.query_name,
         )
 
     def _upload_query(self):
@@ -139,12 +145,12 @@ class BWExtractor:
             "to query '{query_name}', "
             "in Brandwatch project {project_id}",
             marketplace=self.query_spec.query.marketplace,
-            query_name=settings.BRANDWATCH_QUERY_NAME,
+            query_name=self.query_name,
             project_id=settings.BRANDWATCH_PROJECT,
         )
         _execute_with_retry(
             self.queries.upload,
-            name=settings.BRANDWATCH_QUERY_NAME,
+            name=self.query_name,
             booleanQuery=self.query_spec.query.query,
             languages=self.query_spec.query.languages,
             samplePercentage=self.query_spec.query.sample_percentage,
@@ -161,7 +167,7 @@ class BWExtractor:
         )
         return _execute_with_retry(
             self.queries.get_mentions,
-            name=settings.BRANDWATCH_QUERY_NAME,
+            name=self.query_name,
             startDate=time_window.start_date.isoformat(),
             endDate=time_window.end_date.isoformat(),
         )

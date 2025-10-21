@@ -15,6 +15,8 @@ from models import QueryDefinition, QueryExecutionSpecification, QueryResults, Q
 from services.brandwatch import BWExtractor
 
 
+_MAX_BW_PARALLEL = 3
+
 @task
 def create_query_specs(
         query_configs: List[Dict],
@@ -42,18 +44,30 @@ def single_query_name() -> str:
 
 
 @task(persist_result=False, task_run_name=single_query_name)
-def run_single_query(query_spec: QueryExecutionSpecification) -> QueryResults:
+def run_single_query(
+        query_spec: QueryExecutionSpecification,
+        query_number: int,
+        settle_time: int,
+) -> QueryResults:
     logger.info(
         "Running query for marketplace '{marketplace}'",
         marketplace=query_spec.query.marketplace,
     )
-    bw_manager = BWExtractor(query_spec)
-    logger.debug("Created BW Extractor -- waiting to let this settle")
-    time.sleep(60)  # let Brandwatch settle with this new query
+    bw_manager = BWExtractor(query_spec, query_number)
+    logger.debug(
+        "Created BW Extractor;query number {query_number}, waiting to let this settle",
+        query_number=query_number,
+    )
+    time.sleep(settle_time)
     return QueryResults(
         query_spec=query_spec,
-        posts=bw_manager.extract_posts()
+        posts=bw_manager.extract_posts(),
     )
+
+
+def write_posts_name() -> str:
+    marketplace = task_run.parameters['query_results'].query_spec.query.marketplace
+    return f"write-posts-{marketplace}"
 
 
 @task(task_run_name="writing '{path}'")
@@ -130,10 +144,24 @@ def pipeline(
     )
     queries_specs = queries_specs_future.result()
 
-    # Start writing as soon as each query finishes; ensure only one extraction at a time
+    running_queries = set()
     write_futures = []
-    for qs in queries_specs:
-        result_future = run_single_query.submit(qs)
+    for qs_idx, qs in enumerate(queries_specs):
+        # if at capacity, wait till we have one or more new slots
+        while len(running_queries) >= _MAX_BW_PARALLEL:
+            completed = {f for f in running_queries if f.is_completed()}
+            if completed:
+                running_queries = running_queries - completed
+            else:
+                time.sleep(1)
+
+        result_future = run_single_query.submit(
+            query_spec=qs,
+            query_number=qs_idx % _MAX_BW_PARALLEL,
+            settle_time=1200 + ((qs_idx % _MAX_BW_PARALLEL) * 300),
+        )
+        running_queries.add(result_future)
+
         write_futures.append(
             write_posts.submit(
                 path="output/",
@@ -143,10 +171,12 @@ def pipeline(
                 batch_size=1000,
             )
         )
-        # Block starting the next extraction until this one is done to keep sequential behavior
-        result_future.result()
 
-    # Wait for all writes to finish
+    # Drain running queries
+    for running in running_queries:
+        running.result()
+
+    # Drain all writes
     for wf in write_futures:
         wf.result()
 
@@ -155,7 +185,7 @@ def main(since: str):
     since_seconds = pytimeparse.parse(since)
     end_date = datetime.date.today()
     start_date = end_date - datetime.timedelta(seconds=since_seconds)
-    pipeline("query_list.json", start_date, end_date)
+    pipeline("query_list_small.json", start_date, end_date)
 
 
 if __name__ == "__main__":
