@@ -149,7 +149,7 @@ def pipeline(
     for qs_idx, qs in enumerate(queries_specs):
         # if at capacity, wait till we have one or more new slots
         while len(running_queries) >= _MAX_BW_PARALLEL:
-            completed = {f for f in running_queries if f.is_completed()}
+            completed = {f for f in running_queries if f.state.is_completed()}
             if completed:
                 running_queries = running_queries - completed
             else:
