@@ -70,7 +70,7 @@ def write_posts_name() -> str:
     return f"write-posts-{marketplace}"
 
 
-@task(task_run_name="writing '{path}'")
+@task(task_run_name=write_posts_name)
 def write_posts(
         path: str,
         query_config_file: str,
