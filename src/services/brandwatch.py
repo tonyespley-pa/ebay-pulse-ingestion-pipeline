@@ -103,10 +103,7 @@ class BWExtractor:
         self.wait_seconds = wait_seconds
 
         if self._query_exists():
-            logger.info(
-                "Removing existing query '{query_name}'",
-                query_name=self.query_name,
-            )
+            self._remove_query()
         self._upload_query()
 
     @property
