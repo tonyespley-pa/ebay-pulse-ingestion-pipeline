@@ -15,7 +15,7 @@ from models import QueryDefinition, QueryExecutionSpecification, QueryResults, Q
 from services.brandwatch import BWExtractor
 
 
-_MAX_BW_PARALLEL = 3
+_MAX_BW_PARALLEL = 8
 
 @task
 def create_query_specs(
@@ -185,7 +185,7 @@ def main(since: str):
     since_seconds = pytimeparse.parse(since)
     end_date = datetime.date.today()
     start_date = end_date - datetime.timedelta(seconds=since_seconds)
-    pipeline("query_list_small.json", start_date, end_date)
+    pipeline("query_list.json", start_date, end_date)
 
 
 if __name__ == "__main__":
