@@ -1,6 +1,7 @@
 import datetime
 import hashlib
 import json
+import random
 import sys
 import time
 from typing import List, Dict
@@ -9,13 +10,10 @@ import pytimeparse
 import zstd
 from loguru import logger
 from prefect import flow, task
-from prefect.runtime import task_run
 
 from models import QueryDefinition, QueryExecutionSpecification, QueryResults, QueryResultsBatch
 from services.brandwatch import BWExtractor
 
-
-_MAX_BW_PARALLEL = 8
 
 @task
 def create_query_specs(
@@ -39,56 +37,57 @@ def create_query_specs(
     ]
 
 
-def single_query_name() -> str:
-    return f"run_single_query '{task_run.parameters['query_spec'].query.marketplace}'"
-
-
-@task(persist_result=False, task_run_name=single_query_name)
+@task(
+    persist_result=False,
+    task_run_name="query-{marketplace}",
+    tags=["brandwatch"],
+)
 def run_single_query(
         query_spec: QueryExecutionSpecification,
-        query_number: int,
+        marketplace: str,
         settle_time: int,
 ) -> QueryResults:
     logger.info(
-        "Running query for marketplace '{marketplace}'",
+        "Setting up query for marketplace '{marketplace}'",
         marketplace=query_spec.query.marketplace,
     )
-    bw_manager = BWExtractor(query_spec, query_number)
-    logger.debug(
-        "Created BW Extractor;query number {query_number}, waiting to let this settle",
-        query_number=query_number,
+    bw_manager = BWExtractor(query_spec)
+    logger.info(
+        "Created BW Extractor for marketplace '{marketplace}', "
+        "waiting {settle_time} seconds to let this settle",
+        marketplace=marketplace,
+        settle_time=settle_time,
     )
     time.sleep(settle_time)
-    return QueryResults(
-        query_spec=query_spec,
-        posts=bw_manager.extract_posts(),
+    logger.info(
+        "Starting extracting posts for marketplace '{marketplace}'",
+        marketplace=marketplace,
     )
+    posts = bw_manager.extract_posts()
+    bw_manager.clean_up()
+    return QueryResults(query_spec=query_spec, posts=posts)
 
 
-def write_posts_name() -> str:
-    marketplace = task_run.parameters['query_results'].query_spec.query.marketplace
-    return f"write-posts-{marketplace}"
-
-
-@task(task_run_name=write_posts_name)
+@task(task_run_name="write-posts-{marketplace}")
 def write_posts(
         path: str,
         query_config_file: str,
         query_config_file_hash: str,
         query_results: QueryResults,
+        marketplace: str,
         batch_size: int,
 ) -> None:
+    nr_batches = -(len(query_results.posts) // -batch_size)  # ceil integer fraction
     if len(query_results.posts) == 0:
         logger.warning(
-            "There are no Posts for query '{query_name}' "
+            "There are no Posts for marketplace '{marketplace}' "
             "between {start_date} and {end_date}",
-            query_name=query_results.query_spec.query.marketplace,
+            marketplace=query_results.query_spec.query.marketplace,
             start_date=query_results.query_spec.start_date,
             end_date=query_results.query_spec.end_date,
         )
-        return
+        nr_batches = 1
 
-    nr_batches = -(len(query_results.posts) // -batch_size)  # ceil integer fraction
     filename_base = (
         f"posts-{query_config_file_hash}-"
         f"{query_results.query_spec.query.marketplace}-"
@@ -142,23 +141,15 @@ def pipeline(
         start_date=start_date,
         end_date=end_date,
     )
-    queries_specs = queries_specs_future.result()
+    queries_specs: List[QueryExecutionSpecification] = queries_specs_future.result()
 
     running_queries = set()
     write_futures = []
-    for qs_idx, qs in enumerate(queries_specs):
-        # if at capacity, wait till we have one or more new slots
-        while len(running_queries) >= _MAX_BW_PARALLEL:
-            completed = {f for f in running_queries if f.state.is_completed()}
-            if completed:
-                running_queries = running_queries - completed
-            else:
-                time.sleep(1)
-
+    for qs in queries_specs:
         result_future = run_single_query.submit(
             query_spec=qs,
-            query_number=qs_idx % _MAX_BW_PARALLEL,
-            settle_time=1200 + ((qs_idx % _MAX_BW_PARALLEL) * 300),
+            marketplace=qs.query.marketplace,
+            settle_time=1200 + random.randint(300, 600),
         )
         running_queries.add(result_future)
 
@@ -168,6 +159,7 @@ def pipeline(
                 query_config_file=filename,
                 query_config_file_hash=config_file_hash,
                 query_results=result_future,
+                marketplace=qs.query.marketplace,
                 batch_size=1000,
             )
         )

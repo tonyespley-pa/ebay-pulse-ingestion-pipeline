@@ -75,7 +75,6 @@ class BWExtractor:
     def __init__(
             self,
             query_spec: QueryExecutionSpecification,
-            query_number: int,
             project: Optional[BWProject] = None,
             nr_retries: int = 5,
             wait_seconds: int = 660,
@@ -98,17 +97,15 @@ class BWExtractor:
         )
 
         self.query_spec = query_spec
-        self.query_number = query_number
         self.nr_retries = nr_retries
         self.wait_seconds = wait_seconds
 
-        if self._query_exists():
-            self._remove_query()
+        self.clean_up()
         self._upload_query()
 
     @property
     def query_name(self) -> str:
-        return f"{settings.BRANDWATCH_QUERY_NAME}-{self.query_number}"
+        return f"{settings.BRANDWATCH_QUERY_NAME}-{self.query_spec.query.marketplace}"
 
     def _query_exists(self) -> bool:
         logger.debug(
@@ -180,3 +177,12 @@ class BWExtractor:
             for time_window in self.query_spec.windows
             for mention in self._extract_mentions(time_window)
         ]
+
+    def clean_up(self):
+        if self._query_exists():
+            logger.info(
+                "Removing query '{query_name}' from Brandwatch project {project_id}",
+                query_name=self.query_spec.query.marketplace,
+                project_id=settings.BRANDWATCH_PROJECT,
+            )
+            self._remove_query()
