@@ -79,6 +79,7 @@ def clear_brandwatch_queries(project: Optional[BWProject] = None) -> None:
     )
     queries: BWQueries = _execute_with_retry(BWQueries, project)
     for query_name in queries.names:
+        logger.debug("Removing query {query_name}", query_name=query_name)
         _execute_with_retry(queries.delete, query_name)
 
 

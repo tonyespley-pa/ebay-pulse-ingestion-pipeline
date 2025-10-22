@@ -38,8 +38,8 @@ def create_query_specs(
     ]
 
 
-@task
-def clear_queries(self) -> None:
+@task(tags=["brandwatch"])
+def clear_queries() -> None:
     clear_brandwatch_queries()
 
 
