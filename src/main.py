@@ -10,6 +10,7 @@ import pytimeparse
 import zstd
 from loguru import logger
 from prefect import flow, task
+from prefect.task_runners import ConcurrentTaskRunner
 
 from models import QueryDefinition, QueryExecutionSpecification, QueryResults, QueryResultsBatch
 from services.brandwatch import BWExtractor
@@ -117,7 +118,7 @@ def write_posts(
             f.write(batch_json_compressed)
 
 
-@flow
+@flow(task_runner=ConcurrentTaskRunner())
 def pipeline(
         filename:str,
         start_date: datetime.date,

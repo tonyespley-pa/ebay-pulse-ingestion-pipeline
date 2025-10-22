@@ -156,7 +156,7 @@ class BWExtractor:
             time_window: TimeWindow,
     ) -> List[Dict[str, Any]]:
         logger.debug(
-            "Extracting posts for marketplace '{marketplace}' on the Brandwatch project",
+            "Extracting mentions for marketplace '{marketplace}' on the Brandwatch project",
             marketplace=self.query_spec.query.marketplace,
         )
         return _execute_with_retry(
