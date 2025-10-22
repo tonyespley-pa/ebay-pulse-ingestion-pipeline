@@ -77,15 +77,9 @@ def clear_brandwatch_queries(project: Optional[BWProject] = None) -> None:
         token=settings.BRANDWATCH_TOKEN,
         project=settings.BRANDWATCH_PROJECT,
     )
-    queries: BWQueries = _execute_with_retry(
-        BWQueries,
-        project,
-    )
+    queries: BWQueries = _execute_with_retry(BWQueries, project)
     for query_name in queries.names:
-        _execute_with_retry(
-            self.queries.delete,
-            query_name,
-        )
+        _execute_with_retry(queries.delete, query_name)
 
 
 class BWExtractor:
