@@ -13,7 +13,7 @@ from prefect import flow, task
 from prefect.task_runners import ConcurrentTaskRunner
 
 from models import QueryDefinition, QueryExecutionSpecification, QueryResults, QueryResultsBatch
-from services.brandwatch import BWExtractor
+from services.brandwatch import BWExtractor, clear_brandwatch_queries
 
 
 @task
@@ -36,6 +36,11 @@ def create_query_specs(
         )
         for query_config in query_configs
     ]
+
+
+@task
+def clear_queries(self) -> None:
+    clear_brandwatch_queries()
 
 
 @task(
