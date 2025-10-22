@@ -1,4 +1,5 @@
 import datetime
+import gc
 import hashlib
 import json
 import random
@@ -122,6 +123,9 @@ def write_posts(
             batch_json_compressed = zstd.compress(batch_json.encode("utf-8"))
             f.write(batch_json_compressed)
 
+    del query_results
+    gc.collect()
+
 
 @flow(task_runner=ConcurrentTaskRunner())
 def pipeline(
@@ -173,10 +177,6 @@ def pipeline(
             )
         )
 
-    # Drain running queries
-    for running in running_queries:
-        running.result()
-
     # Drain all writes
     for wf in write_futures:
         wf.result()
@@ -186,7 +186,7 @@ def main(since: str):
     since_seconds = pytimeparse.parse(since)
     end_date = datetime.date.today()
     start_date = end_date - datetime.timedelta(seconds=since_seconds)
-    pipeline("query_list.json", start_date, end_date)
+    pipeline("query_list_all.json", start_date, end_date)
 
 
 if __name__ == "__main__":
