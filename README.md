@@ -57,6 +57,12 @@ which will start the main job pulling data for the last 90 days and logging into
 tail -f pipeline.log
 ```
 
+### Query Definitions
+The current `main.py` looks at query definitions in the file `query_list.json`. If you want
+to go for *all* the queries, update line 189 of `src/main.py` to read from the file
+`query_list_all.json`.
+
+### Looking at the Prefect UIT
 You can now browse to http://localhost:4200/ to view the Prefect UI.
 
 ### Running job orchestration on a remote server
