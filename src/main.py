@@ -156,7 +156,6 @@ def pipeline(
     clear_query_future = clear_queries.submit()
     clear_query_future.result()
 
-    running_queries = set()
     write_futures = []
     for qs in queries_specs:
         result_future = run_single_query.submit(
@@ -164,7 +163,6 @@ def pipeline(
             marketplace=qs.query.marketplace,
             settle_time=1200 + random.randint(300, 600),
         )
-        running_queries.add(result_future)
 
         write_futures.append(
             write_posts.submit(
