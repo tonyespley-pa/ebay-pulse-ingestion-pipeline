@@ -149,6 +149,9 @@ def pipeline(
     )
     queries_specs: List[QueryExecutionSpecification] = queries_specs_future.result()
 
+    clear_query_future = clear_queries.submit()
+    clear_query_future.result()
+
     running_queries = set()
     write_futures = []
     for qs in queries_specs:
