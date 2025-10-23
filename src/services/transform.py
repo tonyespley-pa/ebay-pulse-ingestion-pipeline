@@ -1,11 +1,13 @@
 import json
 from typing import Optional, Dict, Any
+import difflib
 
-from models import Post
-from settings import settings
+from src.settings import settings
 
 
 _TRANSLATIONS: Optional[Dict[str, Dict[str, str]]] = None
+
+
 def _get_translations() -> Dict[str, Dict[str, str]]:
     global _TRANSLATIONS
     if _TRANSLATIONS is None:
@@ -14,34 +16,66 @@ def _get_translations() -> Dict[str, Dict[str, str]]:
     return _TRANSLATIONS
 
 
-# A mapping dictionary from Brandwatch field name to Post field name and default value
+# A mapping dictionary from BW field name to Post field name and default value
 _BRANDWATCH_MAPPING = {
+    "author": ("author", ""),
     "contentSourceName": ("source", None),
     "countryCode": ("country_code", "oth"),
-    "fullText": ("content", ""),
-    "url": ("url", ""),
-    "author": ("author", ""),
-    "reachEstimate": ("reach", 1),
     "date": ("publication_timestamp", None),
+    "url": ("url", ""),
+    "reachEstimate": ("reach", 1),  # TODO: figure out a better default value
+    "domain": ("domain", ""),
 }
 
 
-def brandwatch_mention_to_post_fields(mention: dict) -> Dict[str, Any]:
+def _concat(content: str, title: str) -> str:
+    # Concatenate the content and title fields
+    if title and content:
+        # Use fuzzy matching to check similarity
+        similarity = difflib.SequenceMatcher(None, content, title).ratio()
+        if similarity > 0.9:
+            return content
+        else:
+            return title + "\n\n" + content
+    return content or title or ""
+
+
+def brandwatch_mention_to_post_fields(
+    mention: dict, marketplace: str, monthly_visitor_threshold: int = 5000
+) -> Dict[str, Any]:
     # map Brandwatch fields to Post fields
     post_data: Dict[str, Any] = {
-        mapped[0]:mention.get(original, None) or mapped[1]
+        mapped[0]: mention.get(original, None) or mapped[1]
         for original, mapped in _BRANDWATCH_MAPPING.items()
     }
+
+    post_data["content"] = _concat(
+        mention.get("fullText", ""), mention.get("title", "")
+    )
+
+    post_data["domain"] = (
+        mention.get("domain", "")
+        if mention.get("monthlyVisitors", 0) > monthly_visitor_threshold
+        else "other"
+    )
 
     # Make any data translations required
     for translate_key in _get_translations().keys():
         if translate_key in post_data.keys():
             translation_table = _get_translations()[translate_key]
             if post_data[translate_key] in translation_table:
-                post_data[translate_key] = translation_table[post_data[translate_key]]
+                post_data[translate_key] = translation_table[
+                    post_data[translate_key]
+                ]  # noqa: E501
             elif "_" in translation_table:
                 post_data[translate_key] = translation_table["_"]
 
     # Retain raw properties for later reference
     post_data["raw_properties"] = mention
+    post_data["marketplace"] = marketplace
+    post_data["post_id"] = hash(
+        post_data["content"]
+        + post_data["publication_timestamp"]
+        + post_data["marketplace"]
+    )
     return post_data

@@ -14,22 +14,27 @@ from prefect import flow, task
 from prefect.futures import wait
 from prefect.task_runners import ConcurrentTaskRunner
 
-from models import QueryDefinition, QueryExecutionSpecification, QueryResults, QueryResultsBatch
+from models import (
+    QueryDefinition,
+    QueryExecutionSpecification,
+    QueryResults,
+    QueryResultsBatch,
+)
 from services.brandwatch import BWExtractor, clear_brandwatch_queries
 from settings import settings
 
 
 @task
 def create_query_specs(
-        query_configs: List[Dict],
-        start_date: datetime.date,
-        end_date: datetime.date,
+    query_configs: List[Dict],
+    start_date: datetime.date,
+    end_date: datetime.date,
 ) -> List[QueryExecutionSpecification]:
     logger.info("Creating {nr_queries} queries", nr_queries=len(query_configs))
 
     return [
         QueryExecutionSpecification(
-            query = QueryDefinition(
+            query=QueryDefinition(
                 marketplace=query_config.get("name"),
                 query=query_config.get("booleanQuery"),
                 # TODO using defaults now, may want to specify in config
@@ -52,9 +57,9 @@ def clear_queries() -> None:
     tags=["brandwatch"],
 )
 def run_single_query(
-        query_spec: QueryExecutionSpecification,
-        marketplace: str,
-        settle_time: int,
+    query_spec: QueryExecutionSpecification,
+    marketplace: str,
+    settle_time: int,
 ) -> QueryResults:
     logger.info(
         "Setting up query for marketplace '{marketplace}'",
@@ -79,14 +84,15 @@ def run_single_query(
 
 @task(task_run_name="write-posts-{marketplace}")
 def write_posts(
-        path: str,
-        query_config_file: str,
-        query_config_file_hash: str,
-        query_results: QueryResults,
-        marketplace: str,
-        batch_size: int,
+    path: str,
+    query_config_file: str,
+    query_config_file_hash: str,
+    query_results: QueryResults,
+    marketplace: str,
+    batch_size: int,
 ) -> None:
-    nr_batches = -(len(query_results.posts) // -batch_size)  # ceil integer fraction
+    # ceil integer fraction
+    nr_batches = -(len(query_results.posts) // -batch_size)
     if len(query_results.posts) == 0:
         logger.warning(
             "There are no Posts for marketplace '{marketplace}' "
@@ -118,10 +124,14 @@ def write_posts(
             **result_config,
             output_file=filename,
             batch_nr=i,
-            posts=query_results.posts[(i * batch_size): ((i+1) * batch_size)]
+            posts=query_results.posts[
+                (i * batch_size) : ((i + 1) * batch_size)  # noqa: E203
+            ],
         )
         with open(path + filename + ".zst", "wb") as f:
-            batch_json = result_batch.model_dump_json(exclude={"query_spec": {"windows"}})
+            batch_json = result_batch.model_dump_json(
+                exclude={"query_spec": {"windows"}}
+            )
             batch_json_compressed = zstd.compress(batch_json.encode("utf-8"))
             f.write(batch_json_compressed)
 
@@ -131,9 +141,9 @@ def write_posts(
 
 @flow(task_runner=ConcurrentTaskRunner())
 def pipeline(
-        filename:str,
-        start_date: datetime.date,
-        end_date: datetime.date,
+    filename: str,
+    start_date: datetime.date,
+    end_date: datetime.date,
 ) -> None:
     logger.info(
         "Starting pipeline reading from {filename} "
@@ -153,7 +163,9 @@ def pipeline(
         start_date=start_date,
         end_date=end_date,
     )
-    queries_specs: List[QueryExecutionSpecification] = queries_specs_future.result()
+    queries_specs: List[QueryExecutionSpecification] = (
+        queries_specs_future.result()
+    )  # noqa: E501
 
     clear_query_future = clear_queries.submit()
     clear_query_future.result()

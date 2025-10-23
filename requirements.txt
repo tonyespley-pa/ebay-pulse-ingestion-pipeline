@@ -6,3 +6,6 @@ pandas
 prefect
 zstd
 pytimeparse
+pytest
+black
+flake8
