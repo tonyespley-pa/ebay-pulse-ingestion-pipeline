@@ -11,10 +11,12 @@ import pytimeparse
 import zstd
 from loguru import logger
 from prefect import flow, task
+from prefect.futures import wait
 from prefect.task_runners import ConcurrentTaskRunner
 
 from models import QueryDefinition, QueryExecutionSpecification, QueryResults, QueryResultsBatch
 from services.brandwatch import BWExtractor, clear_brandwatch_queries
+from settings import settings
 
 
 @task
@@ -157,7 +159,7 @@ def pipeline(
     clear_query_future.result()
 
     write_futures = []
-    for qs in queries_specs:
+    for i, qs in enumerate(queries_specs):
         result_future = run_single_query.submit(
             query_spec=qs,
             marketplace=qs.query.marketplace,
@@ -175,7 +177,19 @@ def pipeline(
             )
         )
 
-    # Drain all writes
+        if (i + 1) % settings.DRAIN_EVERY == 0:
+            logger.info(
+                "Draining at iteration {iteration} or {total_iterations}",
+                iteration=i,
+                total_iterations=len(queries_specs),
+            )
+            completed, pending = wait(write_futures, timeout=0)
+            for wf in completed:
+                wf.result()
+            write_futures = list(pending)
+            gc.collect()
+
+    # Drain any remaining writes
     for wf in write_futures:
         wf.result()
 
