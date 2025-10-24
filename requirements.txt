@@ -1,3 +1,11 @@
+loguru
 bcr_api
 pydantic
+pydantic-settings
 pandas
+prefect
+zstd
+pytimeparse
+pytest
+black
+flake8
