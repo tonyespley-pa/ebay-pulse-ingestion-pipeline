@@ -1,3 +1,4 @@
+requests
 loguru
 bcr_api
 pydantic
