@@ -1,4 +1,5 @@
 import datetime
+import gc
 import hashlib
 import json
 import sys
@@ -70,6 +71,7 @@ def pipeline(
             del completed_future
         del completed
         del pending
+        gc.collect()  # Force GC after each batch of completions
 
     return result
 
