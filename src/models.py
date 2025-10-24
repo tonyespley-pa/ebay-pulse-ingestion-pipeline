@@ -1,6 +1,6 @@
 import datetime
 import uuid
-from typing import List
+from typing import List, Dict
 
 from pydantic import BaseModel, Field, model_validator, computed_field
 
@@ -85,13 +85,17 @@ class Post(BaseModel):
     domain: str
     raw_properties: dict
 
-    @model_validator(mode='after')
-    def _create_post_id(self):
-        self.post_id = uuid.uuid5(
-            POST_ID_NAMESPACE,
-            f"{self.content}-{self.publication_timestamp.isoformat()}-{self.marketplace}",
-        )
-        return self
+    @model_validator(mode='before')
+    @classmethod
+    def _create_post_id(cls, data: Dict):
+        if isinstance(data, dict) and "post_id" not in data:
+            data["post_id"] = uuid.uuid5(
+                POST_ID_NAMESPACE,
+                f"{data['content']}-"
+                f"{data['publication_timestamp']}-"
+                f"{data['marketplace']}",
+            )
+        return data
 
 
 
