@@ -8,7 +8,7 @@ from typing import List
 import pytimeparse
 from loguru import logger
 from prefect import flow
-from prefect.futures import PrefectFuture
+from prefect.futures import PrefectFuture, wait
 from prefect.task_runners import ConcurrentTaskRunner
 
 from flows.ingest import (
@@ -26,7 +26,7 @@ def pipeline(
         out_path: str,
         start_date: datetime.date,
         end_date: datetime.date,
-) -> List[List[Path]]:
+) -> List[Path]:
     logger.info(
         "Starting pipeline reading from {filename} "
         "between {start_date} and {end_date}",
@@ -60,19 +60,31 @@ def pipeline(
         )
         ingestion_futures.append(ingestion_pipeline_future)
 
-    return [i.result() for i in ingestion_futures]
+    result: List[Path] = []
+    while len(ingestion_futures) > 0:
+        completed, pending = wait(ingestion_futures, timeout=None)
+        for completed_future in completed:
+            output_files = completed_future.result()
+            result.extend(output_files)
+            ingestion_futures.remove(completed_future)
+            del completed_future
+        del completed
+        del pending
+
+    return result
 
 
 def main(since: str):
     since_seconds = pytimeparse.parse(since)
     end_date = datetime.date.today()
     start_date = end_date - datetime.timedelta(seconds=since_seconds)
-    pipeline(
+    output_files = pipeline(
         "query_list_all.json",
         "output",
         start_date,
         end_date,
     )
+    print(output_files)
 
 
 if __name__ == "__main__":

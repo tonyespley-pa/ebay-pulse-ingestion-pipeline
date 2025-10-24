@@ -117,7 +117,6 @@ def clear_query(query_definition: QueryDefinition):
     clear_brandwatch_query(query_definition)
 
 
-
 @task(tags=["brandwatch"])
 def ingestion_pipeline(
         out_path: str,
@@ -126,7 +125,7 @@ def ingestion_pipeline(
         start_date: datetime.date,
         end_date: datetime.date,
         batch_size: int,
-):
+) -> List[Path]:
     create_query_future = create_query.submit(query_definition)
     settle_time = settings.MIN_SETTLE_TIME + random.randint(0, 600)
     logger.info(
