@@ -1,4 +1,6 @@
+import hashlib
 import json
+import uuid
 from typing import Optional, Dict, Any
 import difflib
 
@@ -41,7 +43,8 @@ def _concat(content: str, title: str) -> str:
 
 
 def brandwatch_mention_to_post_fields(
-    mention: dict, marketplace: str, monthly_visitor_threshold: int = 5000
+        mention: dict,
+        marketplace: str,
 ) -> Dict[str, Any]:
     # map Brandwatch fields to Post fields
     post_data: Dict[str, Any] = {
@@ -55,7 +58,7 @@ def brandwatch_mention_to_post_fields(
 
     post_data["domain"] = (
         mention.get("domain", "")
-        if mention.get("monthlyVisitors", 0) > monthly_visitor_threshold
+        if mention.get("monthlyVisitors", 0) >= settings.MONTHLY_VISITOR_THRESHOLD
         else "other"
     )
 
@@ -73,9 +76,4 @@ def brandwatch_mention_to_post_fields(
     # Retain raw properties for later reference
     post_data["raw_properties"] = mention
     post_data["marketplace"] = marketplace
-    post_data["post_id"] = hash(
-        post_data["content"]
-        + post_data["publication_timestamp"]
-        + post_data["marketplace"]
-    )
     return post_data

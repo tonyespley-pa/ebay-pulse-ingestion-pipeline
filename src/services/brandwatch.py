@@ -6,7 +6,7 @@ from bcr_api.bwproject import BWProject, BWUser
 from bcr_api.bwresources import BWQueries
 from loguru import logger
 
-from models import QueryExecutionSpecification, Post, TimeWindow, QueryDefinition
+from models import Post, TimeWindow, QueryDefinition
 from services.transform import brandwatch_mention_to_post_fields
 from settings import settings
 

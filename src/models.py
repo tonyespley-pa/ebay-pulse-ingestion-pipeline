@@ -1,7 +1,11 @@
 import datetime
+import uuid
 from typing import List
 
 from pydantic import BaseModel, Field, model_validator, computed_field
+
+
+POST_ID_NAMESPACE = uuid.UUID("f3cd8b6a-b0a5-11f0-8e82-5307aa4807d1")
 
 
 class TimeWindow(BaseModel):
@@ -68,18 +72,8 @@ class QueryDefinition(BaseModel):
         ]
 
 
-class QueryExecutionSpecification(BaseModel):
-    query: QueryDefinition
-    start_date: datetime.date
-    end_date: datetime.date
-
-    @computed_field
-    def windows(self) -> List[TimeWindow]:
-        return
-
-
 class Post(BaseModel):
-    post_id: int
+    post_id: uuid.UUID = Field(default=...)
     source: str
     country_code: str
     marketplace: str
@@ -90,6 +84,15 @@ class Post(BaseModel):
     publication_timestamp: datetime.datetime
     domain: str
     raw_properties: dict
+
+    @model_validator(mode='after')
+    def _create_post_id(self):
+        self.post_id = uuid.uuid5(
+            POST_ID_NAMESPACE,
+            f"{self.content}-{self.publication_timestamp.isoformat()}-{self.marketplace}",
+        )
+        return self
+
 
 
 class QueryResultsBatch(BaseModel):

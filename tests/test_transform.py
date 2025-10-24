@@ -18,9 +18,6 @@ def test_transform_brandwatch_to_post():
     assert post1_fields["url"] == "https://www.ar15.com/forums/general/Screwed-by-PayPal-any-options-/5-2817942/&page=3#i114983387#55b09557c333a8d1748b7f6baf126125"
     assert post1_fields["reach"] == 1021
     assert post1_fields["marketplace"] == "TestMarket"
-    assert post1_fields["post_id"] == hash(
-        post1_fields["content"] + post1_fields["publication_timestamp"] + post1_fields["marketplace"]
-    )
     assert post1_fields["domain"] == "nytimes"
 
     assert post2_fields["author"] == "kevinlaikf"
