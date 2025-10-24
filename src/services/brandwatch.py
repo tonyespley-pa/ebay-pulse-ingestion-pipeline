@@ -155,7 +155,7 @@ def extract_posts(
     )
     return [
         Post.model_validate(
-            **brandwatch_mention_to_post_fields(mention, query_definition.marketplace),
+            brandwatch_mention_to_post_fields(mention, query_definition.marketplace),
         )
         for mention in mentions
     ]
