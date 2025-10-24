@@ -170,6 +170,8 @@ def ingestion_pipeline(
             )
             output_files.append(output_file)
         write_futures = list(pending)
+        del completed
+        del pending
 
         # fetch this time window of posts
         logger.debug(
@@ -193,6 +195,7 @@ def ingestion_pipeline(
             end_date=time_window.end_date.isoformat(),
         )
         post_batch.extend(posts)
+        del posts
 
         # if we reached batch-size
         while len(post_batch) >= batch_size:
@@ -212,7 +215,7 @@ def ingestion_pipeline(
                     batch_number=batch_number,
                 )
             )
-            post_batch = post_batch[batch_size:]
+            del post_batch[0:batch_size]
             batch_number += 1
 
     logger.info(
@@ -222,15 +225,16 @@ def ingestion_pipeline(
         start_date=start_date.isoformat(),
         end_date=end_date.isoformat(),
     )
-    write_futures.append(
-        write_post_batch.submit(
-            path=out_path,
-            query_config_file_hash=config_file_hash,
-            query_definition=query_definition,
-            posts=post_batch[0:batch_size],
-            batch_number=batch_number,
+    if post_batch:
+        write_futures.append(
+            write_post_batch.submit(
+                path=out_path,
+                query_config_file_hash=config_file_hash,
+                query_definition=query_definition,
+                posts=post_batch,
+                batch_number=batch_number,
+            )
         )
-    )
 
     clear_future = clear_query.submit(query_definition)
 
