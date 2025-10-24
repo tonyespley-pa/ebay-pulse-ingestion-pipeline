@@ -94,8 +94,6 @@ def clear_brandwatch_query(
 ) -> None:
     queries = _get_brandwatch_queries(project)
     query_name = _create_query_name(query_definition)
-    if query_name not in queries.names:
-        raise KeyError(f"Brandwatch query '{query_name}' not found")
     return queries.delete(query_name)
 
 
