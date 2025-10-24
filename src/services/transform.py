@@ -43,7 +43,7 @@ def _concat(content: str, title: str) -> str:
 def is_valid_mention(mention: dict) -> bool:
     # We do not want to include mentions that are just a reply
     # because they lack too much context
-    return mention["threadEntryType"].lower() != "reply"
+    return mention.get("threadEntryType", "").lower() != "reply"
 
 
 def brandwatch_mention_to_post_fields(
