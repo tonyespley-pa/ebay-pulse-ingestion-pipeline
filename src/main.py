@@ -8,7 +8,7 @@ from typing import List
 import pytimeparse
 from loguru import logger
 from prefect import flow
-from prefect.futures import wait, PrefectFuture
+from prefect.futures import PrefectFuture
 from prefect.task_runners import ConcurrentTaskRunner
 
 from flows.ingest import (
@@ -26,7 +26,7 @@ def pipeline(
         out_path: str,
         start_date: datetime.date,
         end_date: datetime.date,
-) -> List[Path]:
+) -> List[List[Path]]:
     logger.info(
         "Starting pipeline reading from {filename} "
         "between {start_date} and {end_date}",
@@ -50,26 +50,29 @@ def pipeline(
 
     ingestion_futures: List[PrefectFuture] = []
     for query_definition in query_definitions:
-        ingestion_futures.extend(
-            ingestion_pipeline.submit(
-                out_path=out_path,
-                query_definition=query_definition,
-                config_file_hash=config_file_hash,
-                start_date=start_date,
-                end_date=end_date,
-                batch_size=settings.BATCH_SIZE,
-            )
+        ingestion_pipeline_future = ingestion_pipeline.submit(
+            out_path=out_path,
+            query_definition=query_definition,
+            config_file_hash=config_file_hash,
+            start_date=start_date,
+            end_date=end_date,
+            batch_size=settings.BATCH_SIZE,
         )
+        ingestion_futures.append(ingestion_pipeline_future)
 
-    completed, _ = wait(ingestion_futures, timeout=None)
-    return [i.result() for i in completed]
+    return [i.result() for i in ingestion_futures]
 
 
 def main(since: str):
     since_seconds = pytimeparse.parse(since)
     end_date = datetime.date.today()
     start_date = end_date - datetime.timedelta(seconds=since_seconds)
-    pipeline("query_list_all.json", start_date, end_date)
+    pipeline(
+        "query_list_all.json",
+        "output",
+        start_date,
+        end_date,
+    )
 
 
 if __name__ == "__main__":
