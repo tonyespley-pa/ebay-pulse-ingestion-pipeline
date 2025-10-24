@@ -1,10 +1,8 @@
-import hashlib
 import json
-import uuid
 from typing import Optional, Dict, Any
 import difflib
 
-from src.settings import settings
+from settings import settings
 
 
 _TRANSLATIONS: Optional[Dict[str, Dict[str, str]]] = None
