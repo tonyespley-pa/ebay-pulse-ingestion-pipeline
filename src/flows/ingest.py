@@ -16,6 +16,7 @@ from services.brandwatch import (
     extract_posts,
     clear_brandwatch_query,
 )
+from settings import settings
 
 
 @task
@@ -127,7 +128,7 @@ def ingestion_pipeline(
         batch_size: int,
 ):
     create_query_future = create_query.submit(query_definition)
-    settle_time = 1200 + random.randint(300, 900)
+    settle_time = settings.MIN_SETTLE_TIME + random.randint(0, 600)
     logger.info(
         "Letting query for marketplace '{marketplace}' settle for {settle_time} seconds",
         marketplace=query_definition.marketplace,
