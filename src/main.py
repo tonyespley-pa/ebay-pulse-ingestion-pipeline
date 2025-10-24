@@ -63,7 +63,6 @@ def pipeline(
         ingestion_futures.append(ingestion_pipeline_future)
 
     result: List[Path] = []
-    iteration = 0
     while len(ingestion_futures) > 0:
         completed, pending = wait(ingestion_futures, timeout=None)
         for completed_future in completed:
@@ -74,21 +73,6 @@ def pipeline(
         del completed
         del pending
         gc.collect()  # Force GC after each batch of completions
-
-        # Debug: what's in memory?
-        if iteration % 1 == 0:  # Log every iteration
-            all_objects = gc.get_objects()
-            type_counts = Counter(type(obj).__name__ for obj in all_objects)
-            logger.info(
-                "After iteration {iter}: {futures_left} futures left, "
-                "{obj_count} total objects in memory. "
-                "Top types: {top_types}",
-                iter=iteration,
-                futures_left=len(ingestion_futures),
-                obj_count=len(all_objects),
-                top_types=type_counts.most_common(10)
-            )
-        iteration += 1
 
     return result
 

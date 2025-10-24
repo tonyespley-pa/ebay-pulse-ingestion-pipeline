@@ -72,7 +72,7 @@ def retrieve_query_batch(
     return posts
 
 
-@task
+@task(persist_result=False, cache_result_in_memory=False)
 def write_post_batch(
         path: str,
         query_config_file_hash: str,
@@ -117,7 +117,7 @@ def clear_query(query_definition: QueryDefinition):
     clear_brandwatch_query(query_definition)
 
 
-@task(tags=["brandwatch"])
+@task(tags=["brandwatch"], persist_result=False, cache_result_in_memory=False)
 def ingestion_pipeline(
         out_path: str,
         query_definition: QueryDefinition,
