@@ -170,7 +170,8 @@ def ingestion_pipeline(
                 output_file=output_file,
             )
             output_files.append(output_file)
-        write_futures = list(pending)
+            write_futures.remove(wf)
+
         del completed
         del pending
 
