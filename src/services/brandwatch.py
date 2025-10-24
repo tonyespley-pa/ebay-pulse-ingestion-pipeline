@@ -7,7 +7,7 @@ from bcr_api.bwresources import BWQueries
 from loguru import logger
 
 from models import Post, TimeWindow, QueryDefinition
-from services.transform import brandwatch_mention_to_post_fields
+from services.transform import brandwatch_mention_to_post_fields, is_valid_mention
 from settings import settings
 
 
@@ -156,4 +156,5 @@ def extract_posts(
             brandwatch_mention_to_post_fields(mention, query_definition.marketplace),
         )
         for mention in mentions
+        if is_valid_mention(mention)
     ]
