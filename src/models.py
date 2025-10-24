@@ -32,8 +32,8 @@ class QueryDefinition(BaseModel):
     languages: List[str] = Field(default=["en"])
     start_date: datetime.date = Field(
         default_factory=lambda: (
-                datetime.date.today() - datetime.timedelta(days=365)
-        )
+            datetime.date.today() - datetime.timedelta(days=365)
+        )  # noqa: E501
     )
 
     def create_time_windows(
@@ -45,8 +45,8 @@ class QueryDefinition(BaseModel):
         Generate date windows boundaries between start_date and end_date.
         Every window is at least the size of the time window of the object.
         Windows are right-aligned to end_date. Meaning that the first window
-        may be smaller than the rest. Windows also run from right to left, starting
-        with the given end_date, back to the start_date.
+        may be smaller than the rest. Windows also run from right to left,
+        starting with the given end_date, back to the start_date.
         """
         if start_date >= end_date:
             raise ValueError("start_date must be before end_date")
@@ -79,6 +79,7 @@ class QueryExecutionSpecification(BaseModel):
 
 
 class Post(BaseModel):
+    post_id: int
     source: str
     country_code: str
     marketplace: str
@@ -87,6 +88,7 @@ class Post(BaseModel):
     author: str
     reach: int
     publication_timestamp: datetime.datetime
+    domain: str
     raw_properties: dict
 
 

@@ -16,10 +16,12 @@ _T = TypeVar("_T")
 
 
 # Monkey patching the `validate_query_search` method of some classes
-# This to prevent another API call - but also because of a bug in version 1.5.1
-# where the keyword `language` is added to the API call (instead of `languages`)
+# This to prevent another API call - but also because of a bug in
+# version 1.5.1 where the keyword `language` is added to
+# the API call (instead of `languages`)
 def disabled_validate_query_search(self, **kwargs):
     return
+
 
 BWQueries.validate_query_search = disabled_validate_query_search
 BWUser.validate_query_search = disabled_validate_query_search
@@ -30,17 +32,18 @@ _WAIT_SECONDS = 660
 
 
 def _execute_with_retry(
-        func: Callable[[_P], _T],
-        *args: Any,
-        **kwargs: Any,
+    func: Callable[[_P], _T],
+    *args: Any,
+    **kwargs: Any,
 ) -> _T:
     """
-    This function takes a callable and args and kwargs, calls the function with these
-    parameters. When that call throws an exception, this function waits a predefined
-    number of seconds (_WAIT_SECONDS) before retrying. It tries a maximum of _NR_RETRIES.
+    This function takes a callable and args and kwargs, calls the function with
+    these parameters. When that call throws an exception, this function waits
+    a predefined number of seconds (_WAIT_SECONDS) before retrying. It tries a
+    maximum of _NR_RETRIES.
 
-    The result of calling the callable is returned - or if the maximum number of retries
-    is reached, a TimeoutError is raised.
+    The result of calling the callable is returned - or if the maximum number
+    of retries is reached, a TimeoutError is raised.
     """
     retry_count = _NR_RETRIES
     while retry_count > 0:
@@ -62,12 +65,10 @@ def _execute_with_retry(
             )
             return result
     logger.error(
-        "Brandwatch API call '{func_name}' failed.",
+        "BW API call '{func_name}' failed.",
         func_name=func.__name__,
     )
-    raise TimeoutError(
-        f"Brandwatch API call function '{func.__name__}' failed."
-    )
+    raise TimeoutError(f"BW API call function '{func.__name__}' failed.")
 
 
 def _create_query_name(query_definition: QueryDefinition) -> str:
