@@ -48,7 +48,7 @@ def create_query(query_definition: QueryDefinition):
     return create_brandwatch_query(query_definition)
 
 
-@task
+@task(persist_result=False, cache_result_in_memory=False)
 def retrieve_query_batch(
         query_definition: QueryDefinition,
         time_window: TimeWindow,
