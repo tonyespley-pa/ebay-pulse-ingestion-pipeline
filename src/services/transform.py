@@ -60,6 +60,9 @@ def brandwatch_mention_to_post_fields(
         else "other"
     )
 
+    post_data["marketplace"] = marketplace
+    post_data["raw_properties"] = mention
+
     # Make any data translations required
     for translate_key in _get_translations().keys():
         if translate_key in post_data.keys():
@@ -71,7 +74,4 @@ def brandwatch_mention_to_post_fields(
             elif "_" in translation_table:
                 post_data[translate_key] = translation_table["_"]
 
-    # Retain raw properties for later reference
-    post_data["raw_properties"] = mention
-    post_data["marketplace"] = marketplace
     return post_data

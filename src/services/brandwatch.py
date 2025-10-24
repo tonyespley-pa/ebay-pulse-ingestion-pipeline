@@ -112,12 +112,7 @@ def create_brandwatch_query(
         project: Optional[BWProject] = None
 ):
     logger.info("Creating brandwatch query...")
-    project: BWProject = project or _execute_with_retry(
-        BWProject,
-        token=settings.BRANDWATCH_TOKEN,
-        project=settings.BRANDWATCH_PROJECT,
-    )
-    queries: BWQueries = _execute_with_retry(BWQueries, project)
+    queries = _get_brandwatch_queries(project)
     query_name = _create_query_name(query_definition)
     logger.info(
         "Uploading query for marketplace '{marketplace}' "
@@ -152,9 +147,6 @@ def extract_posts(
     )
     query_name = _create_query_name(query_definition)
     queries = _get_brandwatch_queries(project)
-    if query_name not in queries.names:
-        raise KeyError(f"Brandwatch query '{query_name}' not found")
-
     mentions = _execute_with_retry(
         queries.get_mentions,
         name=query_name,
@@ -163,10 +155,7 @@ def extract_posts(
     )
     return [
         Post.model_validate(
-            {
-                "marketplace": query_definition.marketplace,
-                **brandwatch_mention_to_post_fields(mention),
-            }
+            **brandwatch_mention_to_post_fields(mention, query_definition.marketplace),
         )
         for mention in mentions
     ]
