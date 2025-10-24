@@ -4,6 +4,23 @@ from typing import List
 from pydantic import BaseModel, Field, model_validator, computed_field
 
 
+class TimeWindow(BaseModel):
+    start_date: datetime.date
+    end_date: datetime.date
+
+    @model_validator(mode="after")
+    def check_dates(self):
+        if self.start_date > self.end_date:
+            raise ValueError("start_date must be before end_date")
+        return self
+
+    def __add__(self, other):
+        return TimeWindow(
+            start_date=min(self.start_date, other.start_date),
+            end_date=max(self.end_date, other.end_date),
+        )
+
+
 class QueryDefinition(BaseModel):
     marketplace: str
     query: str
@@ -19,11 +36,11 @@ class QueryDefinition(BaseModel):
         )  # noqa: E501
     )
 
-    def create_window_boundaries(
-        self,
-        start_date: datetime.date,
-        end_date: datetime.date,
-    ) -> List[datetime.date]:
+    def create_time_windows(
+            self,
+            start_date: datetime.date,
+            end_date: datetime.date,
+    ) -> List[TimeWindow]:
         """
         Generate date windows boundaries between start_date and end_date.
         Every window is at least the size of the time window of the object.
@@ -37,23 +54,18 @@ class QueryDefinition(BaseModel):
         if start_date < self.start_date:
             raise ValueError("start_date must be after query start_date")
 
-        result: List[datetime.date] = []
+        boundaries: List[datetime.date] = []
         run_date = end_date
         while run_date >= start_date:
-            result.append(max(start_date, run_date))
+            boundaries.append(max(start_date, run_date))
             run_date = run_date - self.time_window
-        return result
-
-
-class TimeWindow(BaseModel):
-    start_date: datetime.date
-    end_date: datetime.date
-
-    @model_validator(mode="after")
-    def check_dates(self):
-        if self.start_date > self.end_date:
-            raise ValueError("start_date must be before end_date")
-        return self
+        return [
+            TimeWindow(
+                start_date=boundaries[i + 1],
+                end_date=boundaries[i],
+            )
+            for i in range(0, len(boundaries) - 1)
+        ]
 
 
 class QueryExecutionSpecification(BaseModel):
@@ -63,17 +75,7 @@ class QueryExecutionSpecification(BaseModel):
 
     @computed_field
     def windows(self) -> List[TimeWindow]:
-        windows_boundaries = self.query.create_window_boundaries(
-            start_date=self.start_date,
-            end_date=self.end_date,
-        )
-        return [
-            TimeWindow(
-                start_date=windows_boundaries[i + 1],
-                end_date=windows_boundaries[i],
-            )
-            for i in range(0, len(windows_boundaries) - 1)
-        ]
+        return
 
 
 class Post(BaseModel):
@@ -90,16 +92,11 @@ class Post(BaseModel):
     raw_properties: dict
 
 
-class QueryResults(BaseModel):
-    query_spec: QueryExecutionSpecification
-    posts: List[Post]
-
-
-class QueryResultsBatch(QueryResults):
-    query_config_file: str
+class QueryResultsBatch(BaseModel):
     query_config_file_hash: str
     run_timestamp: datetime.datetime
+    query_definition: QueryDefinition
     output_file: str
-    nr_posts: int
-    nr_batches: int
     batch_nr: int
+    nr_posts: int
+    posts: List[Post]

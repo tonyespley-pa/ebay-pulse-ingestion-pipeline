@@ -6,7 +6,7 @@ from bcr_api.bwproject import BWProject, BWUser
 from bcr_api.bwresources import BWQueries
 from loguru import logger
 
-from models import QueryExecutionSpecification, Post, TimeWindow
+from models import QueryExecutionSpecification, Post, TimeWindow, QueryDefinition
 from services.transform import brandwatch_mention_to_post_fields
 from settings import settings
 
@@ -71,133 +71,102 @@ def _execute_with_retry(
     raise TimeoutError(f"BW API call function '{func.__name__}' failed.")
 
 
+def _create_query_name(query_definition: QueryDefinition) -> str:
+    return f"{settings.BRANDWATCH_QUERY_NAME}-{query_definition.marketplace}"
+
+
+def _get_brandwatch_project(project: Optional[BWProject]) -> BWProject:
+    return project or _execute_with_retry(
+        BWProject,
+        token=settings.BRANDWATCH_TOKEN,
+        project=settings.BRANDWATCH_PROJECT,
+    )
+
+
+def _get_brandwatch_queries(project: Optional[BWProject]) -> BWQueries:
+    project = _get_brandwatch_project(project)
+    return _execute_with_retry(BWQueries, project)
+
+
+def clear_brandwatch_query(
+        query_definition: QueryDefinition,
+        project: Optional[BWProject] = None,
+) -> None:
+    queries = _get_brandwatch_queries(project)
+    query_name = _create_query_name(query_definition)
+    if query_name not in queries.names:
+        raise KeyError(f"Brandwatch query '{query_name}' not found")
+    return queries.delete(query_name)
+
+
 def clear_brandwatch_queries(project: Optional[BWProject] = None) -> None:
     logger.info("Clearing brandwatch queries...")
+    queries = _get_brandwatch_queries(project)
+    for query_name in queries.names:
+        logger.debug("Removing query {query_name}", query_name=query_name)
+        _execute_with_retry(queries.delete, query_name)
+
+
+def create_brandwatch_query(
+        query_definition: QueryDefinition,
+        project: Optional[BWProject] = None
+):
+    logger.info("Creating brandwatch query...")
     project: BWProject = project or _execute_with_retry(
         BWProject,
         token=settings.BRANDWATCH_TOKEN,
         project=settings.BRANDWATCH_PROJECT,
     )
     queries: BWQueries = _execute_with_retry(BWQueries, project)
-    for query_name in queries.names:
-        logger.debug("Removing query {query_name}", query_name=query_name)
-        _execute_with_retry(queries.delete, query_name)
+    query_name = _create_query_name(query_definition)
+    logger.info(
+        "Uploading query for marketplace '{marketplace}' "
+        "to query '{query_name}', "
+        "in Brandwatch project {project_id}",
+        marketplace=query_definition.marketplace,
+        query_name=query_name,
+        project_id=settings.BRANDWATCH_PROJECT,
+    )
+    _execute_with_retry(
+        queries.upload,
+        name=query_name,
+        booleanQuery=query_definition.query,
+        languages=query_definition.languages,
+        samplePercentage=query_definition.sample_percentage,
+        startDate=query_definition.start_date.isoformat(),
+    )
+    return queries.get_resource_id(query_name)
 
 
-class BWExtractor:
-
-    def __init__(
-        self,
-        query_spec: QueryExecutionSpecification,
-        project: Optional[BWProject] = None,
-        nr_retries: int = 5,
-        wait_seconds: int = 660,
-    ):
-        """
-        A Brandwatch Extractor can extract Posts from Brandwatch. Defined by a
-        QueryExecutionSpecification.
-
-        **NOTE:** One can only ever have one Brandwatch extractor running at
-        the same time for the same contract.
-        """
-        self.project: BWProject = project or _execute_with_retry(
-            BWProject,
-            token=settings.BRANDWATCH_TOKEN,
-            project=settings.BRANDWATCH_PROJECT,
-        )
-        self.queries = _execute_with_retry(
-            BWQueries,
-            self.project,
-        )
-
-        self.query_spec = query_spec
-        self.nr_retries = nr_retries
-        self.wait_seconds = wait_seconds
-
-        self.clean_up()
-        self._upload_query()
-
-    @property
-    def query_name(self) -> str:
-        return f"{settings.BRANDWATCH_QUERY_NAME}-{self.query_spec.query.marketplace}"  # noqa: E501
-
-    def _query_exists(self) -> bool:
-        logger.debug(
-            "Checking if query '{query_name}' already exists "
-            "for marketplace {marketplace}, "
-            "in Brandwatch project {project_id}",
-            query_name=self.query_name,
-            marketplace=self.query_spec.query.marketplace,
-            project_id=settings.BRANDWATCH_PROJECT,
-        )
-        try:
-            resource_id = self.queries.get_resource_id(self.query_name)
-            return self.queries.check_resource_exists(resource_id)
-        except KeyError:
-            return False
-
-    def _remove_query(self):
-        logger.debug(
-            "Removing query '{query_name}' from BW project {project_id}",
-            query_name=self.query_name,
-            project_id=settings.BRANDWATCH_PROJECT,
-        )
-        _execute_with_retry(
-            self.queries.delete,
-            self.query_name,
-        )
-
-    def _upload_query(self):
-        logger.info(
-            "Uploading query for marketplace '{marketplace}' "
-            "to query '{query_name}', "
-            "in Brandwatch project {project_id}",
-            marketplace=self.query_spec.query.marketplace,
-            query_name=self.query_name,
-            project_id=settings.BRANDWATCH_PROJECT,
-        )
-        _execute_with_retry(
-            self.queries.upload,
-            name=self.query_name,
-            booleanQuery=self.query_spec.query.query,
-            languages=self.query_spec.query.languages,
-            samplePercentage=self.query_spec.query.sample_percentage,
-            startDate=self.query_spec.query.start_date.isoformat(),
-        )
-
-    def _extract_mentions(
-        self,
+def extract_posts(
+        query_definition: QueryDefinition,
         time_window: TimeWindow,
-    ) -> List[Dict[str, Any]]:
-        logger.debug(
-            "Extracting mentions for marketplace '{marketplace}'",
-            marketplace=self.query_spec.query.marketplace,
-        )
-        return _execute_with_retry(
-            self.queries.get_mentions,
-            name=self.query_name,
-            startDate=time_window.start_date.isoformat(),
-            endDate=time_window.end_date.isoformat(),
-        )
+        project: Optional[BWProject] = None,
+) -> List[Post]:
+    logger.info(
+        "Extracting mentions for marketplace '{marketplace}' "
+        "for time window [{start_date}, {end_date}]",
+        marketplace=query_definition.marketplace,
+        start_date=time_window.start_date.isoformat(),
+        end_date=time_window.end_date.isoformat(),
+    )
+    query_name = _create_query_name(query_definition)
+    queries = _get_brandwatch_queries(project)
+    if query_name not in queries.names:
+        raise KeyError(f"Brandwatch query '{query_name}' not found")
 
-    def extract_posts(self) -> List[Post]:
-        return [
-            Post.model_validate(
-                {
-                    **brandwatch_mention_to_post_fields(
-                        mention, marketplace=self.query_spec.query.marketplace
-                    ),
-                }
-            )
-            for time_window in self.query_spec.windows
-            for mention in self._extract_mentions(time_window)
-        ]
-
-    def clean_up(self):
-        if self._query_exists():
-            logger.info(
-                "Removing query '{query_name}' from BW project {project_id}",
-                query_name=self.query_spec.query.marketplace,
-                project_id=settings.BRANDWATCH_PROJECT,
-            )
-            self._remove_query()
+    mentions = _execute_with_retry(
+        queries.get_mentions,
+        name=query_name,
+        startDate=time_window.start_date.isoformat(),
+        endDate=time_window.end_date.isoformat(),
+    )
+    return [
+        Post.model_validate(
+            {
+                "marketplace": query_definition.marketplace,
+                **brandwatch_mention_to_post_fields(mention),
+            }
+        )
+        for mention in mentions
+    ]
