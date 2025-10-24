@@ -182,11 +182,10 @@ def ingestion_pipeline(
             start_date=time_window.start_date.isoformat(),
             end_date=time_window.end_date.isoformat(),
         )
-        post_batch_future = retrieve_query_batch.submit(
+        posts = retrieve_query_batch.submit(
             query_definition=query_definition,
             time_window=time_window,
-        )
-        posts = post_batch_future.result()
+        ).result()
         logger.debug(
             "Retrieved {nr_posts} posts for marketplace '{marketplace}' "
             "between {start_date} and {end_date}",
@@ -216,7 +215,7 @@ def ingestion_pipeline(
                     batch_number=batch_number,
                 )
             )
-            del post_batch[0:batch_size]
+            post_batch = post_batch[batch_size:]
             batch_number += 1
 
     logger.info(
