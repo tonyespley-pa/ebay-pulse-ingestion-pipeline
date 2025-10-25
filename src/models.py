@@ -1,7 +1,9 @@
 import datetime
 import uuid
-from typing import List, Dict
+from ipaddress import IPv4Address
+from typing import List, Dict, Optional
 
+from loguru import logger
 from pydantic import BaseModel, Field, model_validator, computed_field
 
 
@@ -107,3 +109,33 @@ class QueryResultsBatch(BaseModel):
     batch_nr: int
     nr_posts: int
     posts: List[Post]
+
+
+class GPUServerOffer(BaseModel):
+    offer_id: int
+    gpu_name: str
+    nr_gpus: int
+    vram_per_gpu: int
+    nr_cpus: int
+    ram: int
+    reliability: float
+    price_per_hour: float
+
+
+class GPUServer(GPUServerOffer):
+    instance_id: int
+    active_since: datetime.datetime
+    latest_status: str
+    latest_status_message: str = Field(default="")
+    public_ipaddr: Optional[IPv4Address] = Field(default=None)
+    public_ports: Optional[Dict[int, int]] = Field(default=None)
+
+    def get_url_for_port(self, internal_port:int) -> str:
+        if internal_port not in self.public_ports.keys():
+            logger.error(
+                "Instance {instance_id} does not publish internal port {internal_port}",
+                instance_id=self.instance_id,
+                internal_port=internal_port,
+            )
+            raise ValueError("Unknown internal port")
+        return f"http://{self.public_ipaddr}:{self.public_ports[internal_port]}/"
