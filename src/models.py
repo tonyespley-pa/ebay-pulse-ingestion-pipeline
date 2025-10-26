@@ -130,6 +130,11 @@ class GPUServer(GPUServerOffer):
     public_ipaddr: Optional[IPv4Address] = Field(default=None)
     public_ports: Optional[Dict[int, int]] = Field(default=None)
 
+    @computed_field
+    @property
+    def server_name(self) -> str:
+        return f"server_{self.instance_id}"
+
     def get_url_for_port(self, internal_port:int) -> str:
         if internal_port not in self.public_ports.keys():
             logger.error(
