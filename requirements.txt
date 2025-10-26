@@ -6,7 +6,8 @@ pydantic
 pydantic-settings
 pandas
 prefect
-zstd
+zstandard
+orjson
 pytimeparse
 pytest
 black
