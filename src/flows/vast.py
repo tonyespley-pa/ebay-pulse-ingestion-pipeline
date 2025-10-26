@@ -66,23 +66,19 @@ def ensure_tag_limits(servers: List["GPUServer"]) -> None:
     async def _ensure():
         async with get_client() as c:
             for server in servers:
-                tag = f"to:{server.server_name}"
+                tag = f"tagger:{server.server_name}"
                 cap = int(server.nr_gpus)
 
                 try:
                     cur = await c.read_concurrency_limit_by_tag(tag)
                     if cur and cur.concurrency_limit == cap:
-                        # already correct
                         continue
-                    # delete & recreate to apply new cap (no direct 'update' in some versions)
                     await c.delete_concurrency_limit_by_tag(tag)
                     await c.create_concurrency_limit(tag=tag, concurrency_limit=cap)
                 except Exception:
-                    # Not found or other read error -> just try to create
                     try:
                         await c.create_concurrency_limit(tag=tag, concurrency_limit=cap)
                     except Exception:
-                        # Optional: re-raise or log; you may see races if multiple flows ensure at once
                         raise
 
     run_coro_as_sync(_ensure())
