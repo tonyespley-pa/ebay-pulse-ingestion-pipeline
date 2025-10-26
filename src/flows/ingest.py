@@ -4,7 +4,8 @@ import time
 from pathlib import Path
 from typing import List, Dict
 
-import zlib
+import orjson
+import zstandard
 from loguru import logger
 from prefect import task, flow
 
@@ -100,18 +101,21 @@ def write_post_batch(
 
     batch = QueryResultsBatch(
         query_config_file_hash=query_config_file_hash,
-        run_timestamp=datetime.datetime.now(),
+        run_timestamp=datetime.datetime.now(datetime.timezone.utc),
         query_definition=query_definition,
         output_file=filename,
         batch_nr=batch_number,
         nr_posts=len(posts),
         posts=posts,
     )
-    batch_json = batch.model_dump_json()
-    batch_json_compressed = zlib.compress(batch_json.encode("utf-8"))
-    with open(file_path.parent / (file_path.name + ".zst"), "wb") as f:
+    payload = orjson.dumps(batch.model_dump(mode="json"))
+    compressor = zstandard.ZstdCompressor()
+    batch_json_compressed = compressor.compress(payload)
+    compressed_filepath = file_path.parent / (file_path.name + ".zst")
+    with open(compressed_filepath, "wb") as f:
         f.write(batch_json_compressed)
-    return file_path
+
+    return compressed_filepath
 
 
 @task(tags=["brandwatch"], persist_result=False, cache_result_in_memory=False)
@@ -181,16 +185,18 @@ def ingestion_pipeline(
                     nr_posts=len(post_batch),
                     marketplace=query_definition.marketplace,
                 )
+                batch = post_batch[:batch_size]
                 output_files.append(
                     write_post_batch(
                         path=out_path,
                         query_config_file_hash=config_file_hash,
                         query_definition=query_definition,
-                        posts=post_batch[0:batch_size],
+                        posts=batch,
                         batch_number=batch_number,
                     )
                 )
-                post_batch = post_batch[batch_size:]
+                del post_batch[:batch_size]
+                del batch
                 batch_number += 1
 
         logger.info(

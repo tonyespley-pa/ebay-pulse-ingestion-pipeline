@@ -1,5 +1,4 @@
 import datetime
-import gc
 import hashlib
 import json
 import sys
@@ -60,7 +59,7 @@ def pipeline(
             output_files = completed_ingestion.result()
         except Exception as e:
             logger.error(
-                "Task failed to run 'task_name' with id 'task_id'",
+                "Task failed to run '{task_name}' with id '{task_id}'",
                 task_name=getattr(completed_ingestion, "name", "<unknown>"),
                 task_id=getattr(completed_ingestion, "task_run_id", "<unknown>"),
             )
