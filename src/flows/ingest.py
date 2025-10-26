@@ -1,5 +1,6 @@
 import datetime
 import random
+import re
 import time
 from pathlib import Path
 from typing import List, Dict
@@ -87,9 +88,10 @@ def write_post_batch(
         posts: List[Post],
         batch_number: int,
 ) -> Path:
+    marketplace_safe = re.sub(r'[\\/:\s]+', '_', query_definition.marketplace)
     filename = (
         f"posts-{query_config_file_hash}-"
-        f"{query_definition.marketplace.replace(' ', '_')}-"
+        f"{marketplace_safe}-"
         f"{batch_number:03}.json"
     )
     file_path = Path.joinpath(Path(path), Path(filename))
