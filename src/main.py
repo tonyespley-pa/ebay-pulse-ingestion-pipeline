@@ -3,14 +3,13 @@ import gc
 import hashlib
 import json
 import sys
-from collections import Counter
 from pathlib import Path
-from typing import List
+from typing import List, Set
 
 import pytimeparse
 from loguru import logger
 from prefect import flow
-from prefect.futures import PrefectFuture, wait
+from prefect.futures import PrefectFuture, wait, as_completed
 from prefect.task_runners import ConcurrentTaskRunner
 
 from flows.ingest import (
@@ -18,7 +17,6 @@ from flows.ingest import (
     ingestion_pipeline,
     create_query_definitions,
 )
-from models import QueryDefinition
 from settings import settings
 
 
@@ -41,18 +39,11 @@ def pipeline(
 
     config_file_hash = hashlib.md5(file_content.encode("utf-8")).hexdigest()
     query_config = json.loads(file_content)
+    query_definitions = create_query_definitions(query_configs=query_config)
+    clear_queries()
 
-    query_definitions_future = create_query_definitions.submit(
-        query_configs=query_config,
-    )
-    clear_query_future = clear_queries.submit()
-
-    query_definitions: List[QueryDefinition] = query_definitions_future.result()
-    clear_query_future.result()
-
-    ingestion_futures: List[PrefectFuture] = []
-    for query_definition in query_definitions:
-        ingestion_pipeline_future = ingestion_pipeline.submit(
+    ingestion_futures = [
+        ingestion_pipeline.submit(
             out_path=out_path,
             query_definition=query_definition,
             config_file_hash=config_file_hash,
@@ -60,19 +51,25 @@ def pipeline(
             end_date=end_date,
             batch_size=settings.BATCH_SIZE,
         )
-        ingestion_futures.append(ingestion_pipeline_future)
+        for query_definition in query_definitions
+    ]
 
     result: List[Path] = []
-    while len(ingestion_futures) > 0:
-        completed, pending = wait(ingestion_futures, timeout=None)
-        for completed_future in completed:
-            output_files = completed_future.result()
+    for completed_ingestion in as_completed(ingestion_futures):
+        try:
+            output_files = completed_ingestion.result()
+        except Exception as e:
+            logger.error(
+                "Task failed to run 'task_name' with id 'task_id'",
+                task_name=getattr(completed_ingestion, "name", "<unknown>"),
+                task_id=getattr(completed_ingestion, "task_run_id", "<unknown>"),
+            )
+            logger.exception(e)
+        else:
             result.extend(output_files)
-            ingestion_futures.remove(completed_future)
-            del completed_future
-        del completed
-        del pending
-        gc.collect()  # Force GC after each batch of completions
+        finally:
+            ingestion_futures.remove(completed_ingestion)
+            del completed_ingestion
 
     return result
 
