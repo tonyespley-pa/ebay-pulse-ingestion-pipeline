@@ -3,7 +3,7 @@ import hashlib
 import json
 import sys
 from pathlib import Path
-from typing import List, Set
+from typing import List, Set, Tuple, Dict
 
 import pytimeparse
 from loguru import logger
@@ -14,10 +14,23 @@ from prefect.task_runners import ConcurrentTaskRunner
 from flows.ingest import (
     clear_queries,
     ingestion_pipeline,
-    create_query_definitions, create_query, prepare_query,
 )
 from flows.vast import start_processing_cluster
+from models import QueryDefinition
 from settings import settings
+
+
+def create_query_definitions(query_configs: List[Dict]) -> List[QueryDefinition]:
+    logger.info("Creating {nr_queries} queries", nr_queries=len(query_configs))
+
+    return [
+        QueryDefinition(
+            marketplace=query_config.get("name"),
+            query=query_config.get("booleanQuery"),
+            # TODO using defaults now, may want to specify in config
+        )
+        for query_config in query_configs
+    ]
 
 
 @flow(task_runner=ConcurrentTaskRunner())
@@ -26,7 +39,7 @@ def pipeline(
         out_path: Path,
         start_date: datetime.date,
         end_date: datetime.date,
-) -> List[Path]:
+) -> Tuple[List[Path], List[Path]]:
     logger.info(
         "Starting pipeline reading from {config_filepath} "
         "between {start_date} and {end_date}",
@@ -44,26 +57,25 @@ def pipeline(
 
     servers_future = start_processing_cluster.submit(nr_required_gpus=settings.NR_GPUS)
 
-    for query_definition in query_definitions:
-        prepare_query_future = prepare_query.submit(query_definition)
-
-
     ingestion_futures = [
         ingestion_pipeline.submit(
-            out_path=out_path,
-            query_definition=query_definition,
-            config_file_hash=config_file_hash,
-            start_date=start_date,
-            end_date=end_date,
-            batch_size=settings.BATCH_SIZE,
+            out_path,
+            query_definition,
+            config_file_hash,
+            start_date,
+            end_date,
+            settings.BATCH_SIZE,
+            servers_future,
         )
         for query_definition in query_definitions
     ]
 
-    result: List[Path] = []
+    post_results: List[Path] = []
+    tagged_results: List[Path] = []
+
     for completed_ingestion in as_completed(ingestion_futures):
         try:
-            output_files = completed_ingestion.result()
+            post_filepaths, tagged_filepaths = completed_ingestion.result()
         except Exception as e:
             logger.error(
                 "Task failed to run '{task_name}' with id '{task_id}'",
@@ -72,12 +84,14 @@ def pipeline(
             )
             logger.exception(e)
         else:
-            result.extend(output_files)
+            post_results.extend(post_filepaths)
+            tagged_results.extend(tagged_filepaths)
         finally:
             ingestion_futures.remove(completed_ingestion)
             del completed_ingestion
 
-    return result
+    return post_results, tagged_results
+
 
 
 def main(since: str):

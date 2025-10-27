@@ -3,7 +3,7 @@ import time
 from typing import Dict, Any, List
 
 from loguru import logger
-from prefect import task, flow
+from prefect import task
 from prefect.client.orchestration import get_client
 from prefect.futures import as_completed
 from prefect.utilities.asyncutils import run_coro_as_sync
@@ -44,7 +44,7 @@ def spin_up_server(offer: GPUServerOffer, timeout: int = 15*60) -> GPUServer:
     return instance
 
 
-def ensure_tag_limits(servers: List["GPUServer"]) -> None:
+def ensure_tag_limits(servers: List[GPUServer]) -> None:
     """
     Ensure tag-based concurrency limits exist and match capacity.
     For each server, we enforce: tag = f"to:{server.server_name}", limit = server.nr_gpus
