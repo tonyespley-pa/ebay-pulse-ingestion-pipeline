@@ -89,11 +89,11 @@ def _get_brandwatch_queries(project: Optional[BWProject]) -> BWQueries:
 
 
 def clear_brandwatch_query(
-        query_definition: QueryDefinition,
+        query_name: str,
         project: Optional[BWProject] = None,
 ) -> None:
+    logger.info("Clearing brandwatch query '{query_name}'", query_name=query_name)
     queries = _get_brandwatch_queries(project)
-    query_name = _create_query_name(query_definition)
     return queries.delete(query_name)
 
 
@@ -108,7 +108,7 @@ def clear_brandwatch_queries(project: Optional[BWProject] = None) -> None:
 def create_brandwatch_query(
         query_definition: QueryDefinition,
         project: Optional[BWProject] = None
-):
+) -> str:
     logger.info("Creating brandwatch query...")
     queries = _get_brandwatch_queries(project)
     query_name = _create_query_name(query_definition)
@@ -128,11 +128,12 @@ def create_brandwatch_query(
         samplePercentage=query_definition.sample_percentage,
         startDate=query_definition.start_date.isoformat(),
     )
-    return queries.get_resource_id(query_name)
+    return query_name
 
 
 def extract_posts(
         query_definition: QueryDefinition,
+        query_name: str,
         time_window: TimeWindow,
         project: Optional[BWProject] = None,
 ) -> List[Post]:
@@ -143,7 +144,6 @@ def extract_posts(
         start_date=time_window.start_date.isoformat(),
         end_date=time_window.end_date.isoformat(),
     )
-    query_name = _create_query_name(query_definition)
     queries = _get_brandwatch_queries(project)
     mentions = _execute_with_retry(
         queries.get_mentions,

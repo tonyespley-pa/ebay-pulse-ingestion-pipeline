@@ -14,32 +14,39 @@ from prefect.task_runners import ConcurrentTaskRunner
 from flows.ingest import (
     clear_queries,
     ingestion_pipeline,
-    create_query_definitions,
+    create_query_definitions, create_query, prepare_query,
 )
+from flows.vast import start_processing_cluster
 from settings import settings
 
 
 @flow(task_runner=ConcurrentTaskRunner())
 def pipeline(
-        filename: str,
-        out_path: str,
+        config_filepath: Path,
+        out_path: Path,
         start_date: datetime.date,
         end_date: datetime.date,
 ) -> List[Path]:
     logger.info(
-        "Starting pipeline reading from {filename} "
+        "Starting pipeline reading from {config_filepath} "
         "between {start_date} and {end_date}",
-        filename=filename,
+        config_filepath=config_filepath,
         start_date=start_date,
         end_date=end_date,
     )
-    with open(filename) as f:
+    with open(config_filepath) as f:
         file_content = f.read()
 
     config_file_hash = hashlib.md5(file_content.encode("utf-8")).hexdigest()
     query_config = json.loads(file_content)
     query_definitions = create_query_definitions(query_configs=query_config)
     clear_queries()
+
+    servers_future = start_processing_cluster.submit(nr_required_gpus=settings.NR_GPUS)
+
+    for query_definition in query_definitions:
+        prepare_query_future = prepare_query.submit(query_definition)
+
 
     ingestion_futures = [
         ingestion_pipeline.submit(
@@ -78,8 +85,8 @@ def main(since: str):
     end_date = datetime.date.today()
     start_date = end_date - datetime.timedelta(seconds=since_seconds)
     output_files = pipeline(
-        "query_list_all.json",
-        "output",
+        Path("query_list_all.json"),
+        Path("output"),
         start_date,
         end_date,
     )

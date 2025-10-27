@@ -3,30 +3,15 @@ import time
 from typing import Dict, Any, List
 
 from loguru import logger
-from prefect import task
+from prefect import task, flow
 from prefect.client.orchestration import get_client
+from prefect.futures import as_completed
 from prefect.utilities.asyncutils import run_coro_as_sync
 
 from models import GPUServerOffer, GPUServer
 from services.vast import create_instance, update_status, get_offers
 from services.vast.optimizer import select_optimal_offers
 
-
-@task
-def select_offers(nr_gpus_required: int) -> List[GPUServerOffer]:
-    """
-    Search for appropriate offers and select the best ones to reach the nr_gpus_required.
-    """
-
-    offers = get_offers()
-
-    try:
-        optimal_offers = select_optimal_offers(offers, nr_gpus_required)
-    except ValueError as e:
-        logger.exception(e)
-        raise e
-
-    return optimal_offers
 
 @task
 def spin_up_server(offer: GPUServerOffer, timeout: int = 15*60) -> GPUServer:
@@ -56,6 +41,8 @@ def spin_up_server(offer: GPUServerOffer, timeout: int = 15*60) -> GPUServer:
         time.sleep(12)
         update_status(instance)
 
+    return instance
+
 
 def ensure_tag_limits(servers: List["GPUServer"]) -> None:
     """
@@ -84,3 +71,17 @@ def ensure_tag_limits(servers: List["GPUServer"]) -> None:
     run_coro_as_sync(_ensure())
 
 
+@task
+def start_processing_cluster(nr_required_gpus: int) -> List[GPUServer]:
+    logger.info("Starting VAST cluster")
+    offers = get_offers()
+    logger.info("Retrieved {nr_offers} offers", nr_offers=len(offers))
+    selected_offers = select_optimal_offers(offers, nr_required_gpus)
+    logger.info("Selected {nr_servers} servers", nr_servers=len(selected_offers))
+
+    servers_future = [spin_up_server.submit(server) for server in selected_offers]
+    started_servers = [server.result() for server in as_completed(servers_future)]
+    ensure_tag_limits(started_servers)
+
+    logger.info("Started the {nr_servers} server VAST cluster")
+    return started_servers
