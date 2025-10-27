@@ -8,6 +8,7 @@ pandas
 prefect
 zstandard
 orjson
+backoff
 pytimeparse
 pytest
 black

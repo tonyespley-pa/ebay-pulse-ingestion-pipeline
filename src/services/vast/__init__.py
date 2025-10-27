@@ -1,7 +1,9 @@
 import datetime
+import http
 from ipaddress import IPv4Address
 from typing import Dict, List, Any
 
+import backoff
 import requests
 from loguru import logger
 
@@ -9,7 +11,7 @@ from models import GPUServerOffer, GPUServer
 from settings import settings
 
 
-def get_offers() -> List[GPUServerOffer]:
+def get_offers(deny_list: List[GPUServerOffer] = None) -> List[GPUServerOffer]:
     filters = {
         "q": {
             "rentable": {
@@ -41,7 +43,7 @@ def get_offers() -> List[GPUServerOffer]:
             price_per_hour=offer["search"]["totalHour"],
         )
         for offer in offers
-        if offer["rentable"]
+        if offer["rentable"] and offer not in deny_list
     ]
 
 
@@ -51,24 +53,29 @@ def create_instance(offer: GPUServerOffer) -> GPUServer:
     Throws an exception if the request fails.
     """
     command = {
-        "image": "registry.stopstaringatme.org/insights-genie/vllm-template:2-dynamic-nr-of-gpus",
+        "image": settings.TAGGER_IMAGE,
         "disk": 128,
         "extra_env": {
             "VLLM_MODEL": settings.VLLM_MODEL,
             "VLLM_ARGS": settings.VLLM_ARGS,
-            "HF_TOKEN": settings.HF_TOKEN,
+            "HF_TOKEN": settings.HUGGINGFACE_TOKEN,
         },
         "runtype": "ssh",
         # "onstart": "pip install -r requirements.txt",
-        # "label": "training-job-1",
+        "label": "Pulse",
         "image_login": f"-u vastai -p {settings.GITLAB_DEPLOY_TOKEN} registry.stopstaringatme.org",
         # "price": 0.4,
         "target_state": "running",
         "cancel_unavail": True,
         # "vm": false,
         "client_id": "me",
-        "apikey_id": f"{settings.VASTAI_API_TOKEN}",
+        "apikey_id": settings.VASTAI_API_TOKEN,
     }
+    logger.debug(
+        "Starting new instance on offer {offer_id}, with command {command}",
+        offer_id=offer.offer_id,
+        command=command,
+    )
     response = requests.put(
         url=f"https://console.vast.ai/api/v0/asks/{offer.offer_id}/",
         json=command,
@@ -92,30 +99,46 @@ def create_instance(offer: GPUServerOffer) -> GPUServer:
     return GPUServer.model_validate(server)
 
 
-def update_status(instance: GPUServer) -> GPUServer:
-    """
-    Returns the status fields of a given instance.
-    """
-    response = requests.get(
+def delete_instance(instance: GPUServer):
+    response = requests.delete(
         url=f"https://console.vast.ai/api/v0/instances/{instance.instance_id}/",
         headers={
             "Authorization": f"Bearer {settings.VASTAI_API_TOKEN}",
         }
     )
     response.raise_for_status()
-    status = response.json()["instances"]
 
+
+def update_status(instance: GPUServer) -> GPUServer:
+    """
+    Updates the local status of an instance from remote. This happens in-place.
+    """
+
+    @backoff.on_exception(
+        backoff.expo,
+        requests.exceptions.RequestException,
+        max_time=30*60,
+        giveup=lambda e: e.response.status_code != http.HTTPStatus.TOO_MANY_REQUESTS,
+    )
+    def retrieve_status():
+        response = requests.get(
+            url=f"https://console.vast.ai/api/v0/instances/{instance.instance_id}/",
+            headers={
+                "Authorization": f"Bearer {settings.VASTAI_API_TOKEN}",
+            }
+        )
+        response.raise_for_status()
+        return response.json()["instances"]
+
+    status = retrieve_status()
     if not status:
-        logger.info(
+        logger.warning(
             "No active server with instance id {instance_id}",
             instance_id=instance.instance_id,
         )
         raise KeyError("No instance active for that GPU Server")
 
-    logger.debug(
-        "Status of new instance is: {status}",
-        status=status,
-    )
+    logger.debug("Status of new instance is: {status}", status=status)
     instance.latest_status = status["actual_status"]
     instance.latest_status_message = status["status_msg"]
     instance.public_ipaddr = IPv4Address(status["public_ipaddr"])
@@ -125,9 +148,5 @@ def update_status(instance: GPUServer) -> GPUServer:
             private_port = int(private_definition.split("/")[0])
             public_port = int(public_definition[0]["HostPort"])
             instance.public_ports[private_port] = public_port
-    else:
-        logger.warning(
-            "No ports available for instance id {instance_id}",
-            instance_id=instance.instance_id,
-        )
-    logger.debug("Instance status: {status}", status=instance.latest_status)
+
+    return instance

@@ -5,11 +5,11 @@ from typing import Dict, Any, List
 from loguru import logger
 from prefect import task
 from prefect.client.orchestration import get_client
-from prefect.futures import as_completed
+from prefect.futures import as_completed, PrefectFuture
 from prefect.utilities.asyncutils import run_coro_as_sync
 
 from models import GPUServerOffer, GPUServer
-from services.vast import create_instance, update_status, get_offers
+from services.vast import create_instance, update_status, get_offers, delete_instance
 from services.vast.optimizer import select_optimal_offers
 
 
@@ -31,12 +31,14 @@ def spin_up_server(offer: GPUServerOffer, timeout: int = 15*60) -> GPUServer:
                 status=instance.latest_status,
                 msg=instance.latest_status_message,
             )
+            delete_instance(instance)
             raise TimeoutError("Server failed to start")
         if instance.latest_status == "error":
             logger.error(
                 "VAST server in error state with message '{msg}'",
                 msg=instance.latest_status_message,
             )
+            delete_instance(instance)
             raise ValueError("Server failed to start")
         time.sleep(12)
         update_status(instance)
@@ -73,14 +75,43 @@ def ensure_tag_limits(servers: List[GPUServer]) -> None:
 
 @task
 def start_processing_cluster(nr_required_gpus: int) -> List[GPUServer]:
+    """
+    Starting Vast.ai servers, filling a total of nr_required_gpu's.
+    If an offer is not able to start, deny it and find another solution.
+    Returns the list of `GPUServer` objects that have been started
+    """
     logger.info("Starting VAST cluster")
-    offers = get_offers()
-    logger.info("Retrieved {nr_offers} offers", nr_offers=len(offers))
-    selected_offers = select_optimal_offers(offers, nr_required_gpus)
-    logger.info("Selected {nr_servers} servers", nr_servers=len(selected_offers))
+    started_servers: List[GPUServer] = []
+    failed_offers: List[GPUServerOffer] = []
 
-    servers_future = [spin_up_server.submit(server) for server in selected_offers]
-    started_servers = [server.result() for server in as_completed(servers_future)]
+    current_gpus = 0
+    while current_gpus < nr_required_gpus:
+        offers = get_offers(failed_offers)
+        logger.info("Retrieved {nr_offers} offers", nr_offers=len(offers))
+
+        selected_offers = select_optimal_offers(offers, nr_required_gpus - current_gpus)
+        logger.info("Selected {nr_servers} servers", nr_servers=len(selected_offers))
+
+        servers_futures_map: Dict[PrefectFuture[GPUServer], GPUServerOffer] = {}
+        servers_futures: List[PrefectFuture[GPUServer]] = []
+        for server in selected_offers:
+            future = spin_up_server.submit(server)
+            servers_futures_map[future] = server
+            servers_futures.append(future)
+
+        for server_future in as_completed(servers_futures):
+            try:
+                server = server_future.result()
+                started_servers.append(server)
+                current_gpus += server.nr_gpus
+            except Exception as e:
+                failing_offer = servers_futures_map[server_future]
+                logger.warning(
+                    "Failed to start offer {offer_id}; denying",
+                    offer_id=failing_offer.offer_id,
+                )
+                failed_offers.append(failing_offer)
+
     ensure_tag_limits(started_servers)
 
     logger.info("Started the {nr_servers} server VAST cluster")
