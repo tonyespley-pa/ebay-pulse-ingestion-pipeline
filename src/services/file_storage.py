@@ -77,7 +77,6 @@ def read_post_batch(filepath: Path) -> QueryResultsBatch:
     return QueryResultsBatch.model_validate_json(batch_json)
 
 
-
 def write_chunked_documents(
         path: Path,
         query_definition: QueryDefinition,
@@ -108,3 +107,11 @@ def write_chunked_documents(
         chunked_documents=chunked_documents,
     )
     return _write_model(filepath, batch.model_dump(mode="json"))
+
+
+def read_chunked_documents(filepath: Path) -> TaggingResultsBatch:
+    with open(filepath, "rb") as f:
+        json_compressed = f.read()
+    decompressor = zstandard.ZstdDecompressor()
+    batch_json = decompressor.decompress(json_compressed)
+    return TaggingResultsBatch.model_validate_json(batch_json)
