@@ -18,5 +18,8 @@ class AppSettings(BaseSettings):
     GITLAB_DEPLOY_TOKEN: str = ""
     NR_GPUS: int = 8
 
+    TAGGING_POLL_INTERVAL: int = 12
+    TAGGING_MAX_POLLS: int = 100
+
 
 settings = AppSettings()

@@ -1,8 +1,9 @@
 import datetime
 import uuid
 from ipaddress import IPv4Address
-from typing import List, Dict, Optional
+from typing import List, Dict, Optional, LiteralString
 
+from genie_flow_invoker.doc_proc import ChunkedDocument
 from loguru import logger
 from pydantic import BaseModel, Field, model_validator, computed_field
 
@@ -100,15 +101,53 @@ class Post(BaseModel):
         return data
 
 
+ProductCategoryLiteral = LiteralString[
+    "luxury_watches",
+    "luxury_jewelry",
+    "luxury_handbags",
+    "collectible_sneakers",
+    "beauty_products",
+    "preloved_fashion",
+    "collectible_card_games",
+    "sports_trading_cards",
+    "comic_books",
+    "collectible_toys",
+    "numismatic_coins",
+    "refurbished_electronics",
+    "pre_owned_vehicles",
+    "vehicle_parts_accessories",
+    "streetwear",
+    "unknown"
+]
+SentimentLiteral = LiteralString["unrelated", "negative", "neutral", "positive"]
+AuthorLiteral = LiteralString["other", "buyer", "seller"]
 
-class QueryResultsBatch(BaseModel):
+class PostWithTags(Post):
+    product_category: ProductCategoryLiteral
+    sentiment_overall: SentimentLiteral
+    sentiment_trust: SentimentLiteral
+    sentiment_usability: SentimentLiteral
+    sentiment_transparency: SentimentLiteral
+    sentiment_value: SentimentLiteral
+    sentiment_connection: SentimentLiteral
+    author_role: AuthorLiteral
+
+
+class AbstractResultsBatch(BaseModel):
     query_config_file_hash: str
     run_timestamp: datetime.datetime
     query_definition: QueryDefinition
     output_file: str
     batch_nr: int
     nr_posts: int
+
+
+class QueryResultsBatch(AbstractResultsBatch):
     posts: List[Post]
+
+
+class TaggingResultsBatch(AbstractResultsBatch):
+    chunked_documents: List[ChunkedDocument]
 
 
 class GPUServerOffer(BaseModel):

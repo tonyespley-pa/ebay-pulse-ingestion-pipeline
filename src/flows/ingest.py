@@ -1,3 +1,4 @@
+import asyncio
 import datetime
 from pathlib import Path
 import random
@@ -5,8 +6,11 @@ import time
 from typing import List, Tuple
 
 from loguru import logger
+from prefect import task, flows
+from prefect.futures import PrefectFuture, wait
 from prefect import task
 from prefect.futures import PrefectFuture
+from prefect.utilities.asyncutils import run_sync_in_worker_thread
 
 from flows.tag import tag_posts
 from models import QueryDefinition, TimeWindow, Post, GPUServer
@@ -83,7 +87,7 @@ class _Processor:
             marketplace=self.query_definition.marketplace,
             settle_time=settle_time,
         )
-        time.sleep(settle_time)
+        run_sync_in_worker_thread(asyncio.sleep, settle_time)
         return query_name
 
     def tear_down_query(self, query_name: str):
