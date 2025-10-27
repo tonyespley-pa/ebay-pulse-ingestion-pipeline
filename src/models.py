@@ -3,6 +3,7 @@ import uuid
 from ipaddress import IPv4Address
 from typing import List, Dict, Optional, LiteralString
 
+from genie_flow_invoker.doc_proc import ChunkedDocument
 from loguru import logger
 from pydantic import BaseModel, Field, model_validator, computed_field
 
@@ -132,14 +133,21 @@ class PostWithTags(Post):
     author_role: AuthorLiteral
 
 
-class QueryResultsBatch(BaseModel):
+class AbstractResultsBatch(BaseModel):
     query_config_file_hash: str
     run_timestamp: datetime.datetime
     query_definition: QueryDefinition
     output_file: str
     batch_nr: int
     nr_posts: int
+
+
+class QueryResultsBatch(AbstractResultsBatch):
     posts: List[Post]
+
+
+class TaggingResultsBatch(AbstractResultsBatch):
+    chunked_documents: List[ChunkedDocument]
 
 
 class GPUServerOffer(BaseModel):
