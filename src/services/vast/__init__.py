@@ -20,9 +20,6 @@ def get_offers(deny_list: List[GPUServerOffer] = None) -> List[GPUServerOffer]:
             "gpu_name": {
               "in": ["RTX 4090", "RTX 5090"],
             },
-            "num_gpus": {
-              "gte": 4
-            },
         }
     }
     response = requests.put(
