@@ -57,7 +57,6 @@ class _Processor:
             out_path: Path,
             query_definition: QueryDefinition,
             config_file_hash: str,
-            # query_name: str,
             start_date: datetime.date,
             end_date: datetime.date,
             batch_size: int,
@@ -66,7 +65,6 @@ class _Processor:
         self.out_path = out_path
         self.query_definition = query_definition
         self.config_file_hash = config_file_hash
-        # self.query_name = query_name
         self.start_date = start_date
         self.end_date = end_date
         self.batch_size = batch_size
@@ -79,13 +77,13 @@ class _Processor:
         )
         query_name = create_brandwatch_query(self.query_definition)
 
-        settle_time = settings.MIN_SETTLE_TIME + random.randint(0, 600)
-        logger.info(
-            "Letting query for marketplace '{marketplace}' settle for {settle_time} seconds",
-            marketplace=self.query_definition.marketplace,
-            settle_time=settle_time,
-        )
-        time.sleep(settle_time)
+        # settle_time = settings.MIN_SETTLE_TIME + random.randint(0, 600)
+        # logger.info(
+        #     "Letting query for marketplace '{marketplace}' settle for {settle_time} seconds",
+        #     marketplace=self.query_definition.marketplace,
+        #     settle_time=settle_time,
+        # )
+        # time.sleep(settle_time)
         return query_name
 
     def tear_down_query(self, query_name: str):
@@ -95,7 +93,7 @@ class _Processor:
             marketplace=self.query_definition.marketplace,
             query_name=query_name,
         )
-        clear_brandwatch_query(query_name)
+        # clear_brandwatch_query(query_name)
 
     def retrieve_posts(self, query_name: str, time_window: TimeWindow) -> List[Post]:
         logger.debug(

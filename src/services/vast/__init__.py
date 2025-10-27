@@ -112,11 +112,22 @@ def update_status(instance: GPUServer) -> GPUServer:
         )
         raise KeyError("No instance active for that GPU Server")
 
-    instance.latest_status = status["status"]
+    logger.debug(
+        "Status of new instance is: {status}",
+        status=status,
+    )
+    instance.latest_status = status["actual_status"]
     instance.latest_status_message = status["status_msg"]
     instance.public_ipaddr = IPv4Address(status["public_ipaddr"])
     instance.public_ports = {}
-    for private_definition, public_definition in status["ports"].items():
-        private_port = int(private_definition.split("/")[0])
-        public_port = int(public_definition[0]["HostPort"])
-        instance.public_ports[private_port] = public_port
+    if "ports" in status:
+        for private_definition, public_definition in status["ports"].items():
+            private_port = int(private_definition.split("/")[0])
+            public_port = int(public_definition[0]["HostPort"])
+            instance.public_ports[private_port] = public_port
+    else:
+        logger.warning(
+            "No ports available for instance id {instance_id}",
+            instance_id=instance.instance_id,
+        )
+    logger.debug("Instance status: {status}", status=instance.latest_status)
