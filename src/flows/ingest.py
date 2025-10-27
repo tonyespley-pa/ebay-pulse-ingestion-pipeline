@@ -6,7 +6,7 @@ from typing import List, Dict, Optional
 
 import zlib
 from loguru import logger
-from prefect import task, flow
+from prefect import task, flows
 from prefect.futures import PrefectFuture, wait
 
 from models import QueryDefinition, TimeWindow, Post, QueryResultsBatch
