@@ -1,10 +1,14 @@
+ortools
+requests
 loguru
 bcr_api
 pydantic
 pydantic-settings
 pandas
 prefect
-zstd
+zstandard
+orjson
+backoff
 pytimeparse
 pytest
 black

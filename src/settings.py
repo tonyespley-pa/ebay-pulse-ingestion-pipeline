@@ -10,5 +10,13 @@ class AppSettings(BaseSettings):
     MIN_SETTLE_TIME: int = 1200
     MONTHLY_VISITOR_THRESHOLD: int = 5000
 
+    VASTAI_API_TOKEN: str = ""
+    VLLM_MODEL: str = "solidrust/gemma-2-9b-it-AWQ"
+    VLLM_ARGS: str = "--enable-prefix-caching --max-model-len 4096 --quantization awq_marlin --gpu-memory-utilization 0.90 --max-num-seqs 64"
+    HUGGINGFACE_TOKEN: str = ""
+    TAGGER_IMAGE: str = "registry.stopstaringatme.org/insights-genie/vllm-template:2-dynamic-nr-of-gpus"
+    GITLAB_DEPLOY_TOKEN: str = ""
+    NR_GPUS: int = 8
+
 
 settings = AppSettings()
