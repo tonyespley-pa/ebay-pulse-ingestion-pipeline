@@ -53,7 +53,7 @@ def pipeline(
     config_file_hash = hashlib.md5(file_content.encode("utf-8")).hexdigest()
     query_config = json.loads(file_content)
     query_definitions = create_query_definitions(query_configs=query_config)
-    # clear_queries()
+    clear_queries()
 
     servers_future = start_processing_cluster.submit(nr_required_gpus=settings.NR_GPUS)
 
