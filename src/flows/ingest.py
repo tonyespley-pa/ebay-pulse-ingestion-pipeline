@@ -6,8 +6,7 @@ import time
 from typing import List, Tuple
 
 from loguru import logger
-from prefect import task, flows
-from prefect.futures import PrefectFuture, wait
+
 from prefect import task
 from prefect.futures import PrefectFuture
 from prefect.utilities.asyncutils import run_sync_in_worker_thread
@@ -206,6 +205,11 @@ def ingestion_pipeline(
 
             tagged_file_future = processor.start_tagging(post_batch_filepath)
             tagged_file_futures.append(tagged_file_future)
+
+            persist_clickhouse_future = persist_to_clickhouse.submit(
+                chunked_document_filepath=tagged_file_future
+            )
+            # add it to a list of futures
 
     logger.info(
         "Retrieved all posts for marketplace '{marketplace}' "
