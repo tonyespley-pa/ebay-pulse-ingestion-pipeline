@@ -116,3 +116,13 @@ def start_processing_cluster(nr_required_gpus: int) -> List[GPUServer]:
 
     logger.info("Started the {nr_servers} server VAST cluster")
     return started_servers
+
+
+@task
+def tear_down_processing_cluster(servers: List[GPUServer]):
+    logger.info(
+        "Tearing down {nr_servers} server VAST cluster",
+        nr_servers=len(servers),
+    )
+    for server in servers:
+        delete_instance(server)

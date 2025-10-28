@@ -13,9 +13,9 @@ from prefect.task_runners import ConcurrentTaskRunner
 
 from flows.ingest import (
     clear_queries,
-    ingestion_pipeline,
+    ingestion_pipeline, tagging_pipeline,
 )
-from flows.vast import start_processing_cluster
+from flows.vast import start_processing_cluster, tear_down_processing_cluster
 from models import QueryDefinition
 from settings import settings
 
@@ -93,6 +93,20 @@ def pipeline(
     return post_results, tagged_results
 
 
+@flow
+def tagging_only_pipeline(
+        out_path: Path,
+        config_file_hash: str,
+) -> List[Path]:
+    servers = start_processing_cluster.fn(nr_required_gpus=settings.NR_GPUS)
+    tagged_filepaths = tagging_pipeline.fn(
+        out_path,
+        config_file_hash,
+        servers,
+    )
+    tear_down_processing_cluster.fn(servers)
+    return tagged_filepaths
+
 
 def main(since: str):
     since_seconds = pytimeparse.parse(since)
@@ -106,6 +120,10 @@ def main(since: str):
     )
     print(output_files)
 
+def only_tagging_main(config_file_hash: str):
+    tagged_filepaths = tagging_only_pipeline(Path("output"), config_file_hash)
+    print(tagged_filepaths)
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else "2d")
+    # main(sys.argv[1] if len(sys.argv) > 1 else "2d")
+    only_tagging_main(config_file_hash="285c12da0666aa142f183f6ce9026b8d")

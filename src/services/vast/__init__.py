@@ -50,23 +50,28 @@ def create_instance(offer: GPUServerOffer) -> GPUServer:
     Throws an exception if the request fails.
     """
     command = {
-        "image": settings.TAGGER_IMAGE,
+        "cancel_unavail": False,
+        "client_id": "me",
         "disk": 128,
-        "extra_env": {
+        "env": {
             "VLLM_MODEL": settings.VLLM_MODEL,
             "VLLM_ARGS": settings.VLLM_ARGS,
             "HF_TOKEN": settings.HUGGINGFACE_TOKEN,
         },
-        "runtype": "ssh",
-        # "onstart": "pip install -r requirements.txt",
-        "label": "Pulse",
+        "extra": None,
+        "force": False,
+        "image": settings.TAGGER_IMAGE,
         "image_login": f"-u vastai -p {settings.GITLAB_DEPLOY_TOKEN} registry.stopstaringatme.org",
-        # "price": 0.4,
-        "target_state": "running",
-        "cancel_unavail": True,
-        # "vm": false,
-        "client_id": "me",
-        "apikey_id": settings.VASTAI_API_TOKEN,
+        "jupyter_dir": None,
+        "label": "Pulse",
+        "lang_utf8": False,
+        "onstart": None,
+        "price": None,
+        "python_utf8": False,
+        "runtype": "ssh",
+        "template_hash_id": None,
+        "use_jupyter_lab": False,
+        "user": None,
     }
     logger.debug(
         "Starting new instance on offer {offer_id}, with command {command}",

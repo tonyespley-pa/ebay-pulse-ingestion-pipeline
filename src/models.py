@@ -1,7 +1,7 @@
 import datetime
 import uuid
 from ipaddress import IPv4Address
-from typing import List, Dict, Optional, LiteralString
+from typing import List, Dict, Optional, Literal
 
 from genie_flow_invoker.doc_proc import ChunkedDocument
 from loguru import logger
@@ -101,7 +101,7 @@ class Post(BaseModel):
         return data
 
 
-ProductCategoryLiteral = LiteralString[
+ProductCategoryLiteral = Literal[
     "luxury_watches",
     "luxury_jewelry",
     "luxury_handbags",
@@ -119,8 +119,8 @@ ProductCategoryLiteral = LiteralString[
     "streetwear",
     "unknown"
 ]
-SentimentLiteral = LiteralString["unrelated", "negative", "neutral", "positive"]
-AuthorLiteral = LiteralString["other", "buyer", "seller"]
+SentimentLiteral = Literal["unrelated", "negative", "neutral", "positive"]
+AuthorLiteral = Literal["other", "buyer", "seller"]
 
 class PostWithTags(Post):
     product_category: ProductCategoryLiteral
