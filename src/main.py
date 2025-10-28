@@ -3,12 +3,12 @@ import hashlib
 import json
 import sys
 from pathlib import Path
-from typing import List, Set, Tuple, Dict
+from typing import List, Tuple, Dict
 
 import pytimeparse
 from loguru import logger
 from prefect import flow
-from prefect.futures import PrefectFuture, wait, as_completed
+from prefect.futures import as_completed
 from prefect.task_runners import ConcurrentTaskRunner
 
 from flows.ingest import (
@@ -35,10 +35,10 @@ def create_query_definitions(query_configs: List[Dict]) -> List[QueryDefinition]
 
 @flow(task_runner=ConcurrentTaskRunner())
 def pipeline(
-        config_filepath: Path,
-        out_path: Path,
-        start_date: datetime.date,
-        end_date: datetime.date,
+    config_filepath: Path,
+    out_path: Path,
+    start_date: datetime.date,
+    end_date: datetime.date,
 ) -> Tuple[List[Path], List[Path]]:
     logger.info(
         "Starting pipeline reading from {config_filepath} "
@@ -91,7 +91,6 @@ def pipeline(
             del completed_ingestion
 
     return post_results, tagged_results
-
 
 
 def main(since: str):

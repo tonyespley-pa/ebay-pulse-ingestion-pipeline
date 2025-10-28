@@ -12,13 +12,13 @@ from models import QueryDefinition, Post, QueryResultsBatch, TaggingResultsBatch
 
 
 def _create_filepath(
-        path: Path,
-        prefix: str,
-        marketplace: str,
-        query_config_file_hash: str,
-        batch_number: int,
+    path: Path,
+    prefix: str,
+    marketplace: str,
+    query_config_file_hash: str,
+    batch_number: int,
 ) -> Path:
-    marketplace_safe = re.sub(r'[\\/:\s]+', '_', marketplace)
+    marketplace_safe = re.sub(r"[\\/:\s]+", "_", marketplace)
     filename = (
         f"{prefix}-{query_config_file_hash}-"
         f"{marketplace_safe}-"
@@ -38,11 +38,11 @@ def _write_model(filepath: Path, model: dict) -> Path:
 
 
 def write_post_batch(
-        path: Path,
-        query_config_file_hash: str,
-        query_definition: QueryDefinition,
-        posts: List[Post],
-        batch_number: int,
+    path: Path,
+    query_config_file_hash: str,
+    query_definition: QueryDefinition,
+    posts: List[Post],
+    batch_number: int,
 ) -> Path:
     filepath = _create_filepath(
         path,
@@ -78,11 +78,11 @@ def read_post_batch(filepath: Path) -> QueryResultsBatch:
 
 
 def write_chunked_documents(
-        path: Path,
-        query_definition: QueryDefinition,
-        query_config_file_hash: str,
-        chunked_documents: List[ChunkedDocument],
-        batch_number: int,
+    path: Path,
+    query_definition: QueryDefinition,
+    query_config_file_hash: str,
+    chunked_documents: List[ChunkedDocument],
+    batch_number: int,
 ) -> Path:
     filepath = _create_filepath(
         path,

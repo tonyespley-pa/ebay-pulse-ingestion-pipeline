@@ -1,6 +1,6 @@
 import datetime
 import time
-from typing import Dict, Any, List
+from typing import Dict, List
 
 from loguru import logger
 from prefect import task
@@ -14,7 +14,7 @@ from services.vast.optimizer import select_optimal_offers
 
 
 @task
-def spin_up_server(offer: GPUServerOffer, timeout: int = 15*60) -> GPUServer:
+def spin_up_server(offer: GPUServerOffer, timeout: int = 15 * 60) -> GPUServer:
     """
     Spin up a VAST server and return the hostname.
     """
@@ -49,7 +49,8 @@ def spin_up_server(offer: GPUServerOffer, timeout: int = 15*60) -> GPUServer:
 def ensure_tag_limits(servers: List[GPUServer]) -> None:
     """
     Ensure tag-based concurrency limits exist and match capacity.
-    For each server, we enforce: tag = f"to:{server.server_name}", limit = server.nr_gpus
+    For each server, we enforce: tag = f"to:{server.server_name}",
+    limit = server.nr_gpus
     """
 
     async def _ensure():
@@ -107,8 +108,9 @@ def start_processing_cluster(nr_required_gpus: int) -> List[GPUServer]:
             except Exception as e:
                 failing_offer = servers_futures_map[server_future]
                 logger.warning(
-                    "Failed to start offer {offer_id}; denying",
+                    "Failed to start offer {offer_id}; denying with error {e}",
                     offer_id=failing_offer.offer_id,
+                    e=str(e),
                 )
                 failed_offers.append(failing_offer)
 

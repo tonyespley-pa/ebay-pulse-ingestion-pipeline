@@ -9,10 +9,10 @@ from services.tag import tag_posts_on_server
 
 @task
 def tag_posts(
-        out_path: Path,
-        config_file_hash: str,
-        posts_file: Path,
-        server: GPUServer,
+    out_path: Path,
+    config_file_hash: str,
+    posts_file: Path,
+    server: GPUServer,
 ) -> Path:
     query_batch = read_post_batch(posts_file)
 

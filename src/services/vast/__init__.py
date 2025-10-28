@@ -1,7 +1,7 @@
 import datetime
 import http
 from ipaddress import IPv4Address
-from typing import Dict, List, Any
+from typing import List
 
 import backoff
 import requests
@@ -14,11 +14,9 @@ from settings import settings
 def get_offers(deny_list: List[GPUServerOffer] = None) -> List[GPUServerOffer]:
     filters = {
         "q": {
-            "rentable": {
-              "eq": True
-            },
+            "rentable": {"eq": True},
             "gpu_name": {
-              "in": ["RTX 4090", "RTX 5090"],
+                "in": ["RTX 4090", "RTX 5090"],
             },
         }
     }
@@ -60,7 +58,9 @@ def create_instance(offer: GPUServerOffer) -> GPUServer:
         "runtype": "ssh",
         # "onstart": "pip install -r requirements.txt",
         "label": "Pulse",
-        "image_login": f"-u vastai -p {settings.GITLAB_DEPLOY_TOKEN} registry.stopstaringatme.org",
+        "image_login": (
+            f"-u vastai -p {settings.GITLAB_DEPLOY_TOKEN} registry.stopstaringatme.org"
+        ),
         # "price": 0.4,
         "target_state": "running",
         "cancel_unavail": True,
@@ -78,7 +78,7 @@ def create_instance(offer: GPUServerOffer) -> GPUServer:
         json=command,
         headers={
             "Authorization": f"Bearer {settings.VASTAI_API_TOKEN}",
-        }
+        },
     )
     response.raise_for_status()
 
@@ -90,7 +90,7 @@ def create_instance(offer: GPUServerOffer) -> GPUServer:
         "instance_id": contract["new_contract"],
         "active_since": datetime.datetime.now(),
         "latest_status": "new",
-        **offer.model_dump()
+        **offer.model_dump(),
     }
 
     return GPUServer.model_validate(server)
@@ -101,7 +101,7 @@ def delete_instance(instance: GPUServer):
         url=f"https://console.vast.ai/api/v0/instances/{instance.instance_id}/",
         headers={
             "Authorization": f"Bearer {settings.VASTAI_API_TOKEN}",
-        }
+        },
     )
     response.raise_for_status()
 
@@ -114,7 +114,7 @@ def update_status(instance: GPUServer) -> GPUServer:
     @backoff.on_exception(
         backoff.expo,
         requests.exceptions.RequestException,
-        max_time=30*60,
+        max_time=30 * 60,
         giveup=lambda e: e.response.status_code != http.HTTPStatus.TOO_MANY_REQUESTS,
     )
     def retrieve_status():
@@ -122,7 +122,7 @@ def update_status(instance: GPUServer) -> GPUServer:
             url=f"https://console.vast.ai/api/v0/instances/{instance.instance_id}/",
             headers={
                 "Authorization": f"Bearer {settings.VASTAI_API_TOKEN}",
-            }
+            },
         )
         response.raise_for_status()
         return response.json()["instances"]

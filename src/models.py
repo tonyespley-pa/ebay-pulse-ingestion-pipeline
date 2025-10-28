@@ -1,7 +1,7 @@
 import datetime
 import uuid
 from ipaddress import IPv4Address
-from typing import List, Dict, Optional, LiteralString
+from typing import List, Dict, Optional, Literal
 
 from genie_flow_invoker.doc_proc import ChunkedDocument
 from loguru import logger
@@ -44,9 +44,9 @@ class QueryDefinition(BaseModel):
     )
 
     def create_time_windows(
-            self,
-            start_date: datetime.date,
-            end_date: datetime.date,
+        self,
+        start_date: datetime.date,
+        end_date: datetime.date,
     ) -> List[TimeWindow]:
         """
         Generate date windows boundaries between start_date and end_date.
@@ -88,7 +88,7 @@ class Post(BaseModel):
     domain: str
     raw_properties: dict
 
-    @model_validator(mode='before')
+    @model_validator(mode="before")
     @classmethod
     def _create_post_id(cls, data: Dict):
         if isinstance(data, dict) and "post_id" not in data:
@@ -101,7 +101,7 @@ class Post(BaseModel):
         return data
 
 
-ProductCategoryLiteral = LiteralString[
+ProductCategoryLiteral = Literal[
     "luxury_watches",
     "luxury_jewelry",
     "luxury_handbags",
@@ -117,10 +117,11 @@ ProductCategoryLiteral = LiteralString[
     "pre_owned_vehicles",
     "vehicle_parts_accessories",
     "streetwear",
-    "unknown"
+    "unknown",
 ]
-SentimentLiteral = LiteralString["unrelated", "negative", "neutral", "positive"]
-AuthorLiteral = LiteralString["other", "buyer", "seller"]
+SentimentLiteral = Literal["unrelated", "negative", "neutral", "positive"]
+AuthorLiteral = Literal["other", "buyer", "seller"]
+
 
 class PostWithTags(Post):
     product_category: ProductCategoryLiteral
@@ -174,7 +175,7 @@ class GPUServer(GPUServerOffer):
     def server_name(self) -> str:
         return f"server_{self.instance_id}"
 
-    def get_url_for_port(self, internal_port:int) -> str:
+    def get_url_for_port(self, internal_port: int) -> str:
         if internal_port not in self.public_ports.keys():
             logger.error(
                 "Instance {instance_id} does not publish internal port {internal_port}",
