@@ -1,13 +1,16 @@
+import asyncio
 import datetime
 from pathlib import Path
 import random
-import time
 from typing import List, Tuple
 
 from loguru import logger
+
 from prefect import task
 from prefect.futures import PrefectFuture
+from prefect.utilities.asyncutils import run_sync_in_worker_thread
 
+from flows.clickhouse import persist_to_clickhouse
 from flows.tag import tag_posts
 from models import QueryDefinition, TimeWindow, Post, GPUServer
 from services.brandwatch import (
@@ -27,9 +30,9 @@ def clear_queries() -> None:
 
 
 def retrieve_query_batch(
-        query_definition: QueryDefinition,
-        query_name: str,
-        time_window: TimeWindow,
+    query_definition: QueryDefinition,
+    query_name: str,
+    time_window: TimeWindow,
 ) -> List[Post]:
     logger.info(
         "Starting retrieval for marketplace '{marketplace}', "
@@ -53,14 +56,14 @@ def retrieve_query_batch(
 class _Processor:
 
     def __init__(
-            self,
-            out_path: Path,
-            query_definition: QueryDefinition,
-            config_file_hash: str,
-            start_date: datetime.date,
-            end_date: datetime.date,
-            batch_size: int,
-            tag_servers: List[GPUServer],
+        self,
+        out_path: Path,
+        query_definition: QueryDefinition,
+        config_file_hash: str,
+        start_date: datetime.date,
+        end_date: datetime.date,
+        batch_size: int,
+        tag_servers: List[GPUServer],
     ):
         self.out_path = out_path
         self.query_definition = query_definition
@@ -79,11 +82,12 @@ class _Processor:
 
         settle_time = settings.MIN_SETTLE_TIME + random.randint(0, 600)
         logger.info(
-            "Letting query for marketplace '{marketplace}' settle for {settle_time} seconds",
+            "Letting query for marketplace '{marketplace}' "
+            "settle for {settle_time} seconds",
             marketplace=self.query_definition.marketplace,
             settle_time=settle_time,
         )
-        time.sleep(settle_time)
+        run_sync_in_worker_thread(asyncio.sleep, settle_time)
         return query_name
 
     def tear_down_query(self, query_name: str):
@@ -97,7 +101,8 @@ class _Processor:
 
     def retrieve_posts(self, query_name: str, time_window: TimeWindow) -> List[Post]:
         logger.debug(
-            "Fetching marketplace '{marketplace}' time window [{start_date},{end_date}] ",
+            "Fetching marketplace '{marketplace}' "
+            "time window [{start_date},{end_date}] ",
             marketplace=self.query_definition.marketplace,
             start_date=time_window.start_date.isoformat(),
             end_date=time_window.end_date.isoformat(),
@@ -125,7 +130,7 @@ class _Processor:
             nr_posts=len(posts),
             marketplace=self.query_definition.marketplace,
         )
-        batch = posts[:self.batch_size]
+        batch = posts[: self.batch_size]
         output_filepath = write_post_batch(
             path=self.out_path,
             query_config_file_hash=self.config_file_hash,
@@ -133,7 +138,7 @@ class _Processor:
             posts=batch,
             batch_number=batch_number,
         )
-        del posts[:self.batch_size]
+        del posts[: self.batch_size]
         del batch
         return output_filepath
 
@@ -152,17 +157,18 @@ class _Processor:
 
 @task(tags=["brandwatch"], persist_result=False, cache_result_in_memory=False)
 def ingestion_pipeline(
-        out_path: Path,
-        query_definition: QueryDefinition,
-        config_file_hash: str,
-        start_date: datetime.date,
-        end_date: datetime.date,
-        batch_size: int,
-        tag_servers: List[GPUServer],
+    out_path: Path,
+    query_definition: QueryDefinition,
+    config_file_hash: str,
+    start_date: datetime.date,
+    end_date: datetime.date,
+    batch_size: int,
+    tag_servers: List[GPUServer],
 ) -> Tuple[List[Path], List[Path]]:
     """
     Prepare query and wait for it to settle
-    Loop through all time periods for the query and pull every time period from Brandwatch.
+    Loop through all time periods for the query and pull every time period
+    from Brandwatch.
     Store the raw posts into batches of files.
     Start the tagging process for each and every batch.
     Wait till all tagging is done.
@@ -182,6 +188,7 @@ def ingestion_pipeline(
 
     post_batch_filepaths: List[Path] = []
     tagged_file_futures: List[PrefectFuture[Path]] = []
+    persist_clickhouse_futures: List[PrefectFuture[dict]] = []
 
     posts_buffer: List[Post] = []
     batch_number = 0
@@ -202,6 +209,11 @@ def ingestion_pipeline(
 
             tagged_file_future = processor.start_tagging(post_batch_filepath)
             tagged_file_futures.append(tagged_file_future)
+
+            persist_clickhouse_future = persist_to_clickhouse.submit(
+                chunked_document_filepath=tagged_file_future
+            )
+            persist_clickhouse_futures.append(persist_clickhouse_future)
 
     logger.info(
         "Retrieved all posts for marketplace '{marketplace}' "

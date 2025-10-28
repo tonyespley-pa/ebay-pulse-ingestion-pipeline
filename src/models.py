@@ -1,8 +1,9 @@
 import datetime
 import uuid
 from ipaddress import IPv4Address
-from typing import List, Dict, Optional
+from typing import List, Dict, Optional, Literal
 
+from genie_flow_invoker.doc_proc import ChunkedDocument
 from loguru import logger
 from pydantic import BaseModel, Field, model_validator, computed_field
 
@@ -43,9 +44,9 @@ class QueryDefinition(BaseModel):
     )
 
     def create_time_windows(
-            self,
-            start_date: datetime.date,
-            end_date: datetime.date,
+        self,
+        start_date: datetime.date,
+        end_date: datetime.date,
     ) -> List[TimeWindow]:
         """
         Generate date windows boundaries between start_date and end_date.
@@ -87,7 +88,7 @@ class Post(BaseModel):
     domain: str
     raw_properties: dict
 
-    @model_validator(mode='before')
+    @model_validator(mode="before")
     @classmethod
     def _create_post_id(cls, data: Dict):
         if isinstance(data, dict) and "post_id" not in data:
@@ -100,15 +101,54 @@ class Post(BaseModel):
         return data
 
 
+ProductCategoryLiteral = Literal[
+    "luxury_watches",
+    "luxury_jewelry",
+    "luxury_handbags",
+    "collectible_sneakers",
+    "beauty_products",
+    "preloved_fashion",
+    "collectible_card_games",
+    "sports_trading_cards",
+    "comic_books",
+    "collectible_toys",
+    "numismatic_coins",
+    "refurbished_electronics",
+    "pre_owned_vehicles",
+    "vehicle_parts_accessories",
+    "streetwear",
+    "unknown",
+]
+SentimentLiteral = Literal["unrelated", "negative", "neutral", "positive"]
+AuthorLiteral = Literal["other", "buyer", "seller"]
 
-class QueryResultsBatch(BaseModel):
+
+class PostWithTags(Post):
+    product_category: ProductCategoryLiteral
+    sentiment_overall: SentimentLiteral
+    sentiment_trust: SentimentLiteral
+    sentiment_usability: SentimentLiteral
+    sentiment_transparency: SentimentLiteral
+    sentiment_value: SentimentLiteral
+    sentiment_connection: SentimentLiteral
+    author_role: AuthorLiteral
+
+
+class AbstractResultsBatch(BaseModel):
     query_config_file_hash: str
     run_timestamp: datetime.datetime
     query_definition: QueryDefinition
     output_file: str
     batch_nr: int
     nr_posts: int
+
+
+class QueryResultsBatch(AbstractResultsBatch):
     posts: List[Post]
+
+
+class TaggingResultsBatch(AbstractResultsBatch):
+    chunked_documents: List[ChunkedDocument]
 
 
 class GPUServerOffer(BaseModel):
@@ -135,7 +175,7 @@ class GPUServer(GPUServerOffer):
     def server_name(self) -> str:
         return f"server_{self.instance_id}"
 
-    def get_url_for_port(self, internal_port:int) -> str:
+    def get_url_for_port(self, internal_port: int) -> str:
         if internal_port not in self.public_ports.keys():
             logger.error(
                 "Instance {instance_id} does not publish internal port {internal_port}",

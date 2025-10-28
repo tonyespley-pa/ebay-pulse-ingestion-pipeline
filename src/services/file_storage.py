@@ -5,48 +5,68 @@ from typing import List
 
 import orjson
 import zstandard
+from genie_flow_invoker.doc_proc import ChunkedDocument
 from loguru import logger
 
-from models import QueryDefinition, Post, QueryResultsBatch
+from models import QueryDefinition, Post, QueryResultsBatch, TaggingResultsBatch
 
 
-def write_post_batch(
-        path: Path,
-        query_config_file_hash: str,
-        query_definition: QueryDefinition,
-        posts: List[Post],
-        batch_number: int,
+def _create_filepath(
+    path: Path,
+    prefix: str,
+    marketplace: str,
+    query_config_file_hash: str,
+    batch_number: int,
 ) -> Path:
-    marketplace_safe = re.sub(r'[\\/:\s]+', '_', query_definition.marketplace)
+    marketplace_safe = re.sub(r"[\\/:\s]+", "_", marketplace)
     filename = (
-        f"posts-{query_config_file_hash}-"
+        f"{prefix}-{query_config_file_hash}-"
         f"{marketplace_safe}-"
         f"{batch_number:03}.json"
     )
-    file_path = Path.joinpath(Path(path), Path(filename))
+    return path / filename
+
+
+def _write_model(filepath: Path, model: dict) -> Path:
+    payload = orjson.dumps(model)
+    compressor = zstandard.ZstdCompressor()
+    model_json_compressed = compressor.compress(payload)
+    compressed_filepath = filepath.parent / (filepath.name + ".zst")
+    with open(compressed_filepath, "wb") as f:
+        f.write(model_json_compressed)
+    return compressed_filepath
+
+
+def write_post_batch(
+    path: Path,
+    query_config_file_hash: str,
+    query_definition: QueryDefinition,
+    posts: List[Post],
+    batch_number: int,
+) -> Path:
+    filepath = _create_filepath(
+        path,
+        "posts",
+        query_definition.marketplace,
+        query_config_file_hash,
+        batch_number,
+    )
     logger.info(
-        "Writing {nr_posts} to '{file_path}'",
+        "Writing {nr_posts} posts to '{filepath}'",
         nr_posts=len(posts),
-        file_path=file_path,
+        filepath=filepath,
     )
 
     batch = QueryResultsBatch(
         query_config_file_hash=query_config_file_hash,
         run_timestamp=datetime.datetime.now(datetime.timezone.utc),
         query_definition=query_definition,
-        output_file=filename,
+        output_file=filepath.name,
         batch_nr=batch_number,
         nr_posts=len(posts),
         posts=posts,
     )
-    payload = orjson.dumps(batch.model_dump(mode="json"))
-    compressor = zstandard.ZstdCompressor()
-    batch_json_compressed = compressor.compress(payload)
-    compressed_filepath = file_path.parent / (file_path.name + ".zst")
-    with open(compressed_filepath, "wb") as f:
-        f.write(batch_json_compressed)
-
-    return compressed_filepath
+    return _write_model(filepath, batch.model_dump(mode="json"))
 
 
 def read_post_batch(filepath: Path) -> QueryResultsBatch:
@@ -55,3 +75,43 @@ def read_post_batch(filepath: Path) -> QueryResultsBatch:
     decompressor = zstandard.ZstdDecompressor()
     batch_json = decompressor.decompress(batch_json_compressed)
     return QueryResultsBatch.model_validate_json(batch_json)
+
+
+def write_chunked_documents(
+    path: Path,
+    query_definition: QueryDefinition,
+    query_config_file_hash: str,
+    chunked_documents: List[ChunkedDocument],
+    batch_number: int,
+) -> Path:
+    filepath = _create_filepath(
+        path,
+        "tagged",
+        query_definition.marketplace,
+        query_config_file_hash,
+        batch_number,
+    )
+    logger.info(
+        "Writing {nr_posts} to '{filepath}'",
+        nr_posts=len(chunked_documents),
+        filepath=filepath,
+    )
+
+    batch = TaggingResultsBatch(
+        query_config_file_hash=query_config_file_hash,
+        run_timestamp=datetime.datetime.now(datetime.timezone.utc),
+        query_definition=query_definition,
+        output_file=filepath.name,
+        batch_nr=batch_number,
+        nr_posts=len(chunked_documents),
+        chunked_documents=chunked_documents,
+    )
+    return _write_model(filepath, batch.model_dump(mode="json"))
+
+
+def read_chunked_documents(filepath: Path) -> TaggingResultsBatch:
+    with open(filepath, "rb") as f:
+        json_compressed = f.read()
+    decompressor = zstandard.ZstdDecompressor()
+    batch_json = decompressor.decompress(json_compressed)
+    return TaggingResultsBatch.model_validate_json(batch_json)

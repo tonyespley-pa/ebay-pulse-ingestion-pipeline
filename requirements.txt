@@ -13,3 +13,5 @@ pytimeparse
 pytest
 black
 flake8
+genie_flow_invoker
+clickhouse-connect

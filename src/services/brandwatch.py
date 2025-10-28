@@ -1,5 +1,5 @@
 import time
-from typing import Optional, Any, TypeVar, List, Dict
+from typing import Optional, Any, TypeVar, List
 from collections.abc import Callable
 
 from bcr_api.bwproject import BWProject, BWUser
@@ -89,8 +89,8 @@ def _get_brandwatch_queries(project: Optional[BWProject]) -> BWQueries:
 
 
 def clear_brandwatch_query(
-        query_name: str,
-        project: Optional[BWProject] = None,
+    query_name: str,
+    project: Optional[BWProject] = None,
 ) -> None:
     logger.info("Clearing brandwatch query '{query_name}'", query_name=query_name)
     queries = _get_brandwatch_queries(project)
@@ -106,8 +106,7 @@ def clear_brandwatch_queries(project: Optional[BWProject] = None) -> None:
 
 
 def create_brandwatch_query(
-        query_definition: QueryDefinition,
-        project: Optional[BWProject] = None
+    query_definition: QueryDefinition, project: Optional[BWProject] = None
 ) -> str:
     logger.info("Creating brandwatch query...")
     queries = _get_brandwatch_queries(project)
@@ -132,10 +131,10 @@ def create_brandwatch_query(
 
 
 def extract_posts(
-        query_definition: QueryDefinition,
-        query_name: str,
-        time_window: TimeWindow,
-        project: Optional[BWProject] = None,
+    query_definition: QueryDefinition,
+    query_name: str,
+    time_window: TimeWindow,
+    project: Optional[BWProject] = None,
 ) -> List[Post]:
     logger.info(
         "Extracting mentions for marketplace '{marketplace}' "
