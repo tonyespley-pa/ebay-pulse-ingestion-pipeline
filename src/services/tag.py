@@ -57,8 +57,9 @@ class _Processor:
 
     def _process_error(self):
         logger.error(
-            "Tagging server {tagging_host} returned an error '{error}'",
+            "Tagging server {tagging_host}, session {session_id} returned an error '{error}'",
             tagging_host=self._tagging_host,
+            session_id=self._session_id,
             error=self._ai_response["error"],
         )
         raise ValueError(self._ai_response["error"])
@@ -66,13 +67,15 @@ class _Processor:
     def _process_poll(self):
         if self._poll_count > settings.TAGGING_MAX_POLLS:
             logger.error(
-                "Tagging server {tagging_host} reached max poll count",
+                "Tagging server {tagging_host}, session {session_id} reached max poll count",
                 tagging_host=self._tagging_host,
+                session_id=self._session_id,
             )
             raise TimeoutError("Max number of polls reached")
         logger.debug(
-            "Tagging server {tagging_host} needs a poll",
+            "Tagging server {tagging_host} needs a poll for session {session_id}",
             tagging_host=self._tagging_host,
+            session_id=self._session_id,
         )
         time.sleep(settings.TAGGING_POLL_INTERVAL)
         self._poll_count += 1

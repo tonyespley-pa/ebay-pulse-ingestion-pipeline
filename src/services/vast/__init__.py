@@ -17,6 +17,9 @@ def get_offers(deny_list: List[GPUServerOffer] = None) -> List[GPUServerOffer]:
             "rentable": {
               "eq": True
             },
+            "verified": {
+              "eq": True
+            },
             "gpu_name": {
               "in": ["RTX 4090", "RTX 5090"],
             },
