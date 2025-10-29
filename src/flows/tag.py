@@ -6,7 +6,7 @@ from prefect import task
 
 from models import GPUServer
 from services.file_storage import read_post_batch, write_chunked_documents
-from services.tag import tag_posts_on_server
+from services.tag import initiate_tagging, wait_for_results
 from services.vast.distribute import pick
 
 
@@ -26,10 +26,10 @@ def tag_posts(
         posts_filepath=posts_file,
     )
 
-    chunked_documents = tag_posts_on_server(
-        query_batch.posts,
-        server.get_url_for_port(80),
-    )
+    tagging_processor = initiate_tagging(query_batch.posts, server.get_url_for_port(80))
+    del query_batch.posts  # clear out from memory
+
+    chunked_documents = wait_for_results(tagging_processor)
 
     logger.info(
         "Received tagged posts from server {instance_id} "

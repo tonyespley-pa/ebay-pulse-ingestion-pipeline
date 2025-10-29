@@ -12,17 +12,16 @@ from settings import settings
 
 class _Processor:
 
-    def __init__(self, posts: List[Post], tagging_host: str):
-        self._posts = posts
+    def __init__(self, tagging_host: str):
         self._tagging_host = tagging_host
         self._base_url = tagging_host + "api/v1/v1/ai/classification-agent"
         self._session_id: Optional[str] = None
         self._ai_response: Optional[Dict] = None
         self._poll_count: int = 0
 
-    def initiate_tagging(self):
+    def initiate_tagging(self, posts: List[Post]):
         type_adapter = TypeAdapter(List[Post])
-        posts_json = type_adapter.dump_json(self._posts)
+        posts_json = type_adapter.dump_json(posts)
 
         response = requests.get(f"{self._base_url}/start_session")
         response.raise_for_status()
@@ -129,12 +128,15 @@ class _Processor:
         return chunked_documents
 
 
-def tag_posts_on_server(posts: List[Post], tagging_host: str) -> List[ChunkedDocument]:
+def initiate_tagging(posts: List[Post], tagging_host: str) -> _Processor:
     if len(posts) == 0:
-        return []
+        raise ValueError("No posts to tag")
 
-    processor = _Processor(posts, tagging_host)
-    processor.initiate_tagging()
+    processor = _Processor(tagging_host)
+    processor.initiate_tagging(posts)
+    return processor
+
+def wait_for_results(processor: _Processor) -> List[ChunkedDocument]:
     processor.wait_for_result()
     chunked_documents = processor.parse_results()
     return chunked_documents
