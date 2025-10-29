@@ -1,5 +1,6 @@
 import asyncio
 import datetime
+import time
 from typing import Dict, List
 
 from loguru import logger
@@ -38,7 +39,7 @@ def spin_up_server(offer: GPUServerOffer, timeout: int = 15*60) -> GPUServer:
         instance_id=instance.instance_id,
         settle=settings.GPU_SETTLE_TIME,
     )
-    run_sync_in_worker_thread(asyncio.sleep, settings.GPU_SETTLE_TIME)
+    time.sleep(settings.GPU_SETTLE_TIME)
 
     return instance
 

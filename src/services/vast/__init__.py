@@ -183,7 +183,7 @@ def wait_for_healthy(instance: GPUServer, timeout_delta: datetime.timedelta):
 def delete_instance(instance: GPUServer):
     call_vast_endpoint(
         "DELETE",
-        f"instances/{instance.offer_id}/",
+        f"instances/{instance.instance_id}/",
         with_auth=True,
     )
 

@@ -16,7 +16,7 @@ class AppSettings(BaseSettings):
     HUGGINGFACE_TOKEN: str = ""
     TAGGER_IMAGE: str = "registry.stopstaringatme.org/insights-genie/vllm-template:2-dynamic-nr-of-gpus"
     GITLAB_DEPLOY_TOKEN: str = ""
-    NR_GPUS: int = 6
+    NR_GPUS: int = 4
     GPU_SETTLE_TIME: int = 300
 
     TAGGING_POLL_INTERVAL: int = 30

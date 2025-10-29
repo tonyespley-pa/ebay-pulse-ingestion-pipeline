@@ -138,4 +138,3 @@ def tag_posts_on_server(posts: List[Post], tagging_host: str) -> List[ChunkedDoc
     processor.wait_for_result()
     chunked_documents = processor.parse_results()
     return chunked_documents
-
