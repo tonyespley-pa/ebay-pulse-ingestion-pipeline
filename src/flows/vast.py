@@ -33,7 +33,13 @@ def spin_up_server(offer: GPUServerOffer, timeout: int = 15*60) -> GPUServer:
             )
             delete_instance(instance)
             raise TimeoutError("Server failed to start")
-        if instance.latest_status == "error":
+        if (
+            instance.latest_status == "error"
+            or (
+                instance.latest_status_message
+                and "error" in instance.latest_status_message.lower()
+            )
+        ):
             logger.error(
                 "VAST server in error state with message '{msg}'",
                 msg=instance.latest_status_message,

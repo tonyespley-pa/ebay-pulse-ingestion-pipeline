@@ -15,7 +15,7 @@ class _Processor:
     def __init__(self, posts: List[Post], tagging_host: str):
         self._posts = posts
         self._tagging_host = tagging_host
-        self._base_url = tagging_host + "/v1/ai/classification-agent"
+        self._base_url = tagging_host + "api/v1/v1/ai/classification-agent"
         self._session_id: Optional[str] = None
         self._ai_response: Optional[Dict] = None
         self._poll_count: int = 0
@@ -31,7 +31,7 @@ class _Processor:
         payload = {
             "session_id": self._session_id,
             "event": "input_event",
-            "event_input": posts_json,
+            "event_input": posts_json.decode("utf-8"),
         }
         response = requests.post(f"{self._base_url}/event", json=payload)
         response.raise_for_status()
@@ -49,8 +49,9 @@ class _Processor:
         event = {
             "session_id": self._session_id,
             "event": "poll",
+            "input": "",
         }
-        response = requests.get(f"{self._base_url}/event", json=event)
+        response = requests.post(f"{self._base_url}/event", json=event)
         response.raise_for_status()
         return response.json()
 
