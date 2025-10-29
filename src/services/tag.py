@@ -136,6 +136,7 @@ def initiate_tagging(posts: List[Post], tagging_host: str) -> _Processor:
     processor.initiate_tagging(posts)
     return processor
 
+
 def wait_for_results(processor: _Processor) -> List[ChunkedDocument]:
     processor.wait_for_result()
     chunked_documents = processor.parse_results()
