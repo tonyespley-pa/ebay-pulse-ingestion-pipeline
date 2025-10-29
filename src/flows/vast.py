@@ -1,3 +1,4 @@
+import asyncio
 import datetime
 from typing import Dict, List
 
@@ -5,7 +6,7 @@ from loguru import logger
 from prefect import task
 from prefect.client.orchestration import get_client
 from prefect.futures import as_completed, PrefectFuture
-from prefect.utilities.asyncutils import run_coro_as_sync
+from prefect.utilities.asyncutils import run_coro_as_sync, run_sync_in_worker_thread
 
 from models import GPUServerOffer, GPUServer
 from services.vast import (
@@ -15,12 +16,13 @@ from services.vast import (
     wait_for_startup, wait_for_healthy,
 )
 from services.vast.optimizer import select_optimal_offers
+from settings import settings
 
 
 @task
 def spin_up_server(offer: GPUServerOffer, timeout: int = 15*60) -> GPUServer:
     """
-    Spin up a VAST server and return the hostname.
+    Spin up a VAST server rom an offer and return the GPU Server.
     """
     instance = create_instance(offer)
 
@@ -31,6 +33,13 @@ def spin_up_server(offer: GPUServerOffer, timeout: int = 15*60) -> GPUServer:
     except (TimeoutError, ValueError) as e:
         delete_instance(instance)
         raise e
+
+    logger.info(
+        "Started VAST server {instance_id}, letting it settle for {settle} seconds",
+        instance_id=instance.instance_id,
+        settle=settings.GPU_SETTLE_TIME,
+    )
+    run_sync_in_worker_thread(asyncio.sleep, settings.GPU_SETTLE_TIME)
 
     return instance
 
