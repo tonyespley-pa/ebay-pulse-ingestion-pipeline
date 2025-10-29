@@ -4,9 +4,8 @@ from typing import Dict, List
 
 from loguru import logger
 from prefect import task
-from prefect.client.orchestration import get_client
 from prefect.futures import as_completed, PrefectFuture
-from prefect.utilities.asyncutils import run_coro_as_sync, run_sync_in_worker_thread
+from prefect.utilities.asyncutils import run_sync_in_worker_thread
 
 from models import GPUServerOffer, GPUServer
 from services.vast import (
@@ -44,37 +43,10 @@ def spin_up_server(offer: GPUServerOffer, timeout: int = 15*60) -> GPUServer:
     return instance
 
 
-def ensure_tag_limits(servers: List[GPUServer]) -> None:
-    """
-    Ensure tag-based concurrency limits exist and match capacity.
-    For each server, we enforce: tag = f"to:{server.server_name}", limit = server.nr_gpus
-    """
-
-    async def _ensure():
-        async with get_client() as c:
-            for server in servers:
-                tag = f"tagger:{server.server_name}"
-                cap = int(server.nr_gpus)
-
-                try:
-                    cur = await c.read_concurrency_limit_by_tag(tag)
-                    if cur and cur.concurrency_limit == cap:
-                        continue
-                    await c.delete_concurrency_limit_by_tag(tag)
-                    await c.create_concurrency_limit(tag=tag, concurrency_limit=cap)
-                except Exception:
-                    try:
-                        await c.create_concurrency_limit(tag=tag, concurrency_limit=cap)
-                    except Exception:
-                        raise
-
-    run_coro_as_sync(_ensure())
-
-
 @task
 def start_processing_cluster(nr_required_gpus: int) -> List[GPUServer]:
     """
-    Starting Vast.ai servers, filling a total of nr_required_gpu's.
+    Starting Vast.ai servers, filling a total with nr_required_gpu's.
     If an offer is not able to start, deny it and find another solution.
     Returns the list of `GPUServer` objects that have been started
     """
@@ -109,8 +81,6 @@ def start_processing_cluster(nr_required_gpus: int) -> List[GPUServer]:
                     offer_id=failing_offer.offer_id,
                 )
                 failed_offers.append(failing_offer)
-
-    ensure_tag_limits(started_servers)
 
     logger.info("Started the {nr_servers} server VAST cluster")
     return started_servers

@@ -151,17 +151,15 @@ class _TaggingProcessor:
         self.tag_servers = tag_servers
 
     def start_tagging(self, posts_filepath: Path) -> PrefectFuture[Path]:
-        selected_server = pick(self.tag_servers)
         logger.info(
-            "Starting tagging from posts file {posts_filepath} on server {server_name}",
+            "Starting tagging from posts file {posts_filepath}",
             posts_filepath=posts_filepath,
-            server_name=selected_server.server_name,
         )
         tagged_file_future = tag_posts.submit(
             self.out_path,
             self.config_file_hash,
             posts_filepath,
-            selected_server,
+            self.tag_servers,
         )
         return tagged_file_future
 
