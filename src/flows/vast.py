@@ -1,6 +1,5 @@
 import datetime
-import time
-from typing import Dict, Any, List
+from typing import Dict, List
 
 from loguru import logger
 from prefect import task
@@ -9,7 +8,12 @@ from prefect.futures import as_completed, PrefectFuture
 from prefect.utilities.asyncutils import run_coro_as_sync
 
 from models import GPUServerOffer, GPUServer
-from services.vast import create_instance, update_status, get_offers, delete_instance
+from services.vast import (
+    create_instance,
+    get_offers,
+    delete_instance,
+    wait_for_startup, wait_for_healthy,
+)
 from services.vast.optimizer import select_optimal_offers
 
 
@@ -20,34 +24,13 @@ def spin_up_server(offer: GPUServerOffer, timeout: int = 15*60) -> GPUServer:
     """
     instance = create_instance(offer)
 
-    start_time = datetime.datetime.now()
-    update_status(instance)
-    while not instance.latest_status == "running":
-        if datetime.datetime.now() - start_time > datetime.timedelta(seconds=timeout):
-            logger.error(
-                "VAST server did not start within {timeout} seconds; "
-                "status {status}; message {msg}",
-                timeout=timeout,
-                status=instance.latest_status,
-                msg=instance.latest_status_message,
-            )
-            delete_instance(instance)
-            raise TimeoutError("Server failed to start")
-        if (
-            instance.latest_status == "error"
-            or (
-                instance.latest_status_message
-                and "error" in instance.latest_status_message.lower()
-            )
-        ):
-            logger.error(
-                "VAST server in error state with message '{msg}'",
-                msg=instance.latest_status_message,
-            )
-            delete_instance(instance)
-            raise ValueError("Server failed to start")
-        time.sleep(12)
-        update_status(instance)
+    timeout_delta = datetime.timedelta(seconds=timeout)
+    try:
+        wait_for_startup(instance, timeout_delta)
+        wait_for_healthy(instance, timeout_delta)
+    except (TimeoutError, ValueError) as e:
+        delete_instance(instance)
+        raise e
 
     return instance
 

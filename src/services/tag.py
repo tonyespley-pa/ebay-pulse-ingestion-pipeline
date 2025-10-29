@@ -49,7 +49,7 @@ class _Processor:
         event = {
             "session_id": self._session_id,
             "event": "poll",
-            "input": "",
+            "event_input": "",
         }
         response = requests.post(f"{self._base_url}/event", json=event)
         response.raise_for_status()
@@ -70,7 +70,10 @@ class _Processor:
                 tagging_host=self._tagging_host,
             )
             raise TimeoutError("Max number of polls reached")
-        logger.debug("Tagging server {tagging_host} needs a poll")
+        logger.debug(
+            "Tagging server {tagging_host} needs a poll",
+            tagging_host=self._tagging_host,
+        )
         time.sleep(settings.TAGGING_POLL_INTERVAL)
         self._poll_count += 1
         self._ai_response = self._poll()
