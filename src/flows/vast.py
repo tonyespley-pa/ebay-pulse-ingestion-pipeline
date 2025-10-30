@@ -82,8 +82,13 @@ def start_processing_cluster(nr_required_gpus: int) -> List[GPUServer]:
                     offer_id=failing_offer.offer_id,
                 )
                 failed_offers.append(failing_offer)
+                break
 
-    logger.info("Started the {nr_servers} server VAST cluster")
+    logger.info(
+        "Started the {nr_servers} server, {nr_gpus} VAST cluster",
+        nr_servers=len(started_servers),
+        nr_gpus=current_gpus,
+    )
     return started_servers
 
 
