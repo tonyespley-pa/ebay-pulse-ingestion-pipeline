@@ -57,11 +57,16 @@ def start_processing_cluster(nr_required_gpus: int) -> List[GPUServer]:
 
     expected_gpus = 0
     current_gpus = 0
-    while nr_required_gpus - (current_gpus + expected_gpus) > 0:
+    while nr_required_gpus - current_gpus > 0:
         offers = get_offers(failed_offers)
         logger.info("Retrieved {nr_offers} offers", nr_offers=len(offers))
 
-        selected_offers = select_optimal_offers(offers, nr_required_gpus - current_gpus)
+        required_gpus = nr_required_gpus - current_gpus - expected_gpus
+        selected_offers = (
+            select_optimal_offers(offers, required_gpus)
+            if required_gpus > 0
+            else []
+        )
         logger.info("Selected {nr_servers} servers", nr_servers=len(selected_offers))
 
         servers_futures_map: Dict[PrefectFuture[GPUServer], GPUServerOffer] = {}
