@@ -64,6 +64,7 @@ def create_instance(offer: GPUServerOffer) -> GPUServer:
             "VLLM_MODEL": settings.VLLM_MODEL,
             "VLLM_ARGS": settings.VLLM_ARGS,
             "HF_TOKEN": settings.HUGGINGFACE_TOKEN,
+            "OLLAMA_MODEL": settings.OLLAMA_MODEL,
         },
         "extra": None,
         "force": False,
