@@ -55,8 +55,9 @@ def start_processing_cluster(nr_required_gpus: int) -> List[GPUServer]:
     started_servers: List[GPUServer] = []
     failed_offers: List[GPUServerOffer] = []
 
+    expected_gpus = 0
     current_gpus = 0
-    while current_gpus < nr_required_gpus:
+    while nr_required_gpus - (current_gpus + expected_gpus) > 0:
         offers = get_offers(failed_offers)
         logger.info("Retrieved {nr_offers} offers", nr_offers=len(offers))
 
@@ -67,6 +68,7 @@ def start_processing_cluster(nr_required_gpus: int) -> List[GPUServer]:
         servers_futures: List[PrefectFuture[GPUServer]] = []
         for server in selected_offers:
             future = spin_up_server.submit(server)
+            expected_gpus += server.nr_gpus
             servers_futures_map[future] = server
             servers_futures.append(future)
 
@@ -75,6 +77,7 @@ def start_processing_cluster(nr_required_gpus: int) -> List[GPUServer]:
                 server = server_future.result()
                 started_servers.append(server)
                 current_gpus += server.nr_gpus
+                expected_gpus -= server.nr_gpus
             except Exception as e:
                 failing_offer = servers_futures_map[server_future]
                 logger.warning(
@@ -82,6 +85,7 @@ def start_processing_cluster(nr_required_gpus: int) -> List[GPUServer]:
                     offer_id=failing_offer.offer_id,
                 )
                 failed_offers.append(failing_offer)
+                expected_gpus -= failing_offer.nr_gpus
                 break
 
     logger.info(
