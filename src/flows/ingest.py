@@ -271,9 +271,10 @@ def tagging_pipeline(
         config_file_hash=config_file_hash,
         tag_servers=tag_servers,
     )
-    tagging_futures = [
-        tagging_processor.start_tagging(filepath)
-        for filepath in out_path.glob(f"posts-{config_file_hash}*.zst")
-    ]
+    tagging_futures: List[PrefectFuture[Path]] = []
+    for filepath in out_path.glob(f"posts-{config_file_hash}*.zst"):
+        time.sleep(random.randint(30, 300))  # do not stampede
+        tagging_futures.append(tagging_processor.start_tagging(filepath))
+
     tagged_filepaths = tagging_processor.wait_for_completion(tagging_futures)
     return tagged_filepaths
