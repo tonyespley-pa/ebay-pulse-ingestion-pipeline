@@ -3,6 +3,7 @@ from typing import List
 
 from loguru import logger
 from prefect import task
+from prefect.artifacts import create_markdown_artifact
 
 from models import GPUServer
 from services.file_storage import read_post_batch, write_chunked_documents
@@ -10,7 +11,7 @@ from services.tag import initiate_tagging, wait_for_results
 from services.vast.distribute import pick
 
 
-@task(tags=["tagging-server"], retries=3)
+@task(tags=["tagging-server"], retries=3, name="{posts_file}")
 def tag_posts(
         out_path: Path,
         config_file_hash: str,
@@ -19,6 +20,20 @@ def tag_posts(
 ) -> Path:
     query_batch = read_post_batch(posts_file)
     server = pick(servers)
+
+    create_markdown_artifact(
+        f"""
+# Tagging Started
+
+*Marketplace*": {query_batch.query_definition.marketplace}
+*Batch*: {query_batch.batch_nr}
+*Batch Size*: {query_batch.nr_posts}
+*Tagging Server*: {server.instance_id}
+*IP Address*: {server.public_ipaddr}
+        """,
+        key=f"tagging-{query_batch.output_file}",
+        description="Tagging Started",
+    )
 
     logger.info(
         "Selected server {instance_id} for tagging of posts file {posts_filepath}",

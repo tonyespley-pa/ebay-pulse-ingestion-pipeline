@@ -33,8 +33,10 @@ def spin_up_server(offer: GPUServerOffer, timeout: int = 15*60) -> GPUServer:
 Just started server {instance.instance_id}
 
 *GPU*: {instance.nr_gpus} x {instance.gpu_name}
+*VRAM*: {instance.vram_per_gpu} GB
 *CPU*: {instance.nr_cpus}
-*IP Address*: {instance.public_ipaddr}
+*RAM*: {instance.ram} GB
+*Reliability*: {instance.reliability}
 
 Now waiting for it to settle...
         """,
@@ -58,9 +60,11 @@ Now waiting for it to settle...
     time.sleep(settings.GPU_SETTLE_TIME)
 
     create_markdown_artifact(
-        """
+        f"""
 # Server Settled and Ready to go
 Settled server {instance.instance_id}
+
+*IP Address*: {instance.public_ipaddr}
         """,
         key=f"server-{instance.instance_id}-settled",
         description="VAST Server Settled and Ready to Go",
