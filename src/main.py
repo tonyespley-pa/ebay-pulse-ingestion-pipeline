@@ -111,7 +111,7 @@ def tagging_embedding_pipeline(
     embedding_servers_future = start_processing_cluster.submit(
         filter_specs=filter_specs_map["embedding"],
         nr_required_gpus=settings.NR_EMBEDDING_GPUS,
-        image=settings.EMBEDDING_IMAGE,
+        image=settings.EMBEDDER_IMAGE,
     )
     tagging_servers = tagging_servers_future.result()
     embedding_servers = embedding_servers_future.result()
