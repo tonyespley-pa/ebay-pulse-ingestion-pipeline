@@ -44,7 +44,20 @@ def tag_posts(
     tagging_processor = initiate_tagging(query_batch.posts, server.get_url_for_port(80))
     del query_batch.posts  # clear out from memory
 
-    chunked_documents = wait_for_results(tagging_processor)
+    try:
+        chunked_documents = wait_for_results(tagging_processor)
+    except Exception as e:
+        create_markdown_artifact(
+            f"""
+# Tagging failed
+The tagging on server {server.instance_id} failed.
+
+> {str(e)}
+        """,
+        key=f"tagging-{query_batch.output_file}-failed",
+        description="Tagging Failed",
+        )
+        raise e
 
     logger.info(
         "Received tagged posts from server {instance_id} "
