@@ -33,9 +33,9 @@ def spin_up_server(offer: GPUServerOffer, timeout: int = 15*60) -> GPUServer:
 Just started server {instance.instance_id}
 
 *GPU*: {instance.nr_gpus} x {instance.gpu_name}
-*VRAM*: {instance.vram_per_gpu} GB
+*VRAM*: {instance.vram_per_gpu} bytes per GPU
 *CPU*: {instance.nr_cpus}
-*RAM*: {instance.ram} GB
+*RAM*: {instance.ram} bytes in total
 *Reliability*: {instance.reliability}
 
 Now waiting for it to settle...
@@ -50,6 +50,16 @@ Now waiting for it to settle...
         wait_for_healthy(instance, timeout_delta)
     except (TimeoutError, ValueError) as e:
         delete_instance(instance)
+
+        create_markdown_artifact(
+            f"""
+# Failed to Start
+Server {instance.instance_id} did not start within {timeout} seconds.
+            """,
+            key=f"server-{instance.instance_id}-failed",
+            description="VAST Server Failed",
+        )
+
         raise e
 
     logger.info(
