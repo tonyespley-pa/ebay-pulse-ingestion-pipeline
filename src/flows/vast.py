@@ -93,7 +93,10 @@ Settled server {instance.instance_id}
 
 
 @task
-def start_processing_cluster(nr_required_gpus: int) -> List[GPUServer]:
+def start_processing_cluster(
+        filter_specs: Dict,
+        nr_required_gpus: int,
+) -> List[GPUServer]:
     """
     Starting Vast.ai servers, filling a total with nr_required_gpu's.
     If an offer is not able to start, deny it and find another solution.
@@ -110,7 +113,7 @@ def start_processing_cluster(nr_required_gpus: int) -> List[GPUServer]:
     while nr_required_gpus - nr_live_gpus > 0:
         nr_outstanding_gpus = nr_required_gpus - nr_live_gpus - nr_expected_gpus
         if nr_outstanding_gpus > 0:
-            offers = get_offers(failed_offers)
+            offers = get_offers(filter_specs, failed_offers)
             logger.info(
                 "Retrieved {nr_offers} offers to fill {nr_outstanding} GPUs",
                 nr_offers=len(offers),

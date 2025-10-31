@@ -1,0 +1,24 @@
+{
+  "tagging": {
+    "rentable": {
+      "eq": true
+    },
+    "verified": {
+      "eq": true
+    },
+    "gpu_name": {
+      "in": ["RTX 4090", "RTX 5090"]
+    }
+  },
+  "embedding": {
+    "rentable": {
+      "eq": true
+    },
+    "verified": {
+      "eq": true
+    },
+    "gpu_name": {
+      "eq": "RTX 3090"
+    }
+  }
+}

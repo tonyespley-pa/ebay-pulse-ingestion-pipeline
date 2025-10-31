@@ -14,7 +14,7 @@ from pyexpat.errors import messages
 
 from flows.ingest import (
     clear_queries,
-    ingestion_pipeline, tagging_pipeline,
+    ingestion_pipeline, tagging_embedding,
 )
 from flows.vast import start_processing_cluster, tear_down_processing_cluster
 from models import QueryDefinition
@@ -56,7 +56,7 @@ def pipeline(
     query_definitions = create_query_definitions(query_configs=query_config)
     clear_queries()
 
-    servers_future = start_processing_cluster.submit(nr_required_gpus=settings.NR_GPUS)
+    servers_future = start_processing_cluster.submit(nr_required_gpus=settings.NR_TAGGING_GPUS)
 
     ingestion_futures = [
         ingestion_pipeline.submit(
@@ -95,17 +95,30 @@ def pipeline(
 
 
 @flow
-def tagging_only_pipeline(
+def tagging_embedding_pipeline(
         out_path: Path,
         config_file_hash: str,
+        filter_specs_map: Dict,
 ) -> List[Path]:
-    servers = start_processing_cluster.fn(nr_required_gpus=settings.NR_GPUS)
-    tagged_filepaths = tagging_pipeline.fn(
+    tagging_servers_future = start_processing_cluster.submit(
+        filter_specs=filter_specs_map["tagging"],
+        nr_required_gpus=settings.NR_TAGGING_GPUS,
+    )
+    embedding_servers_future = start_processing_cluster.submit(
+        filter_specs=filter_specs_map["embedding"],
+        nr_required_gpus=settings.NR_EMBEDDING_GPUS,
+    )
+    tagging_servers = tagging_servers_future.result()
+    embedding_servers = embedding_servers_future.result()
+
+    tagged_filepaths = tagging_embedding.fn(
         out_path,
         config_file_hash,
-        servers,
+        tagging_servers,
+        embedding_servers,
     )
-    tear_down_processing_cluster.fn(servers)
+    tear_down_processing_cluster.fn(tagging_servers)
+    tear_down_processing_cluster.fn(embedding_servers)
     return tagged_filepaths
 
 
@@ -122,7 +135,14 @@ def main(since: str):
     print(output_files)
 
 def only_tagging_main(config_file_hash: str):
-    tagged_filepaths = tagging_only_pipeline(Path("output"), config_file_hash)
+    with open("vast-filters.json") as f:
+        filter_specs_map = json.load(f)
+
+    tagged_filepaths = tagging_embedding_pipeline(
+        Path("output"),
+        config_file_hash,
+        filter_specs_map=filter_specs_map,
+    )
     print(tagged_filepaths)
 
 if __name__ == "__main__":

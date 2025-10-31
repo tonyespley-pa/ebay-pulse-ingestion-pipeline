@@ -1,7 +1,7 @@
 import datetime
 import time
 from ipaddress import IPv4Address
-from typing import List
+from typing import List, Dict, Any
 
 import requests
 from loguru import logger
@@ -11,20 +11,14 @@ from services.vast.base import call_vast_endpoint
 from settings import settings
 
 
-def get_offers(deny_list: List[int] = None) -> List[GPUServerOffer]:
-    filters = {
-        "q": {
-            "rentable": {
-              "eq": True
-            },
-            "verified": {
-              "eq": True
-            },
-            "gpu_name": {
-              "in": ["RTX 4090", "RTX 5090"],
-            },
-        }
-    }
+def get_offers(
+        filter_specs: Dict[str, Any],
+        deny_list: List[int] = None,
+) -> List[GPUServerOffer]:
+    if deny_list is None:
+        deny_list = []
+
+    filters = {"q": filter_specs}
     result = call_vast_endpoint(
         "PUT",
         "search/asks",

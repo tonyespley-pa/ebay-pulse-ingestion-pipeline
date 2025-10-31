@@ -15,9 +15,11 @@ class AppSettings(BaseSettings):
     VLLM_ARGS: str = "--enable-prefix-caching --max-model-len 4096 --quantization awq_marlin --gpu-memory-utilization 0.90 --max-num-seqs 64"
     HUGGINGFACE_TOKEN: str = ""
     OLLAMA_MODEL: str = "nomic-embed-text:v1.5"
-    TAGGER_IMAGE: str = "registry.stopstaringatme.org/insights-genie/vllm-template:2-dynamic-nr-of-gpus"
+    TAGGER_IMAGE: str = "registry.stopstaringatme.org/insights-genie/vllm-template/vllm-template:14-also-create-ollama-nginx-image"
+    EMBEDDER_IMAGE: str = "registry.stopstaringatme.org/insights-genie/vllm-template/ollama-template:14-also-create-ollama-nginx-image"
     GITLAB_DEPLOY_TOKEN: str = ""
-    NR_GPUS: int = 16
+    NR_TAGGING_GPUS: int = 16
+    NR_EMBEDDING_GPUS: int = 16
     GPU_SETTLE_TIME: int = 600
 
     TAGGING_POLL_INTERVAL: int = 30

@@ -12,7 +12,7 @@ from prefect import task
 from prefect.futures import PrefectFuture
 from prefect.utilities.asyncutils import run_sync_in_worker_thread
 
-from flows.tag import tag_posts
+from flows.tag import tag_embed_posts
 from models import QueryDefinition, TimeWindow, Post, GPUServer
 from services.brandwatch import (
     clear_brandwatch_queries,
@@ -145,17 +145,19 @@ class _TaggingProcessor:
             out_path: Path,
             config_file_hash: str,
             tag_servers: List[GPUServer],
+            embed_servers: List[GPUServer],
     ):
         self.out_path = out_path
         self.config_file_hash = config_file_hash
         self.tag_servers = tag_servers
+        self.embed_servers = embed_servers
 
     def start_tagging(self, posts_filepath: Path) -> PrefectFuture[Path]:
         logger.info(
             "Starting tagging from posts file {posts_filepath}",
             posts_filepath=posts_filepath,
         )
-        tagged_file_future = tag_posts.submit(
+        tagged_file_future = tag_embed_posts.submit(
             self.out_path,
             self.config_file_hash,
             posts_filepath,
@@ -261,10 +263,11 @@ def ingestion_pipeline(
 
 
 @task
-def tagging_pipeline(
+def tagging_embedding(
         out_path: Path,
         config_file_hash: str,
         tag_servers: List[GPUServer],
+        embed_servers: List[GPUServer],
 ) -> List[Path]:
     tagging_processor = _TaggingProcessor(
         out_path=out_path,
