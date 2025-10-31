@@ -165,7 +165,8 @@ class _TaggingProcessor:
         )
         return tagged_file_future
 
-    def wait_for_completion(self, tagging_futures: List[PrefectFuture[Path]]) -> List[Path]:
+    @staticmethod
+    def wait_for_completion(tagging_futures: List[PrefectFuture[Path]]) -> List[Path]:
         tagged_filepaths: List[Path] = []
         for f in as_completed(tagging_futures):
             try:
@@ -273,7 +274,9 @@ def tagging_embedding(
         out_path=out_path,
         config_file_hash=config_file_hash,
         tag_servers=tag_servers,
+        embed_servers=embed_servers,
     )
+
     tagging_futures: List[PrefectFuture[Path]] = []
     for filepath in out_path.glob(f"posts-{config_file_hash}*.zst"):
         time.sleep(random.randint(4, 12))  # do not stampede
