@@ -49,7 +49,14 @@ Now waiting for it to settle...
         wait_for_startup(instance, timeout_delta)
         wait_for_healthy(instance, timeout_delta)
     except Exception as e:
-        delete_instance(instance)
+        try:
+            delete_instance(instance)
+        except Exception as e:
+            logger.error(
+                "Failed to delete failing server instance {instance_id); {e}",
+                instance_id=instance.instance_id,
+                e=str(e),
+            )
 
         create_markdown_artifact(
             f"""
