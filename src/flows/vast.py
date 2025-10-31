@@ -51,9 +51,9 @@ Now waiting for it to settle...
     except Exception as e:
         try:
             delete_instance(instance)
-        except Exception as e:
+        except Exception:
             logger.error(
-                "Failed to delete failing server instance {instance_id); {e}",
+                "Failed to delete failing server instance {instance_id}; {e}",
                 instance_id=instance.instance_id,
                 e=str(e),
             )
