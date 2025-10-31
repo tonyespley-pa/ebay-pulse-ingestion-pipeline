@@ -48,7 +48,7 @@ Now waiting for it to settle...
     try:
         wait_for_startup(instance, timeout_delta)
         wait_for_healthy(instance, timeout_delta)
-    except (TimeoutError, ValueError, KeyError) as e:
+    except Exception as e:
         delete_instance(instance)
 
         create_markdown_artifact(
