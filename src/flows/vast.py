@@ -5,6 +5,7 @@ from typing import Dict, List
 
 from loguru import logger
 from prefect import task
+from prefect.artifacts import create_markdown_artifact
 from prefect.futures import as_completed, PrefectFuture
 from prefect.utilities.asyncutils import run_sync_in_worker_thread
 
@@ -22,9 +23,24 @@ from settings import settings
 @task
 def spin_up_server(offer: GPUServerOffer, timeout: int = 15*60) -> GPUServer:
     """
-    Spin up a VAST server rom an offer and return the GPU Server.
+    Spin up a VAST server from an offer and return the GPU Server.
     """
     instance = create_instance(offer)
+
+    create_markdown_artifact(
+        f"""
+# Server Started
+Just started server {instance.instance_id}
+
+*GPU*: {instance.nr_gpus} x {instance.gpu_name}
+*CPU*: {instance.nr_cpus}
+*IP Address*: {instance.public_ipaddr}
+
+Now waiting for it to settle...
+        """,
+        key=f"server-{instance.instance_id}-started",
+        description="VAST Server Started",
+    )
 
     timeout_delta = datetime.timedelta(seconds=timeout)
     try:
@@ -40,6 +56,15 @@ def spin_up_server(offer: GPUServerOffer, timeout: int = 15*60) -> GPUServer:
         settle=settings.GPU_SETTLE_TIME,
     )
     time.sleep(settings.GPU_SETTLE_TIME)
+
+    create_markdown_artifact(
+        """
+# Server Settled and Ready to go
+Settled server {instance.instance_id}
+        """,
+        key=f"server-{instance.instance_id}-settled",
+        description="VAST Server Settled and Ready to Go",
+    )
 
     return instance
 
