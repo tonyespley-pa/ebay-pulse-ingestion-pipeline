@@ -97,7 +97,7 @@ Tagging is completed.
 
     embedded_documents = conduct_embedding(
         chunked_documents,
-        embedding_server.get_url_for_port(11434),
+        embedding_server.get_url_for_port(80),
     )
     del chunked_documents
 
