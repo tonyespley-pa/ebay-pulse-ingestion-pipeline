@@ -47,7 +47,7 @@ def get_offers(deny_list: List[int] = None) -> List[GPUServerOffer]:
             price_per_hour=offer["search"]["totalHour"],
         )
         for offer in offers
-        if offer["rentable"] and offer.offer_id not in deny_list
+        if offer["rentable"] and offer["id"] not in deny_list
     ]
 
 
