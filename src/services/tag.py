@@ -19,6 +19,10 @@ class _Processor:
         self._ai_response: Optional[Dict] = None
         self._poll_count: int = 0
 
+    @property
+    def session_id(self) -> str:
+        return self._session_id
+
     def initiate_tagging(self, posts: List[Post]):
         type_adapter = TypeAdapter(List[Post])
         posts_json = type_adapter.dump_json(posts)

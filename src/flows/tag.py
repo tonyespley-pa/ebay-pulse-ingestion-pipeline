@@ -21,20 +21,6 @@ def tag_posts(
     query_batch = read_post_batch(posts_file)
     server = pick(servers)
 
-    create_markdown_artifact(
-        f"""
-# Tagging Started
-
-*Marketplace*": {query_batch.query_definition.marketplace}
-*Batch*: {query_batch.batch_nr}
-*Batch Size*: {query_batch.nr_posts}
-*Tagging Server*: {server.instance_id}
-*IP Address*: {server.public_ipaddr}
-        """,
-        key=f"tagging-{query_batch.output_file}-started",
-        description="Tagging Started",
-    )
-
     logger.info(
         "Selected server {instance_id} for tagging of posts file {posts_filepath}",
         instance_id=server.instance_id,
@@ -43,6 +29,20 @@ def tag_posts(
 
     tagging_processor = initiate_tagging(query_batch.posts, server.get_url_for_port(80))
     del query_batch.posts  # clear out from memory
+
+    create_markdown_artifact(
+        f"""
+    # Tagging Started
+
+    *Marketplace*": {query_batch.query_definition.marketplace}
+    *Batch*: {query_batch.batch_nr}
+    *Batch Size*: {query_batch.nr_posts}
+    *Tagging Server*: {server.instance_id}
+    *IP Address*: {server.public_ipaddr}
+            """,
+        key=f"tagging-{tagging_processor.session_id}-started",
+        description="Tagging Started",
+    )
 
     try:
         chunked_documents = wait_for_results(tagging_processor)
@@ -53,9 +53,9 @@ def tag_posts(
 The tagging on server {server.instance_id} failed.
 
 > {str(e)}
-        """,
-        key=f"tagging-{query_batch.output_file}-failed",
-        description="Tagging Failed",
+            """,
+            key=f"tagging-{tagging_processor.session_id}-failed",
+            description="Tagging Failed",
         )
         raise e
 
@@ -80,7 +80,7 @@ The tagging on server {server.instance_id} failed.
 
 *Output file*: {filepath.name}
         """,
-        key=f"tagging-{query_batch.output_file}-finished",
+        key=f"tagging-{tagging_processor.session_id}-finished",
         description="Tagging Finished",
     )
 
