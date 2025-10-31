@@ -101,50 +101,62 @@ def start_processing_cluster(nr_required_gpus: int) -> List[GPUServer]:
     """
     logger.info("Starting VAST cluster")
     started_servers: List[GPUServer] = []
-    failed_offers: List[GPUServerOffer] = []
+    failed_offers: List[int] = []
 
-    expected_gpus = 0
-    current_gpus = 0
-    while nr_required_gpus - current_gpus > 0:
-        offers = get_offers(failed_offers)
-        logger.info("Retrieved {nr_offers} offers", nr_offers=len(offers))
+    servers_futures_map: Dict[PrefectFuture[GPUServer], GPUServerOffer] = {}
+    servers_futures: List[PrefectFuture[GPUServer]] = []
+    nr_expected_gpus = 0
+    nr_live_gpus = 0
+    while nr_required_gpus - nr_live_gpus > 0:
+        nr_outstanding_gpus = nr_required_gpus - nr_live_gpus - nr_expected_gpus
+        if nr_outstanding_gpus > 0:
+            offers = get_offers(failed_offers)
+            logger.info(
+                "Retrieved {nr_offers} offers to fill {nr_outstanding} GPUs",
+                nr_offers=len(offers),
+                nr_outstanding=nr_outstanding_gpus,
+            )
+            selected_offers = select_optimal_offers(offers, nr_outstanding_gpus)
+            logger.info("Selected {nr_servers} servers", nr_servers=len(selected_offers))
+        else:
+            logger.info("No outstanding offers to fill")
+            selected_offers = []
 
-        required_gpus = nr_required_gpus - current_gpus - expected_gpus
-        selected_offers = (
-            select_optimal_offers(offers, required_gpus)
-            if required_gpus > 0
-            else []
-        )
-        logger.info("Selected {nr_servers} servers", nr_servers=len(selected_offers))
-
-        servers_futures_map: Dict[PrefectFuture[GPUServer], GPUServerOffer] = {}
-        servers_futures: List[PrefectFuture[GPUServer]] = []
         for server in selected_offers:
-            future = spin_up_server.submit(server)
-            expected_gpus += server.nr_gpus
-            servers_futures_map[future] = server
-            servers_futures.append(future)
+            logger.debug(
+                "Spinning up server {offer_id}",
+                offer_id=server.offer_id,
+            )
+            server_future = spin_up_server.submit(server)
+            nr_expected_gpus += server.nr_gpus
+            servers_futures_map[server_future] = server
+            servers_futures.append(server_future)
 
         for server_future in as_completed(servers_futures):
             try:
                 server = server_future.result()
                 started_servers.append(server)
-                current_gpus += server.nr_gpus
-                expected_gpus -= server.nr_gpus
+                nr_live_gpus += server.nr_gpus
+                nr_expected_gpus -= server.nr_gpus
+                logger.info(
+                    "Successfully started server {instance_id} from offer {offer_id}",
+                    offer_id=server.offer_id,
+                    instance_id=server.instance_id,
+                )
             except Exception as e:
                 failing_offer = servers_futures_map[server_future]
                 logger.warning(
                     "Failed to start offer {offer_id}; denying",
                     offer_id=failing_offer.offer_id,
                 )
-                failed_offers.append(failing_offer)
-                expected_gpus -= failing_offer.nr_gpus
+                failed_offers.append(failing_offer.offer_id)
+                nr_expected_gpus -= failing_offer.nr_gpus
                 break
 
     logger.info(
         "Started the {nr_servers} server, {nr_gpus} VAST cluster",
         nr_servers=len(started_servers),
-        nr_gpus=current_gpus,
+        nr_gpus=nr_live_gpus,
     )
     return started_servers
 

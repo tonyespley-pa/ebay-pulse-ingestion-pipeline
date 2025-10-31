@@ -11,7 +11,7 @@ from services.vast.base import call_vast_endpoint
 from settings import settings
 
 
-def get_offers(deny_list: List[GPUServerOffer] = None) -> List[GPUServerOffer]:
+def get_offers(deny_list: List[int] = None) -> List[GPUServerOffer]:
     filters = {
         "q": {
             "rentable": {
@@ -47,7 +47,7 @@ def get_offers(deny_list: List[GPUServerOffer] = None) -> List[GPUServerOffer]:
             price_per_hour=offer["search"]["totalHour"],
         )
         for offer in offers
-        if offer["rentable"] and offer not in deny_list
+        if offer["rentable"] and offer.offer_id not in deny_list
     ]
 
 
