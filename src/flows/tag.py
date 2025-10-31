@@ -11,7 +11,7 @@ from services.tag import initiate_tagging, wait_for_results
 from services.vast.distribute import pick
 
 
-@task(tags=["tagging-server"], retries=3, name="{posts_file}")
+@task(tags=["tagging-server"], retries=3, task_run_name="{posts_file}")
 def tag_posts(
         out_path: Path,
         config_file_hash: str,
@@ -31,7 +31,7 @@ def tag_posts(
 *Tagging Server*: {server.instance_id}
 *IP Address*: {server.public_ipaddr}
         """,
-        key=f"tagging-{query_batch.output_file}",
+        key=f"tagging-{query_batch.output_file}-started",
         description="Tagging Started",
     )
 
@@ -60,4 +60,15 @@ def tag_posts(
         chunked_documents,
         query_batch.batch_nr,
     )
+
+    create_markdown_artifact(
+       f"""
+# Tagging Finished
+
+*Output file*: {filepath.name}
+        """,
+        key=f"tagging-{query_batch.output_file}-finished",
+        description="Tagging Finished",
+    )
+
     return filepath
