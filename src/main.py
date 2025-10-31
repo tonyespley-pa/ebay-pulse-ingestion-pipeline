@@ -56,7 +56,10 @@ def pipeline(
     query_definitions = create_query_definitions(query_configs=query_config)
     clear_queries()
 
-    servers_future = start_processing_cluster.submit(nr_required_gpus=settings.NR_TAGGING_GPUS)
+    servers_future = start_processing_cluster.submit(
+        nr_required_gpus=settings.NR_TAGGING_GPUS,
+        image=settings.TAGGER_IMAGE,
+    )
 
     ingestion_futures = [
         ingestion_pipeline.submit(
@@ -103,10 +106,12 @@ def tagging_embedding_pipeline(
     tagging_servers_future = start_processing_cluster.submit(
         filter_specs=filter_specs_map["tagging"],
         nr_required_gpus=settings.NR_TAGGING_GPUS,
+        image=settings.TAGGER_IMAGE,
     )
     embedding_servers_future = start_processing_cluster.submit(
         filter_specs=filter_specs_map["embedding"],
         nr_required_gpus=settings.NR_EMBEDDING_GPUS,
+        image=settings.EMBEDDING_IMAGE,
     )
     tagging_servers = tagging_servers_future.result()
     embedding_servers = embedding_servers_future.result()

@@ -45,7 +45,10 @@ def get_offers(
     ]
 
 
-def create_instance(offer: GPUServerOffer) -> GPUServer:
+def create_instance(
+        offer: GPUServerOffer,
+        image: str,
+) -> GPUServer:
     """
     Start a new instance on the given offer. Returns the GPUServer of the new instance.
     Throws an exception if the request fails.
@@ -62,7 +65,7 @@ def create_instance(offer: GPUServerOffer) -> GPUServer:
         },
         "extra": None,
         "force": False,
-        "image": settings.TAGGER_IMAGE,
+        "image": image,
         "image_login": f"-u vastai -p {settings.GITLAB_DEPLOY_TOKEN} registry.stopstaringatme.org",
         "jupyter_dir": None,
         "label": "Pulse",

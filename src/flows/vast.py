@@ -21,11 +21,15 @@ from settings import settings
 
 
 @task
-def spin_up_server(offer: GPUServerOffer, timeout: int = 15*60) -> GPUServer:
+def spin_up_server(
+        offer: GPUServerOffer,
+        image: str,
+        timeout: int = 15*60,
+) -> GPUServer:
     """
     Spin up a VAST server from an offer and return the GPU Server.
     """
-    instance = create_instance(offer)
+    instance = create_instance(offer, image)
 
     create_markdown_artifact(
         f"""
@@ -96,6 +100,7 @@ Settled server {instance.instance_id}
 def start_processing_cluster(
         filter_specs: Dict,
         nr_required_gpus: int,
+        image: str,
 ) -> List[GPUServer]:
     """
     Starting Vast.ai servers, filling a total with nr_required_gpu's.
@@ -130,7 +135,7 @@ def start_processing_cluster(
                 "Spinning up server {offer_id}",
                 offer_id=server.offer_id,
             )
-            server_future = spin_up_server.submit(server)
+            server_future = spin_up_server.submit(server, image)
             nr_expected_gpus += server.nr_gpus
             servers_futures_map[server_future] = server
             servers_futures.append(server_future)
