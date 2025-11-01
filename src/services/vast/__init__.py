@@ -112,6 +112,11 @@ def is_in_error(instance: GPUServer) -> bool:
             instance.latest_status_message
             and "error" in instance.latest_status_message.lower()
         )
+        or (
+            instance.public_ports is None
+            or len(instance.public_ports.keys()) == 0
+            or any(mapping is None for mapping in instance.public_ports.values())
+        )
     )
 
 
@@ -220,6 +225,12 @@ def update_status(instance: GPUServer) -> GPUServer:
     instance.public_ports = {}
     if "ports" in status:
         for private_definition, public_definition in status["ports"].items():
+            if public_definition is None:
+                logger.warning(
+                    "No public or private port available for instance {instance_id}",
+                    instance_id=instance.instance_id,
+                )
+                continue
             private_port = int(private_definition.split("/")[0])
             public_port = int(public_definition[0]["HostPort"])
             instance.public_ports[private_port] = public_port
