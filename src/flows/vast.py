@@ -160,7 +160,7 @@ class ClusterBuilder:
     def spin_up_servers(self, offers: List[GPUServerOffer]):
         for offer in offers:
             logger.debug("Spinning up server {offer_id}", offer_id=offer.offer_id)
-            server_future = spin_up_server.submit(offer, self.image)
+            server_future = spin_up_server.submit(offer, self.image, self.label)
             self.servers_futures_map[server_future] = offer
 
     def wait_for_servers(self):
