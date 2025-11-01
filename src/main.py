@@ -107,11 +107,13 @@ def tagging_embedding_pipeline(
         filter_specs=filter_specs_map["tagging"],
         nr_required_gpus=settings.NR_TAGGING_GPUS,
         image=settings.TAGGER_IMAGE,
+        label="Pulse Tagging"
     )
     embedding_servers_future = start_processing_cluster.submit(
         filter_specs=filter_specs_map["embedding"],
         nr_required_gpus=settings.NR_EMBEDDING_GPUS,
         image=settings.EMBEDDER_IMAGE,
+        label="Pulse Embedding",
     )
     tagging_servers = tagging_servers_future.result()
     embedding_servers = embedding_servers_future.result()

@@ -24,6 +24,7 @@ from settings import settings
 def spin_up_server(
         offer: GPUServerOffer,
         image: str,
+        label: str,
         timeout: int = 15*60,
 ) -> GPUServer:
     """
@@ -118,10 +119,12 @@ class ClusterBuilder:
         filter_specs: Dict,
         nr_required_gpus: int,
         image: str,
+        label: str,
     ):
         self.filter_specs = filter_specs
         self.nr_required_gpus = nr_required_gpus
         self.image = image
+        self.label = label
 
         self.started_servers: List[GPUServer] = []
         self.failed_offers: List[int] = []
@@ -232,11 +235,12 @@ class ClusterBuilder:
         return self.started_servers
 
 
-@task
+@task(task_run_name="cluster-{label}")
 def start_processing_cluster(
         filter_specs: Dict,
         nr_required_gpus: int,
         image: str,
+        label: str,
 ) -> List[GPUServer]:
     """
     Starting Vast.ai servers, filling a total with nr_required_gpu's.
@@ -244,7 +248,7 @@ def start_processing_cluster(
     Returns the list of `GPUServer` objects that have been started
     """
     logger.info("Starting VAST cluster")
-    builder = ClusterBuilder(filter_specs, nr_required_gpus, image)
+    builder = ClusterBuilder(filter_specs, nr_required_gpus, image, label)
     started_servers = builder.build()
     logger.info(
         "Started the {nr_servers} server, {nr_gpus} GPU VAST cluster",

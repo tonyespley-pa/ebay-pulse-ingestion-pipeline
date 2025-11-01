@@ -48,6 +48,7 @@ def get_offers(
 def create_instance(
         offer: GPUServerOffer,
         image: str,
+        label: str,
 ) -> GPUServer:
     """
     Start a new instance on the given offer. Returns the GPUServer of the new instance.
@@ -68,7 +69,7 @@ def create_instance(
         "image": image,
         "image_login": f"-u vastai -p {settings.GITLAB_DEPLOY_TOKEN} registry.stopstaringatme.org",
         "jupyter_dir": None,
-        "label": "Pulse",
+        "label": label,
         "lang_utf8": False,
         "onstart": None,
         "price": None,
