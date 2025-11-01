@@ -29,11 +29,10 @@ def _create_filepath(
 
 def _write_model(filepath: Path, model: dict) -> Path:
     payload = orjson.dumps(model)
-    compressor = zstandard.ZstdCompressor()
-    model_json_compressed = compressor.compress(payload)
     compressed_filepath = filepath.parent / (filepath.name + ".zst")
     with open(compressed_filepath, "wb") as f:
-        f.write(model_json_compressed)
+        with zstandard.ZstdCompressor().stream_writer(f) as compressor:
+            compressor.write(payload)
     return compressed_filepath
 
 
@@ -71,11 +70,9 @@ def write_post_batch(
 
 def read_post_batch(filepath: Path) -> QueryResultsBatch:
     with open(filepath, "rb") as f:
-        batch_json_compressed = f.read()
-    decompressor = zstandard.ZstdDecompressor()
-    batch_json = decompressor.decompress(batch_json_compressed)
+        with zstandard.ZstdDecompressor().stream_reader(f) as decompressor:
+            batch_json = decompressor.read()
     return QueryResultsBatch.model_validate_json(batch_json)
-
 
 
 def write_chunked_documents(
