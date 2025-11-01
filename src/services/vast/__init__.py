@@ -150,8 +150,7 @@ def wait_for_healthy(instance: GPUServer, timeout_delta: datetime.timedelta):
         instance_id=instance.instance_id,
     )
     start_time = datetime.datetime.now()
-    healthy = False
-    while not healthy:
+    while True:
         if datetime.datetime.now() - start_time > timeout_delta:
             logger.error(
                 "VAST server did not become healthy within {timeout} seconds; "
@@ -167,15 +166,14 @@ def wait_for_healthy(instance: GPUServer, timeout_delta: datetime.timedelta):
             response.raise_for_status()
         except Exception as e:
             logger.warning(
-                "VAST server {instance_id} not accepting connection with error {e}",
+                "VAST server {instance_id} not happy connecting, with error {e}",
                 instance_id=instance.instance_id,
-                e=str(e),
+                e="{type(e).__name__}: {e}"
             )
+            time.sleep(20)
         else:
-            health_status = response.json()
-            healthy = health_status["status"] == "healthy"
+            break
 
-        time.sleep(20)
     logger.info(
         "VAST server {instance_id} is now healthy",
         instance_id=instance.instance_id,
