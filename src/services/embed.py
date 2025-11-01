@@ -14,7 +14,7 @@ def _embed(contents: List[str], endpoint: str) -> List[List[float]]:
     }
     response = requests.post(endpoint, json=embed_request)
     response.raise_for_status()
-    return response.json()["embed"]
+    return response.json()["embeddings"]
 
 
 def conduct_embedding(
@@ -28,7 +28,7 @@ def conduct_embedding(
         if chunk.hierarchy_level == 1
     )
 
-    embedding_endpoint = f"{embedding_host}/api/v1/embed"
+    embedding_endpoint = f"{embedding_host}/api/embed"
     embeddings: List[List[float]] = []
     for batch in batched(posts_content, settings.EMBEDDING_BATCH_SIZE):
         batch_embeddings = _embed(batch, embedding_endpoint)

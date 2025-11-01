@@ -139,7 +139,7 @@ class _QueryProcessor:
         del batch
         return output_filepath
 
-class _TaggingProcessor:
+class _TagEmbedProcessor:
     def __init__(
             self,
             out_path: Path,
@@ -152,23 +152,23 @@ class _TaggingProcessor:
         self.tag_servers = tag_servers
         self.embed_servers = embed_servers
 
-    def start_tagging(self, posts_filepath: Path) -> PrefectFuture[Path]:
+    def start_tag_embed(self, posts_filepath: Path) -> PrefectFuture[Path]:
         logger.info(
             "Starting tagging from posts file {posts_filepath}",
             posts_filepath=posts_filepath,
         )
-        tagged_file_future = tag_embed_posts.submit(
+        return tag_embed_posts.submit(
             self.out_path,
             self.config_file_hash,
             posts_filepath,
             self.tag_servers,
+            self.embed_servers,
         )
-        return tagged_file_future
 
     @staticmethod
-    def wait_for_completion(tagging_futures: List[PrefectFuture[Path]]) -> List[Path]:
-        tagged_filepaths: List[Path] = []
-        for f in as_completed(tagging_futures):
+    def wait_for_completion(tag_embed_futures: List[PrefectFuture[Path]]) -> List[Path]:
+        result: List[Path] = []
+        for f in as_completed(tag_embed_futures):
             try:
                 tagged_filepath = f.result()
                 logger.info(
@@ -176,11 +176,14 @@ class _TaggingProcessor:
                     tagged_filepath=tagged_filepath,
                 )
             except Exception as e:
-                logger.error("Tagging failed with exception: {e}", e=str(e))
+                logger.error(
+                    "Tagging failed with exception: {e}",
+                    e=f"{type(e).__name__}: {str(e)}",
+                )
             else:
-                tagged_filepaths.append(tagged_filepath)
+                result.append(tagged_filepath)
 
-        return tagged_filepaths
+        return result
 
 
 @task(tags=["brandwatch"], persist_result=False, cache_result_in_memory=False)
@@ -192,6 +195,7 @@ def ingestion_pipeline(
         end_date: datetime.date,
         batch_size: int,
         tag_servers: List[GPUServer],
+        embed_servers: List[GPUServer],
 ) -> Tuple[List[Path], List[Path]]:
     """
     Prepare query and wait for it to settle
@@ -209,10 +213,11 @@ def ingestion_pipeline(
         end_date=end_date,
         batch_size=batch_size,
     )
-    tagging_processor = _TaggingProcessor(
+    tagging_processor = _TagEmbedProcessor(
         out_path=out_path,
         config_file_hash=config_file_hash,
         tag_servers=tag_servers,
+        embed_servers=embed_servers,
     )
 
     query_name = query_processor.prepare_query()
@@ -237,7 +242,7 @@ def ingestion_pipeline(
             post_batch_filepaths.append(post_batch_filepath)
             batch_number += 1
 
-            tagged_file_future = tagging_processor.start_tagging(post_batch_filepath)
+            tagged_file_future = tagging_processor.start_tag_embed(post_batch_filepath)
             tagged_file_futures.append(tagged_file_future)
 
     logger.info(
@@ -251,7 +256,7 @@ def ingestion_pipeline(
         post_batch_filepath = query_processor.drain_posts(posts_buffer, batch_number)
         post_batch_filepaths.append(post_batch_filepath)
 
-        tagged_file_future = tagging_processor.start_tagging(post_batch_filepath)
+        tagged_file_future = tagging_processor.start_tag_embed(post_batch_filepath)
         tagged_file_futures.append(tagged_file_future)
 
     query_processor.tear_down_query(query_name)
@@ -270,7 +275,7 @@ def tagging_embedding(
         tag_servers: List[GPUServer],
         embed_servers: List[GPUServer],
 ) -> List[Path]:
-    tagging_processor = _TaggingProcessor(
+    tag_embed_processor = _TagEmbedProcessor(
         out_path=out_path,
         config_file_hash=config_file_hash,
         tag_servers=tag_servers,
@@ -279,8 +284,8 @@ def tagging_embedding(
 
     tagging_futures: List[PrefectFuture[Path]] = []
     for filepath in out_path.glob(f"posts-{config_file_hash}*.zst"):
-        time.sleep(random.randint(4, 12))  # do not stampede
-        tagging_futures.append(tagging_processor.start_tagging(filepath))
+        time.sleep(random.randrange(2, 8))  # do not stampede
+        tagging_futures.append(tag_embed_processor.start_tag_embed(filepath))
 
-    tagged_filepaths = tagging_processor.wait_for_completion(tagging_futures)
+    tagged_filepaths = tag_embed_processor.wait_for_completion(tagging_futures)
     return tagged_filepaths
