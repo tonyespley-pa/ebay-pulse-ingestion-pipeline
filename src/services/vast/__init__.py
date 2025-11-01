@@ -112,11 +112,6 @@ def is_in_error(instance: GPUServer) -> bool:
             instance.latest_status_message
             and "error" in instance.latest_status_message.lower()
         )
-        or (
-            instance.public_ports is None
-            or len(instance.public_ports.keys()) == 0
-            or any(mapping is None for mapping in instance.public_ports.values())
-        )
     )
 
 
