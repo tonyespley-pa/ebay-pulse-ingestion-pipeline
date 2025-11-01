@@ -79,6 +79,7 @@ The tagging on server {tag_server.instance_id} failed.
     )
 
     embedding_server = pick(embed_servers)
+
     create_markdown_artifact(
         f"""
 # Tagging Finished, starting embedding
@@ -97,7 +98,7 @@ Tagging is completed.
 
     embedded_documents = conduct_embedding(
         chunked_documents,
-        embedding_server.get_url_for_port(80),
+        embedding_server.get_url_for_port(11434),
     )
     del chunked_documents
 
