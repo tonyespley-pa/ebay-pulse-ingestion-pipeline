@@ -24,6 +24,7 @@ class AppSettings(BaseSettings):
 
     TAGGING_POLL_INTERVAL: int = 30
     TAGGING_MAX_POLLS: int = 90
+    EMBEDDING_BATCH_SIZE: int = 100
 
 
 settings = AppSettings()

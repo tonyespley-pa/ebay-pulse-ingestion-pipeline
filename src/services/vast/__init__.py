@@ -169,7 +169,7 @@ def wait_for_healthy(instance: GPUServer, timeout_delta: datetime.timedelta):
             logger.warning(
                 "VAST server {instance_id} not happy connecting, with error {e}",
                 instance_id=instance.instance_id,
-                e="{type(e).__name__}: {e}"
+                e=f"{type(e).__name__}: {e}"
             )
             time.sleep(20)
         else:
