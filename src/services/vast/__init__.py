@@ -103,6 +103,17 @@ def create_instance(
     return GPUServer.model_validate(server)
 
 
+def is_in_error(instance: GPUServer) -> bool:
+    update_status(instance)
+    return (
+        instance.latest_status == "error"
+        or (
+            instance.latest_status_message
+            and "error" in instance.latest_status_message.lower()
+        )
+    )
+
+
 def wait_for_startup(instance: GPUServer, timeout_delta: datetime.timedelta):
     logger.info(
         "Waiting for startup for instance {instance_id}. ",
@@ -120,20 +131,13 @@ def wait_for_startup(instance: GPUServer, timeout_delta: datetime.timedelta):
                 msg=instance.latest_status_message,
             )
             raise TimeoutError("Server failed to start")
-        if (
-                instance.latest_status == "error"
-                or (
-                instance.latest_status_message
-                and "error" in instance.latest_status_message.lower()
-        )
-        ):
+        if is_in_error(instance):
             logger.error(
                 "VAST server in error state with message '{msg}'",
                 msg=instance.latest_status_message,
             )
             raise ValueError("Server failed to start")
         time.sleep(20)
-        update_status(instance)
     logger.info(
         "Instance {instance_id} is now running. ",
         instance_id=instance.instance_id,
@@ -178,12 +182,22 @@ def wait_for_healthy(instance: GPUServer, timeout_delta: datetime.timedelta):
     )
 
 
-def delete_instance(instance: GPUServer):
-    call_vast_endpoint(
-        "DELETE",
-        f"instances/{instance.instance_id}/",
-        with_auth=True,
-    )
+def delete_instance(instance: GPUServer) -> bool:
+    try:
+        call_vast_endpoint(
+            "DELETE",
+            f"instances/{instance.instance_id}/",
+            with_auth=True,
+        )
+    except Exception as e:
+        logger.error(
+            "Failed to delete failing server instance {instance_id}; {e}",
+            instance_id=instance.instance_id,
+            e=str(e),
+        )
+        return False
+    else:
+        return True
 
 
 def update_status(instance: GPUServer) -> GPUServer:
