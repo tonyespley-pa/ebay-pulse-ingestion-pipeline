@@ -20,7 +20,7 @@ from services.vast.optimizer import select_optimal_offers
 from settings import settings
 
 
-@task
+@task(task_run_name="spin-up-{label}")
 def spin_up_server(
         offer: GPUServerOffer,
         image: str,
@@ -30,7 +30,7 @@ def spin_up_server(
     """
     Spin up a VAST server from an offer and return the GPU Server.
     """
-    instance = create_instance(offer, image)
+    instance = create_instance(offer, image, label)
 
     create_markdown_artifact(
         f"""
