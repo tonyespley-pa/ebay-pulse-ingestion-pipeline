@@ -122,8 +122,17 @@ def tagging_embedding_pipeline(
         tagging_servers,
         embedding_servers,
     )
-    tear_down_processing_cluster.fn(tagging_servers)
-    tear_down_processing_cluster.fn(embedding_servers)
+
+    tear_down_futures = [
+        tear_down_processing_cluster.submit(servers)
+        for servers in [tagging_servers, embedding_servers]
+    ]
+    for future in tear_down_futures:
+        try:
+            future.wait()
+        except Exception as e:
+            logger.error("Failed to tear down a cluster")
+
     return tagged_filepaths
 
 
