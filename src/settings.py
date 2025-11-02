@@ -34,5 +34,9 @@ class AppSettings(BaseSettings):
     CLICKHOUSE_DATABASE: str = "classification_db"
     CLICKHOUSE_TABLE: str = "post_stats_table"
 
+    # weaviate settings
+    WEAVIATE_HOST: str = "weaviate"
+    WEAVIATE_PORT: int = 8080
+    WEAVIATE_COLLECTION : str = "PostCollection"
 
 settings = AppSettings()
