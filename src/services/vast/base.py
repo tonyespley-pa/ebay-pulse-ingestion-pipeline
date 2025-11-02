@@ -5,6 +5,7 @@ import backoff
 import requests
 from loguru import logger
 
+from services.http_session import get_session
 from settings import settings
 
 
@@ -31,7 +32,7 @@ def call_vast_endpoint(
         if with_auth
         else None
     )
-    response = requests.request(
+    response = get_session().request(
         method=method,
         url="https://console.vast.ai/api/v0/" + endpoint,
         json=data,

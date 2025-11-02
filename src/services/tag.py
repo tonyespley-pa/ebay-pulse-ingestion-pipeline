@@ -1,12 +1,12 @@
 import time
 from typing import List, Optional, Dict
 
-import requests
 from genie_flow_invoker.doc_proc import ChunkedDocument
 from loguru import logger
 from pydantic import TypeAdapter
 
 from models import Post
+from services.http_session import get_session
 from settings import settings
 
 
@@ -27,7 +27,7 @@ class _Processor:
         type_adapter = TypeAdapter(List[Post])
         posts_json = type_adapter.dump_json(posts)
 
-        response = requests.get(f"{self._base_url}/start_session")
+        response = get_session().get(f"{self._base_url}/start_session")
         response.raise_for_status()
         self._session_id = response.json()["session_id"]
 
@@ -36,7 +36,7 @@ class _Processor:
             "event": "input_event",
             "event_input": posts_json.decode("utf-8"),
         }
-        response = requests.post(f"{self._base_url}/event", json=payload)
+        response = get_session().post(f"{self._base_url}/event", json=payload)
         response.raise_for_status()
 
         ai_response = response.json()
@@ -54,7 +54,7 @@ class _Processor:
             "event": "poll",
             "event_input": "",
         }
-        response = requests.post(f"{self._base_url}/event", json=event)
+        response = get_session().post(f"{self._base_url}/event", json=event)
         response.raise_for_status()
         return response.json()
 
@@ -95,7 +95,7 @@ class _Processor:
             "event": "advance",
         }
         logger.debug("Tagging server {tagging_host} needs an advance")
-        response = requests.post(f"{self._base_url}/event", json=event)
+        response = get_session().post(f"{self._base_url}/event", json=event)
         response.raise_for_status()
         self._ai_response = response.json()
 

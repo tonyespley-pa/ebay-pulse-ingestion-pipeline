@@ -2,6 +2,11 @@ from pydantic_settings import BaseSettings
 
 
 class AppSettings(BaseSettings):
+    HTTP_POOL_CONNECTIONS: int = 512
+    HTTP_POOL_MAX_SIZE: int = 1024
+    HTTP_MAX_RETRIES: int = 12
+
+
     BRANDWATCH_TOKEN: str = ""
     BRANDWATCH_PROJECT: str = ""
     BRANDWATCH_QUERY_NAME: str = "PULSE"

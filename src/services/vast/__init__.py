@@ -3,10 +3,10 @@ import time
 from ipaddress import IPv4Address
 from typing import List, Dict, Any
 
-import requests
 from loguru import logger
 
 from models import GPUServerOffer, GPUServer
+from services.http_session import get_session
 from services.vast.base import call_vast_endpoint
 from settings import settings
 
@@ -163,7 +163,7 @@ def wait_for_healthy(instance: GPUServer, timeout_delta: datetime.timedelta):
             raise TimeoutError("Server failed to start")
 
         try:
-            response = requests.get(instance.get_url_for_port(80) + "health")
+            response = get_session().get(instance.get_url_for_port(80) + "health")
             response.raise_for_status()
         except Exception as e:
             logger.warning(

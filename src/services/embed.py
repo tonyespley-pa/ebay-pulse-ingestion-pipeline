@@ -1,9 +1,9 @@
 from itertools import batched
 from typing import List
 
-import requests
 from genie_flow_invoker.doc_proc import ChunkedDocument
 
+from services.http_session import get_session
 from settings import settings
 
 
@@ -12,7 +12,7 @@ def _embed(contents: List[str], endpoint: str) -> List[List[float]]:
         "model": settings.OLLAMA_MODEL,
         "input": contents,
     }
-    response = requests.post(endpoint, json=embed_request)
+    response = get_session().post(endpoint, json=embed_request)
     response.raise_for_status()
     return response.json()["embeddings"]
 

@@ -1,3 +1,4 @@
+from genie_flow_invoker.doc_proc import ChunkedDocument
 from loguru import logger
 from prefect import task
 
