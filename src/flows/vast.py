@@ -272,7 +272,7 @@ def _delete_servers(servers: List[GPUServer]):
                 deleted.append(server)
             else:
                 pause_seconds += 1
-        servers = list(set(servers) - set(deleted))
+        servers = [s for s in servers if s not in deleted]
 
 
 @task
