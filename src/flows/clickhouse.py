@@ -77,7 +77,7 @@ if __name__ == "__main__":
     )
 
     for file_path in input_folder.glob("*.json.zst"):
-        persist_to_clickhouse(
+        persist_to_clickhouse.fn(
             chunked_documents_filepath=file_path,
             clickhouse_columns=clickhouse_columns
         )
