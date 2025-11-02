@@ -1,3 +1,4 @@
+import atexit
 from typing import Optional
 
 import requests
@@ -20,4 +21,7 @@ def get_session() -> requests.Session:
         )
         _HTTP_SESSION.mount('http://', adapter)
         _HTTP_SESSION.mount('https://', adapter)
+
+        atexit.register(lambda: _HTTP_SESSION.close())
+
     return _HTTP_SESSION
