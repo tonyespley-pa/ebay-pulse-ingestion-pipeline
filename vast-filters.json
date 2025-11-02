@@ -7,10 +7,13 @@
       "eq": true
     },
     "cpu_ghz": {
-      "gt": 6
+      "gt": 3
     },
     "gpu_name": {
       "in": ["RTX 4090", "RTX 5090"]
+    },
+    "reliability2": {
+      "gt": 0.98
     }
   },
   "embedding": {

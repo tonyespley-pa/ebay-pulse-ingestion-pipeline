@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 from typing import List
 
@@ -22,9 +23,14 @@ def tag_embed_posts(
 ) -> Path:
     query_batch = read_post_batch(posts_file)
 
+    safe_marketplace = re.sub(
+        "[^a-z0-9-]",
+        "",
+        query_batch.query_definition.marketplace,
+    )
     artifact_key_base = (
         f"tag-embed-"
-        f"{query_batch.query_definition.marketplace.lower().replace('[^a-z0-9-]', '')}-"
+        f"{safe_marketplace}-"
         f"{query_batch.batch_nr}-"
     )
 
@@ -52,7 +58,7 @@ def tag_embed_posts(
     *Tagging Server*: {tag_server.instance_id}
     *IP Address*: {tag_server.public_ipaddr}
         """,
-        key=f"tagging-{tagging_processor.session_id}-started",
+        key=f"{artifact_key_base}-tagging-started",
         description="Tagging Started",
     )
 
@@ -66,7 +72,7 @@ The tagging on server {tag_server.instance_id} failed.
 
 > {str(e)}
             """,
-            key=f"tagging-{tagging_processor.session_id}-failed",
+            key=f"{artifact_key_base}-tagging-failed",
             description="Tagging Failed",
         )
         raise e
@@ -123,7 +129,7 @@ Tagging is completed.
 
 *Output file*: {filepath.name}
         """,
-        key=f"tagging-{tagging_processor.session_id}-finished",
+        key=f"{artifact_key_base}embedding-finished",
         description="Tagging Finished",
     )
 
