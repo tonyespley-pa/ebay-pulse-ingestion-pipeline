@@ -163,7 +163,10 @@ def wait_for_healthy(instance: GPUServer, timeout_delta: datetime.timedelta):
             raise TimeoutError("Server failed to start")
 
         try:
-            response = get_session().get(instance.get_url_for_port(80) + "health")
+            response = get_session().get(
+                url=instance.get_url_for_port(80) + "health",
+                timeout=(10, 60),
+            )
             response.raise_for_status()
         except Exception as e:
             logger.warning(

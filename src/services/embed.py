@@ -12,7 +12,11 @@ def _embed(contents: List[str], endpoint: str) -> List[List[float]]:
         "model": settings.OLLAMA_MODEL,
         "input": contents,
     }
-    response = get_session().post(endpoint, json=embed_request)
+    response = get_session().post(
+        url=endpoint,
+        json=embed_request,
+        timeout=(10, 60),
+    )
     response.raise_for_status()
     return response.json()["embeddings"]
 
