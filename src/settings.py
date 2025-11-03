@@ -35,8 +35,12 @@ class AppSettings(BaseSettings):
     CLICKHOUSE_TABLE: str = "post_stats_table"
 
     # weaviate settings
-    WEAVIATE_HOST: str = "weaviate"
-    WEAVIATE_PORT: int = 8080
+    WEAVIATE_HTTP_HOST: str = "weaviate"
+    WEAVIATE_HTTP_PORT: int = 8080
+    WEAVIATE_HTTP_SECURE: bool = False
+    WEAVIATE_GRPC_HOST: str = "weaviate"
+    WEAVIATE_GRPC_PORT: int = 50051
+    WEAVIATE_GRPC_SECURE: bool = False
     WEAVIATE_COLLECTION : str = "PostCollection"
 
 settings = AppSettings()
