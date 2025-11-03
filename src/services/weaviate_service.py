@@ -1,4 +1,4 @@
-from typing import List, Optional, Tuple
+from typing import List, Optional
 
 import multiprocessing as mp
 from weaviate import WeaviateClient, connect_to_local
