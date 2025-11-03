@@ -37,6 +37,7 @@ if __name__ == "__main__":
 
     logger.debug(f"Reading from {input_folder} and writing to {output_folder}")
     for file_path in input_folder.glob("*.json.zst"):
+        logger.debug(f"Processing file {file_path}")
         tagging_result_batch = read_chunked_documents(file_path)
         chunked_docs = tagging_result_batch.chunked_documents
         try:
