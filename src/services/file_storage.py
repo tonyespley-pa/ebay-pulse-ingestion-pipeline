@@ -111,7 +111,6 @@ def write_chunked_documents(
 
 def read_chunked_documents(filepath: Path) -> TaggingResultsBatch:
     with open(filepath, "rb") as f:
-        json_compressed = f.read()
-    decompressor = zstandard.ZstdDecompressor()
-    batch_json = decompressor.decompress(json_compressed)
+        with zstandard.ZstdDecompressor().stream_reader(f) as decompressor:
+            batch_json = decompressor.read()
     return TaggingResultsBatch.model_validate_json(batch_json)
