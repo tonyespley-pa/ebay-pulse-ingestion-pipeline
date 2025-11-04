@@ -101,16 +101,18 @@ def create_query_definitions(query_configs: List[Dict]) -> List[QueryDefinition]
 
 def create_input_blocks(
     all_input_files: List[Path],
-    config_file_hash: str,
 ) -> List[List[Path]]:
     """
     Create a list of lists of logical blocks of input files
     """
-    filename_parter = re.compile(r"posts-([0-9a-f]*)-([A-Za-z_]*)-(\d+)\.zst")
+    filename_parter = re.compile(r"([a-z]*)-([0-9a-f]*)-([A-Za-z_]*)-(\d+)\.json.zst")
     files_by_marketplace = defaultdict(list)
     for filepath in all_input_files:
         file_parts = filename_parter.search(filepath.name)
-        files_by_marketplace[file_parts.group(2)].append(filepath)
+        if file_parts is None:
+            logger.error("Could not pert files {filepath}", filepath=filepath)
+            raise RuntimeError("Could not pert files {filepath}")
+        files_by_marketplace[file_parts.group(3)].append(filepath)
     return [files_by_marketplace[m] for m in files_by_marketplace.keys()]
 
 
