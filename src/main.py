@@ -134,8 +134,6 @@ def tagging_embedding_pipeline(
         image=settings.EMBEDDER_IMAGE,
         label="Pulse Embedding",
     )
-    # tagging_servers = tagging_servers_future.result()
-    # embedding_servers = embedding_servers_future.result()
 
     tagging_embedding_futures: List[PrefectFuture[List[Path]]] = []
     for file_block in create_input_blocks(
