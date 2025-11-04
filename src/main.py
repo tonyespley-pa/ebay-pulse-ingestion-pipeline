@@ -105,7 +105,7 @@ def create_input_blocks(
     """
     Create a list of lists of logical blocks of input files
     """
-    filename_parter = re.compile(r"([a-z]*)-([0-9a-f]*)-([A-Za-z_]*)-(\d+)\.json.zst")
+    filename_parter = re.compile(r"([a-z]*)-([0-9a-f]*)-([^-]*)-(\d+)\.json.zst")
     files_by_marketplace = defaultdict(list)
     for filepath in all_input_files:
         file_parts = filename_parter.search(filepath.name)
