@@ -1,7 +1,9 @@
 import datetime
 import hashlib
 import json
+import re
 import sys
+from collections import defaultdict
 from pathlib import Path
 from typing import List, Set, Tuple, Dict
 
@@ -14,7 +16,7 @@ from pyexpat.errors import messages
 
 from flows.ingest import (
     clear_queries,
-    ingestion_pipeline, tagging_embedding,
+    tagging_embedding,
 )
 from flows.vast import start_processing_cluster, tear_down_processing_cluster
 from models import QueryDefinition
@@ -34,67 +36,82 @@ def create_query_definitions(query_configs: List[Dict]) -> List[QueryDefinition]
     ]
 
 
-@flow(task_runner=ConcurrentTaskRunner())
-def pipeline(
-        config_filepath: Path,
-        out_path: Path,
-        start_date: datetime.date,
-        end_date: datetime.date,
-) -> Tuple[List[Path], List[Path]]:
-    logger.info(
-        "Starting pipeline reading from {config_filepath} "
-        "between {start_date} and {end_date}",
-        config_filepath=config_filepath,
-        start_date=start_date,
-        end_date=end_date,
-    )
-    with open(config_filepath) as f:
-        file_content = f.read()
+# @flow(task_runner=ConcurrentTaskRunner())
+# def pipeline(
+#         config_filepath: Path,
+#         out_path: Path,
+#         start_date: datetime.date,
+#         end_date: datetime.date,
+# ) -> Tuple[List[Path], List[Path]]:
+#     logger.info(
+#         "Starting pipeline reading from {config_filepath} "
+#         "between {start_date} and {end_date}",
+#         config_filepath=config_filepath,
+#         start_date=start_date,
+#         end_date=end_date,
+#     )
+#     with open(config_filepath) as f:
+#         file_content = f.read()
+#
+#     config_file_hash = hashlib.md5(file_content.encode("utf-8")).hexdigest()
+#     query_config = json.loads(file_content)
+#     query_definitions = create_query_definitions(query_configs=query_config)
+#     clear_queries()
+#
+#     servers_future = start_processing_cluster.submit(
+#         nr_required_gpus=settings.NR_TAGGING_GPUS,
+#         image=settings.TAGGER_IMAGE,
+#     )
+#
+#     ingestion_futures = [
+#         ingestion_pipeline.submit(
+#             out_path,
+#             query_definition,
+#             config_file_hash,
+#             start_date,
+#             end_date,
+#             settings.BATCH_SIZE,
+#             servers_future,
+#         )
+#         for query_definition in query_definitions
+#     ]
+#
+#     post_results: List[Path] = []
+#     tagged_results: List[Path] = []
+#
+#     for completed_ingestion in as_completed(ingestion_futures):
+#         try:
+#             post_filepaths, tagged_filepaths = completed_ingestion.result()
+#         except Exception as e:
+#             logger.error(
+#                 "Task failed to run '{task_name}' with id '{task_id}'",
+#                 task_name=getattr(completed_ingestion, "name", "<unknown>"),
+#                 task_id=getattr(completed_ingestion, "task_run_id", "<unknown>"),
+#             )
+#             logger.exception(e)
+#         else:
+#             post_results.extend(post_filepaths)
+#             tagged_results.extend(tagged_filepaths)
+#         finally:
+#             ingestion_futures.remove(completed_ingestion)
+#             del completed_ingestion
+#
+#     return post_results, tagged_results
 
-    config_file_hash = hashlib.md5(file_content.encode("utf-8")).hexdigest()
-    query_config = json.loads(file_content)
-    query_definitions = create_query_definitions(query_configs=query_config)
-    clear_queries()
 
-    servers_future = start_processing_cluster.submit(
-        nr_required_gpus=settings.NR_TAGGING_GPUS,
-        image=settings.TAGGER_IMAGE,
-    )
-
-    ingestion_futures = [
-        ingestion_pipeline.submit(
-            out_path,
-            query_definition,
-            config_file_hash,
-            start_date,
-            end_date,
-            settings.BATCH_SIZE,
-            servers_future,
-        )
-        for query_definition in query_definitions
-    ]
-
-    post_results: List[Path] = []
-    tagged_results: List[Path] = []
-
-    for completed_ingestion in as_completed(ingestion_futures):
-        try:
-            post_filepaths, tagged_filepaths = completed_ingestion.result()
-        except Exception as e:
-            logger.error(
-                "Task failed to run '{task_name}' with id '{task_id}'",
-                task_name=getattr(completed_ingestion, "name", "<unknown>"),
-                task_id=getattr(completed_ingestion, "task_run_id", "<unknown>"),
-            )
-            logger.exception(e)
-        else:
-            post_results.extend(post_filepaths)
-            tagged_results.extend(tagged_filepaths)
-        finally:
-            ingestion_futures.remove(completed_ingestion)
-            del completed_ingestion
-
-    return post_results, tagged_results
+def create_input_blocks(
+    all_input_files: List[Path],
+    config_file_hash: str,
+) -> List[List[Path]]:
+    """
+    Create a list of lists of logical blocks of input files
+    """
+    filename_parter = re.compile(r"posts-([0-9a-f]*)-([A-Za-z_]*)-(\d+)\.zst")
+    files_by_marketplace = defaultdict(list)
+    for filepath in all_input_files:
+        file_parts = filename_parter.search(filepath.name)
+        files_by_marketplace[file_parts.group(2)].append(filepath)
+    return [files_by_marketplace[m] for m in files_by_marketplace.keys()]
 
 
 @flow
@@ -115,19 +132,38 @@ def tagging_embedding_pipeline(
         image=settings.EMBEDDER_IMAGE,
         label="Pulse Embedding",
     )
-    tagging_servers = tagging_servers_future.result()
-    embedding_servers = embedding_servers_future.result()
+    # tagging_servers = tagging_servers_future.result()
+    # embedding_servers = embedding_servers_future.result()
 
-    tagged_filepaths = tagging_embedding.fn(
-        out_path,
-        config_file_hash,
-        tagging_servers,
-        embedding_servers,
-    )
+    tagging_embedding_futures: List[PrefectFuture[List[Path]]] = []
+    for file_block in create_input_blocks(
+            out_path.glob(f"posts-{config_file_hash}*.zst"),
+            config_file_hash,
+    ):
+        future = tagging_embedding.submit(
+            out_path,
+            file_block,
+            config_file_hash,
+            tagging_servers_future,
+            embedding_servers_future,
+        )
+        tagging_embedding_futures.append(future)
+
+    tagged_embedded_filepaths: List[Path] = []
+    for future in tagging_embedding_futures:
+        try:
+            paths = future.result()
+        except Exception as e:
+            logger.error(
+                "Tagging Embedding Error {e}",
+                e=f"{e.__class__.__name__}: {str(e)}"
+            )
+        else:
+            tagged_embedded_filepaths.extend(paths)
 
     tear_down_futures = [
         tear_down_processing_cluster.submit(servers)
-        for servers in [tagging_servers, embedding_servers]
+        for servers in [tagging_servers_future, embedding_servers_future]
     ]
     for future in tear_down_futures:
         try:
@@ -135,20 +171,20 @@ def tagging_embedding_pipeline(
         except Exception as e:
             logger.error("Failed to tear down a cluster")
 
-    return tagged_filepaths
+    return tagged_embedded_filepaths
 
 
-def main(since: str):
-    since_seconds = pytimeparse.parse(since)
-    end_date = datetime.date.today()
-    start_date = end_date - datetime.timedelta(seconds=since_seconds)
-    output_files = pipeline(
-        Path("query_list_small.json"),
-        Path("output"),
-        start_date,
-        end_date,
-    )
-    print(output_files)
+# def main(since: str):
+    # since_seconds = pytimeparse.parse(since)
+    # end_date = datetime.date.today()
+    # start_date = end_date - datetime.timedelta(seconds=since_seconds)
+    # output_files = pipeline(
+    #     Path("query_list_small.json"),
+    #     Path("output"),
+    #     start_date,
+    #     end_date,
+    # )
+    # print(output_files)
 
 def only_tagging_main(config_file_hash: str):
     with open("vast-filters.json") as f:

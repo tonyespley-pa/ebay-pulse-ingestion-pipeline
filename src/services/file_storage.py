@@ -81,11 +81,12 @@ def write_chunked_documents(
         query_definition: QueryDefinition,
         query_config_file_hash: str,
         chunked_documents: List[ChunkedDocument],
+        prefix: str,
         batch_number: int,
 ) -> Path:
     filepath = _create_filepath(
         path,
-        "tagged",
+        prefix,
         query_definition.marketplace,
         query_config_file_hash,
         batch_number,
