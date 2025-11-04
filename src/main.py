@@ -5,7 +5,7 @@ import re
 import sys
 from collections import defaultdict
 from pathlib import Path
-from typing import List, Set, Tuple, Dict
+from typing import List, Set, Tuple, Dict, Iterable
 
 import pytimeparse
 from loguru import logger
@@ -100,7 +100,7 @@ def create_query_definitions(query_configs: List[Dict]) -> List[QueryDefinition]
 
 
 def create_input_blocks(
-    all_input_files: List[Path],
+    all_input_files: Iterable[Path],
 ) -> List[List[Path]]:
     """
     Create a list of lists of logical blocks of input files
@@ -140,7 +140,6 @@ def tagging_embedding_pipeline(
     tagging_embedding_futures: List[PrefectFuture[List[Path]]] = []
     for file_block in create_input_blocks(
             out_path.glob(f"posts-{config_file_hash}*.zst"),
-            config_file_hash,
     ):
         future = tagging_embedding.submit(
             out_path,
