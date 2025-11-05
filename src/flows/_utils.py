@@ -6,7 +6,7 @@ def _create_artifact_key_base(marketplace: str, batch_nr: int) -> str:
     safe_marketplace = re.sub(
         "[^a-z0-9-]",
         "",
-        marketplace,
+        marketplace.lower(),
     )
     return (
         f"tag-embed-"
