@@ -101,7 +101,7 @@ def create_query_definitions(query_configs: List[Dict]) -> List[QueryDefinition]
 
 def create_input_blocks(
     all_input_files: Iterable[Path],
-) -> List[List[Path]]:
+) -> Dict[str, List[Path]]:
     """
     Create a list of lists of logical blocks of input files
     """
@@ -113,7 +113,7 @@ def create_input_blocks(
             logger.error("Could not pert files {filepath}", filepath=filepath)
             raise RuntimeError("Could not pert files {filepath}")
         files_by_marketplace[file_parts.group(3)].append(filepath)
-    return [files_by_marketplace[m] for m in files_by_marketplace.keys()]
+    return files_by_marketplace
 
 
 @flow
@@ -136,13 +136,13 @@ def tagging_embedding_pipeline(
     )
 
     tagging_embedding_futures: List[PrefectFuture[List[Path]]] = []
-    for file_block in create_input_blocks(
-            out_path.glob(f"posts-{config_file_hash}*.zst"),
-    ):
+    file_blocks = create_input_blocks(out_path.glob(f"posts-{config_file_hash}*.zst"))
+    for marketplace, file_block in file_blocks.items():
         future = tagging_embedding.submit(
             out_path,
             file_block,
             config_file_hash,
+            marketplace,
             tagging_servers_future,
             embedding_servers_future,
         )
