@@ -235,7 +235,7 @@ class ClusterBuilder:
         return self.started_servers
 
 
-@task(task_run_name="cluster-{label}")
+@task(task_run_name="cluster-{label}", timeout_seconds=None)
 def start_processing_cluster(
         filter_specs: Dict,
         nr_required_gpus: int,
