@@ -58,8 +58,8 @@ def select_optimal_offers(
 
     # Normalize and combine objectives with weights
     # You can adjust these weights based on importance
-    price_weight = 100.0  # Higher = more important
-    reliability_weight = 50.0
+    price_weight = 50.0  # Higher = more important
+    reliability_weight = 100.0
     cpu_ratio_weight = 20.0
     ram_weight = 10.0
 
