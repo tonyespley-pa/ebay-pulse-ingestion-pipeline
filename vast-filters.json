@@ -13,7 +13,7 @@
       "in": ["RTX 4090", "RTX 5090"]
     },
     "reliability2": {
-      "ge": 0.99
+      "gt": 0.99
     }
   },
   "embedding": {
