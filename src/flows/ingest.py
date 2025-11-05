@@ -243,14 +243,20 @@ def wait_for_completion(filepath_futures: List[PrefectFuture[Path]]) -> List[Pat
 #     return post_batch_filepaths, tagged_files
 
 
-@task
+@task(tags=["tagging-embedding"], task_run_name="tagging-embedding-{marketplace}")
 def tagging_embedding(
         out_path: Path,
         in_files: List[Path],
         config_file_hash: str,
+        marketplace: str,
         tag_servers: List[GPUServer],
         embed_servers: List[GPUServer],
 ) -> List[Path]:
+
+    logger.info(
+        "Starting tagging and embedding for marketplace '{marketplace}'",
+        marketplace=marketplace,
+    )
 
     tagging_futures: List[PrefectFuture[Path]] = []
     for posts_file in in_files:
