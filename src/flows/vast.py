@@ -208,7 +208,7 @@ class ClusterBuilder:
             logger.error("Failed to tear down all servers")
 
     def build(self) -> List[GPUServer]:
-        retries = 5
+        retries = 15
 
         while retries > 0 and self.nr_started_gpus < self.nr_required_gpus:
             retries -= 1
