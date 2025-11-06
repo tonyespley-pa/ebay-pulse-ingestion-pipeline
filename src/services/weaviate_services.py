@@ -27,26 +27,26 @@ def get_weaviate_client_factory() -> WeaviateClientFactory:
             )
     return _WEAVIATE_CLIENT_FACTORY
 
-def persist_into_weaviate(chunked_documents: List[ChunkedDocument], tenant_name: Optional[str] = None):
+def persist_into_weaviate(
+    chunked_documents: List[ChunkedDocument],
+    batch_size: int,
+    tenant_name: Optional[str] = None
+) -> None:
     _client_factory = get_weaviate_client_factory()
     persistor = WeaviatePersistor(
         client_factory=_client_factory,
         processor_params={"collection_name": settings.WEAVIATE_COLLECTION}
     )
 
-    for doc in chunked_documents:
-        try:
-            if tenant_name:
-                persistor.persist_document(
-                    document=doc,
-                    tenant_name=tenant_name
-                )
-            else:
-                persistor.persist_document(doc)
-        except Exception as e:
-            print(f"Error persisting document {doc.filename}: {e}")
-
-    print(f"Successfully persisted {len(chunked_documents)} documents to Weaviate")
+    try:
+        persistor.persist_document(
+            document=chunked_documents,
+            tenant_name=tenant_name,
+            batch_size=batch_size
+        )
+        print(f"Successfully persisted {len(chunked_documents)} documents to Weaviate")
+    except Exception as e:
+        print(f"Error persisting documents: {e}")
 
     if _client_factory._client is not None:
         _client_factory._client.close()
