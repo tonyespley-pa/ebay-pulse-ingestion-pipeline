@@ -6,3 +6,4 @@ downloads/
 tokens.txt
 output/
 prefect/postgres_data
+ebay_sandbox_credentials.json

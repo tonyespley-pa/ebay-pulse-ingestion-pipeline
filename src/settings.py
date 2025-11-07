@@ -42,5 +42,8 @@ class AppSettings(BaseSettings):
     CLICKHOUSE_DATABASE: str = "classification_db"
     CLICKHOUSE_TABLE: str = "post_stats_table"
 
+    # google cloud settings
+    GOOGLE_APPLICATION_CREDENTIALS: str = "ebay_sandbox_credentials.json"
+    GOOGLE_BUCKET_NAME: str = "pa-ebay-sanbox-test"
 
 settings = AppSettings()
