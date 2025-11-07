@@ -7,8 +7,9 @@ import orjson
 import zstandard
 from genie_flow_invoker.doc_proc import ChunkedDocument
 from loguru import logger
+from pydantic import TypeAdapter
 
-from models import QueryDefinition, Post, QueryResultsBatch, TaggingResultsBatch
+from models import QueryDefinition, Post, QueryResultsBatch, ChunkedDocumentsBatch
 
 
 def _create_filepath(
@@ -76,15 +77,16 @@ def read_post_batch(filepath: Path) -> QueryResultsBatch:
 
 
 def write_chunked_documents(
-    path: Path,
-    query_definition: QueryDefinition,
-    query_config_file_hash: str,
-    chunked_documents: List[ChunkedDocument],
-    batch_number: int,
+        path: Path,
+        query_definition: QueryDefinition,
+        query_config_file_hash: str,
+        chunked_documents: List[ChunkedDocument],
+        prefix: str,
+        batch_number: int,
 ) -> Path:
     filepath = _create_filepath(
         path,
-        "tagged",
+        prefix,
         query_definition.marketplace,
         query_config_file_hash,
         batch_number,
@@ -95,7 +97,7 @@ def write_chunked_documents(
         filepath=filepath,
     )
 
-    batch = TaggingResultsBatch(
+    batch = ChunkedDocumentsBatch(
         query_config_file_hash=query_config_file_hash,
         run_timestamp=datetime.datetime.now(datetime.timezone.utc),
         query_definition=query_definition,
@@ -107,9 +109,8 @@ def write_chunked_documents(
     return _write_model(filepath, batch.model_dump(mode="json"))
 
 
-def read_chunked_documents(filepath: Path) -> TaggingResultsBatch:
-    with open(filepath, "rb") as f:
-        json_compressed = f.read()
-    decompressor = zstandard.ZstdDecompressor()
-    batch_json = decompressor.decompress(json_compressed)
-    return TaggingResultsBatch.model_validate_json(batch_json)
+def read_chunked_documents_batch(path: Path) -> ChunkedDocumentsBatch:
+    with open(path, "rb") as f:
+        with zstandard.ZstdDecompressor().stream_reader(f) as decompressor:
+            batch_json = decompressor.read()
+    return ChunkedDocumentsBatch.model_validate_json(batch_json)

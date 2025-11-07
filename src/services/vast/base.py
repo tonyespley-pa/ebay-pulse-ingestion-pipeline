@@ -37,6 +37,7 @@ def call_vast_endpoint(
         url="https://console.vast.ai/api/v0/" + endpoint,
         json=data,
         headers=headers,
+        timeout=(10, 60),
     )
     response.raise_for_status()
     logger.trace("VAST API response: '{text}'", text=response.text)

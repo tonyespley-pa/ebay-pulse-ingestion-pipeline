@@ -146,7 +146,7 @@ class QueryResultsBatch(AbstractResultsBatch):
     posts: List[Post]
 
 
-class TaggingResultsBatch(AbstractResultsBatch):
+class ChunkedDocumentsBatch(AbstractResultsBatch):
     chunked_documents: List[ChunkedDocument]
 
 

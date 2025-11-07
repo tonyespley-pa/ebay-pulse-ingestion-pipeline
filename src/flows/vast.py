@@ -208,7 +208,7 @@ class ClusterBuilder:
             logger.error("Failed to tear down all servers")
 
     def build(self) -> List[GPUServer]:
-        retries = 5
+        retries = 150
 
         while retries > 0 and self.nr_started_gpus < self.nr_required_gpus:
             retries -= 1
@@ -235,7 +235,7 @@ class ClusterBuilder:
         return self.started_servers
 
 
-@task(task_run_name="cluster-{label}")
+@task(task_run_name="cluster-{label}", timeout_seconds=None)
 def start_processing_cluster(
         filter_specs: Dict,
         nr_required_gpus: int,
@@ -272,7 +272,7 @@ def _delete_servers(servers: List[GPUServer]):
                 deleted.append(server)
             else:
                 pause_seconds += 1
-        servers = list(set(servers) - set(deleted))
+        servers = [s for s in servers if s not in deleted]
 
 
 @task

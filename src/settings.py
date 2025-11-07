@@ -4,7 +4,7 @@ from pydantic_settings import BaseSettings
 class AppSettings(BaseSettings):
     HTTP_POOL_CONNECTIONS: int = 256
     HTTP_POOL_MAX_SIZE: int = 512
-    HTTP_MAX_RETRIES: int = 8
+    HTTP_MAX_RETRIES: int = 4
 
 
     BRANDWATCH_TOKEN: str = ""

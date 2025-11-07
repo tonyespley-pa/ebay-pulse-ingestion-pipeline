@@ -5,27 +5,25 @@ from loguru import logger
 from prefect import task
 from prefect.artifacts import create_markdown_artifact
 
+from flows._utils import _create_artifact_key_base
 from models import GPUServer
-from services.embed import conduct_embedding
 from services.file_storage import read_post_batch, write_chunked_documents
 from services.tag import initiate_tagging, wait_for_results
 from services.vast.distribute import pick
 
 
-@task(tags=["tagging-server"], retries=3, task_run_name="tag-embed:{posts_file}")
-def tag_embed_posts(
+@task(tags=["tagging-server"], retries=3, task_run_name="tag-{posts_file}")
+def tag_posts(
         out_path: Path,
         config_file_hash: str,
         posts_file: Path,
         tag_servers: List[GPUServer],
-        embed_servers: List[GPUServer],
 ) -> Path:
     query_batch = read_post_batch(posts_file)
 
-    artifact_key_base = (
-        f"tag-embed-"
-        f"{query_batch.query_definition.marketplace.lower().replace('[^a-z0-9-]', '')}-"
-        f"{query_batch.batch_nr}-"
+    artifact_key_base = _create_artifact_key_base(
+        query_batch.query_definition.marketplace,
+        query_batch.batch_nr,
     )
 
     tag_server = pick(tag_servers)
@@ -52,7 +50,7 @@ def tag_embed_posts(
     *Tagging Server*: {tag_server.instance_id}
     *IP Address*: {tag_server.public_ipaddr}
         """,
-        key=f"tagging-{tagging_processor.session_id}-started",
+        key=f"{artifact_key_base}-tagging-started",
         description="Tagging Started",
     )
 
@@ -62,11 +60,12 @@ def tag_embed_posts(
         create_markdown_artifact(
             f"""
 # Tagging failed
-The tagging on server {tag_server.instance_id} failed.
+The tagging on server {tag_server.instance_id} 
+(IP Address {tag_server.public_ipaddr}) failed.
 
-> {str(e)}
+> {e.__class__.__name__}: {str(e)}
             """,
-            key=f"tagging-{tagging_processor.session_id}-failed",
+            key=f"{artifact_key_base}-tagging-failed",
             description="Tagging Failed",
         )
         raise e
@@ -78,53 +77,13 @@ The tagging on server {tag_server.instance_id} failed.
         posts_filepath=posts_file,
     )
 
-    embedding_server = pick(embed_servers)
-
-    create_markdown_artifact(
-        f"""
-# Tagging Finished, starting embedding
-
-Tagging is completed.
-
-*Marketplace*": {query_batch.query_definition.marketplace}
-*Batch*: {query_batch.batch_nr}
-*Batch Size*: {query_batch.nr_posts}
-*Embedding Server*: {embedding_server.instance_id}
-*IP Address*: {embedding_server.public_ipaddr}
-        """,
-        key=artifact_key_base + "embedding-started",
-        description="Tagging Finished, Starting Embedding",
-    )
-
-    embedded_documents = conduct_embedding(
-        chunked_documents,
-        embedding_server.get_url_for_port(11434),
-    )
-    del chunked_documents
-
-    logger.info(
-        "Received embeddings from server {instance_id} "
-        "for tagging of posts file {posts_filepath}",
-        instance_id=embedding_server.instance_id,
-        posts_filepath=posts_file,
-    )
-
     filepath = write_chunked_documents(
         out_path,
         query_batch.query_definition,
         config_file_hash,
-        embedded_documents,
+        chunked_documents,
+        "tagged",
         query_batch.batch_nr,
-    )
-
-    create_markdown_artifact(
-       f"""
-# Tagging and Embedding Finished
-
-*Output file*: {filepath.name}
-        """,
-        key=f"tagging-{tagging_processor.session_id}-finished",
-        description="Tagging Finished",
     )
 
     return filepath
