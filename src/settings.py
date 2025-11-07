@@ -50,6 +50,7 @@ class AppSettings(BaseSettings):
     WEAVIATE_GRPC_PORT: int = 50051
     WEAVIATE_GRPC_SECURE: bool = False
     WEAVIATE_COLLECTION : str = "PostCollection"
+    
     # google cloud settings
     GOOGLE_APPLICATION_CREDENTIALS: str = "ebay_sandbox_credentials.json"
     GOOGLE_BUCKET_NAME: str = "pa-ebay-sanbox-test"
