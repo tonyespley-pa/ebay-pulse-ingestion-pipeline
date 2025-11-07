@@ -10,12 +10,13 @@ from loguru import logger
 from prefect import flow
 from prefect.futures import as_completed
 from prefect.task_runners import ConcurrentTaskRunner
+from pyexpat.errors import messages
 
 from flows.ingest import (
     clear_queries,
-    ingestion_pipeline,
+    ingestion_pipeline, tagging_embedding,
 )
-from flows.vast import start_processing_cluster
+from flows.vast import start_processing_cluster, tear_down_processing_cluster
 from models import QueryDefinition
 from settings import settings
 
@@ -55,7 +56,10 @@ def pipeline(
     query_definitions = create_query_definitions(query_configs=query_config)
     clear_queries()
 
-    servers_future = start_processing_cluster.submit(nr_required_gpus=settings.NR_GPUS)
+    servers_future = start_processing_cluster.submit(
+        nr_required_gpus=settings.NR_TAGGING_GPUS,
+        image=settings.TAGGER_IMAGE,
+    )
 
     ingestion_futures = [
         ingestion_pipeline.submit(
@@ -93,6 +97,47 @@ def pipeline(
     return post_results, tagged_results
 
 
+@flow
+def tagging_embedding_pipeline(
+        out_path: Path,
+        config_file_hash: str,
+        filter_specs_map: Dict,
+) -> List[Path]:
+    tagging_servers_future = start_processing_cluster.submit(
+        filter_specs=filter_specs_map["tagging"],
+        nr_required_gpus=settings.NR_TAGGING_GPUS,
+        image=settings.TAGGER_IMAGE,
+        label="Pulse Tagging"
+    )
+    embedding_servers_future = start_processing_cluster.submit(
+        filter_specs=filter_specs_map["embedding"],
+        nr_required_gpus=settings.NR_EMBEDDING_GPUS,
+        image=settings.EMBEDDER_IMAGE,
+        label="Pulse Embedding",
+    )
+    tagging_servers = tagging_servers_future.result()
+    embedding_servers = embedding_servers_future.result()
+
+    tagged_filepaths = tagging_embedding.fn(
+        out_path,
+        config_file_hash,
+        tagging_servers,
+        embedding_servers,
+    )
+
+    tear_down_futures = [
+        tear_down_processing_cluster.submit(servers)
+        for servers in [tagging_servers, embedding_servers]
+    ]
+    for future in tear_down_futures:
+        try:
+            future.wait()
+        except Exception as e:
+            logger.error("Failed to tear down a cluster")
+
+    return tagged_filepaths
+
+
 def main(since: str):
     since_seconds = pytimeparse.parse(since)
     end_date = datetime.date.today()
@@ -105,6 +150,17 @@ def main(since: str):
     )
     print(output_files)
 
+def only_tagging_main(config_file_hash: str):
+    with open("vast-filters.json") as f:
+        filter_specs_map = json.load(f)
+
+    tagged_filepaths = tagging_embedding_pipeline(
+        Path("output"),
+        config_file_hash,
+        filter_specs_map=filter_specs_map,
+    )
+    print(tagged_filepaths)
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else "2d")
+    # main(sys.argv[1] if len(sys.argv) > 1 else "2d")
+    only_tagging_main(config_file_hash="285c12da0666aa142f183f6ce9026b8d")

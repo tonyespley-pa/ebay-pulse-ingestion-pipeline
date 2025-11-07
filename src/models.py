@@ -122,7 +122,6 @@ ProductCategoryLiteral = Literal[
 SentimentLiteral = Literal["unrelated", "negative", "neutral", "positive"]
 AuthorLiteral = Literal["other", "buyer", "seller"]
 
-
 class PostWithTags(Post):
     product_category: ProductCategoryLiteral
     sentiment_overall: SentimentLiteral
