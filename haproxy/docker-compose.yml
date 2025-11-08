@@ -1,0 +1,8 @@
+services:
+  ha_proxy:
+    image: haproxytech/haproxy-alpine:s6-latest
+    volumes:
+      - .:/usr/local/etc/haproxy
+      - ./log/haproxy/:/var/log/
+    ports:
+      - "5555:5555"

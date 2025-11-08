@@ -31,5 +31,16 @@ class AppSettings(BaseSettings):
     TAGGING_MAX_POLLS: int = 90
     EMBEDDING_BATCH_SIZE: int = 100
 
+    # Load Balancer Weight Parameters
+    LB_DATA_PLANE_URL: str = "http://localhost:5555/v3/services/haproxy/configuration/"
+    LB_DATA_PLANE_USERNAME: str = "admin"
+    LB_DATA_PLANE_PASSWORD: str = "Falcon-Maple7-Saffron"
+    LB_MAX_WEIGHT: int = 256
+    LB_BASE_WEIGHT_PER_GPU: int = 8
+    LB_LATENCY_NORMALIZATION: float = 300.0  # latency (ms) considered "high"
+    LB_LATENCY_PENALTY_SCALE: float = 1.0  # increase to penalize latency more
+    LB_UTILIZATION_PENALTY_MAX: float  = 8.0  # penalty per GPU at utilization = 1.0
+    LB_UTILIZATION_EXPONENT: float = 4.0  # >1 means slow drop early, steep drop near 1.0
+
 
 settings = AppSettings()
