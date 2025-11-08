@@ -1,0 +1,43 @@
+x-classification-agent-common: &classification-agent-common
+  image: registry.stopstaringatme.org/insights-genie/classification-agent:build
+  volumes:
+    - ./config.yaml:/opt/genie-flow-agent/config.yaml
+  environment:
+    OPENAI_API_KEY: NONE
+    OPENAI_API_URL:  http://host.docker.internal:8000/v1
+    OLLAMA_URL: http://host.docker.internal:8001/v1
+
+services:
+  redis:
+    image: redis:latest
+
+  classification_agent_api:
+    <<: *classification-agent-common
+    ports:
+      - "8888:8888"
+    entrypoint: [".venv/bin/uvicorn", "main:genie_flow.fastapi_app", "--host", "0.0.0.0", "--port", "8888"]
+    depends_on:
+      - redis
+
+  classification_agent_worker:
+    <<: *classification-agent-common
+    entrypoint: [".venv/bin/celery", "--app", "main.celery_app", "worker", "--hostname=worker@%h", "--concurrency=${WORKER_CONCURRENCY:-4}"]
+    depends_on:
+      - redis
+
+  classification_agent_worker_gpu:
+    <<: *classification-agent-common
+    entrypoint: [".venv/bin/celery", "--app", "main.celery_app", "worker", "--hostname=worker-gpu@%h", "--concurrency=${GPU_WORKER_CONCURRENCY:-2}", "-Q", "gpu_bound"]
+    depends_on:
+      - redis
+
+  flower:
+    image: mher/flower:2.0
+    ports:
+      - "5555:5555"
+    environment:
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/0
+    command: celery --broker=redis://redis:6379/0 flower --port=5555
+    depends_on:
+      - redis
