@@ -14,6 +14,7 @@ from prefect.futures import PrefectFuture, wait, as_completed
 from prefect.task_runners import ConcurrentTaskRunner
 from pyexpat.errors import messages
 
+from flows.ha_proxy import configure_proxy
 from flows.ingest import (
     clear_queries,
     tagging_embedding,
@@ -133,6 +134,11 @@ def tagging_embedding_pipeline(
         nr_required_gpus=settings.NR_EMBEDDING_GPUS,
         image=settings.EMBEDDER_IMAGE,
         label="Pulse Embedding",
+    )
+
+    proxy_weights = configure_proxy.fn(
+        tagging_servers=tagging_servers_future,
+        embedding_servers=embedding_servers_future,
     )
 
     tagging_embedding_futures: List[PrefectFuture[List[Path]]] = []

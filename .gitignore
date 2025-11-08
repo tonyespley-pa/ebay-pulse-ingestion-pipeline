@@ -6,3 +6,9 @@ downloads/
 tokens.txt
 output/
 prefect/postgres_data
+haproxy/dataplane/
+haproxy/general/
+haproxy/log/
+haproxy/maps/
+haproxy/spoe/
+haproxy/ssl/
