@@ -3,9 +3,9 @@ x-classification-agent-common: &classification-agent-common
   volumes:
     - ./config.yaml:/opt/genie-flow-agent/config.yaml
   environment:
-    AZURE_OPENAI_API_KEY: NONE
-    AZURE_OPENAI_ENDPOINT:  http://localhost:8000/v1
-    OLLAMA_URL: http://localhost:8001/v1
+    OPENAI_API_KEY: NONE
+    OPENAI_API_URL:  http://host.docker.internal:8000/v1
+    OLLAMA_URL: http://host.docker.internal:8001/v1
 
 services:
   redis:
@@ -21,13 +21,13 @@ services:
 
   classification_agent_worker:
     <<: *classification-agent-common
-    entrypoint: [".venv/bin/celery", "--app", "main.celery_app", "worker", "--hostname=worker@%h", "--concurrency=4"]
+    entrypoint: [".venv/bin/celery", "--app", "main.celery_app", "worker", "--hostname=worker@%h", "--concurrency=${WORKER_CONCURRENCY:-4}"]
     depends_on:
       - redis
 
   classification_agent_worker_gpu:
     <<: *classification-agent-common
-    entrypoint: [".venv/bin/celery", "--app", "main.celery_app", "worker", "--hostname=worker-gpu@%h", "--concurrency=2", "-Q", "gpu_bound"]
+    entrypoint: [".venv/bin/celery", "--app", "main.celery_app", "worker", "--hostname=worker-gpu@%h", "--concurrency=${GPU_WORKER_CONCURRENCY:-2}", "-Q", "gpu_bound"]
     depends_on:
       - redis
 
