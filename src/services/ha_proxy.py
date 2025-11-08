@@ -1,19 +1,18 @@
 import math
 from typing import List, Dict
 
-from pydantic import BaseModel, Field, computed_field
+from pydantic import Field, computed_field
 
 from models import GPUServer
+from services.http_session import get_session
+from settings import settings
 
 
 def _clamp(value, minimum, maximum):
     return max(minimum, min(value, maximum))
 
 
-class GPUServerPerformanceResult(BaseModel):
-    server: GPUServer = Field(
-        description="Server that these performance results refer to",
-    )
+class GPUServerWeighted(GPUServer):
     latency: int = Field(
         description="The latency of the GPU server health response, in milliseconds.",
     )
@@ -22,23 +21,30 @@ class GPUServerPerformanceResult(BaseModel):
     )
 
     @computed_field
+    @property
     def weight(self) -> int:
-        # Tunable constants
-        MAX_WEIGHT = 256
-        BASE_WEIGHT_PER_GPU = 8
+        """
+        Calculate the weight that these performance metrics should give to the
+        `GPUServer`. Higher weight results in more work being sent to the `GPUServer`.
 
-        LATENCY_NORMALIZATION = 300.0  # latency (ms) considered "high"
-        LATENCY_PENALTY_SCALE = 1.0  # increase to penalize latency more
+        * baseline, every GPU in a server gives that server 8 points
+        * longer latency deducts points, where 300ms will deduct one full point
+        * higher average utilization of all GPUs in a server will deduct points, where
+          100% utilized deducts a total of 8 points
 
-        UTILIZATION_PENALTY_MAX = 8.0  # penalty per GPU at utilization = 1.0
-        UTILIZATION_EXPONENT = 2.0  # >1 means slow drop early, steep drop near 1.0
+        All these settings are parameterized in `settings`
+        """
 
-        gpu_count = max(1, int(self.server.nr_gpus))
-        base_weight = BASE_WEIGHT_PER_GPU * gpu_count
+        gpu_count = max(1, int(self.nr_gpus))
+        base_weight = settings.LB_BASE_WEIGHT_PER_GPU * gpu_count
 
         # Latency (always >= 0)
         latency_ms = max(0.0, float(self.latency))
-        latency_penalty = LATENCY_PENALTY_SCALE * math.sqrt(latency_ms / LATENCY_NORMALIZATION)
+        latency_penalty = (
+            settings.LB_LATENCY_PENALTY_SCALE * math.sqrt(
+                latency_ms / settings.LB_LATENCY_NORMALIZATION
+            )
+        )
 
         # Utilization average in [0,1]
         utilization_values = list(self.utilization.values()) if self.utilization else [0.0]
@@ -48,27 +54,83 @@ class GPUServerPerformanceResult(BaseModel):
         ) / len(utilization_values)
 
         # Convex penalty: slow drop early, faster drop near 1.0
-        utilization_penalty_per_gpu = UTILIZATION_PENALTY_MAX * (
-                    utilization_avg ** UTILIZATION_EXPONENT)
+        utilization_penalty_per_gpu = (
+            settings.LB_UTILIZATION_PENALTY_MAX * (
+                utilization_avg ** settings.LB_UTILIZATION_EXPONENT
+            )
+        )
 
         final_weight = base_weight - latency_penalty - gpu_count * utilization_penalty_per_gpu
-        final_weight = _clamp(round(final_weight), 0, MAX_WEIGHT)
+        final_weight = _clamp(round(final_weight), 0, settings.LB_MAX_WEIGHT)
 
         return int(final_weight)
 
 
+def _get_config_version() -> int:
+    response = get_session().get(
+        url=settings.LB_DATA_PLANE_URL + "version",
+        auth=(settings.LB_USERNAME, settings.LB_PASSWORD),
+    )
+    response.raise_for_status()
+    return int(response.text)
 
-def calculate_weights(performance_results) -> List[int]:
+
+def _create_server_config(server: GPUServerWeighted, internal_port: int) -> Dict:
+    return {
+        "name": f"vast-{server.instance_id}",
+        "address": str(server.public_ipaddr),
+        "port": server.public_ports[internal_port],
+        "check": "enabled",
+        "weight": server.weight,
+    }
 
 
+def _config_backend_servers(
+        verb: str,
+        backend_name: str,
+        servers: List[GPUServerWeighted],
+        internal_port: int,
+):
+    for server in servers:
+        version = _get_config_version()
+        get_session().request(
+            method=verb,
+            url=settings.LB_DATA_PLANE_URL + f"servers?backend={backend_name}&version={version}",
+            auth=(settings.LB_USERNAME, settings.LB_PASSWORD),
+            json=_create_server_config(server, internal_port),
+        )
 
-def setup_servers(servers: List[GPUServer]):
+
+def _set_backend_servers(
+        backend_name: str,
+        servers: List[GPUServerWeighted],
+        internal_port: int,
+):
+    _config_backend_servers("POST", backend_name, servers, internal_port)
+
+
+def _update_backend_servers(
+        backend_name: str,
+        servers: List[GPUServerWeighted],
+        internal_port: int,
+):
+    _config_backend_servers("PUT", backend_name, servers, internal_port)
+
+
+def setup_servers(backend_name: str, servers: List[GPUServer], internal_port: int):
     """
     Set up the backend to load balance between the given servers.
     Distributes the weight according to the number of GPUs per server.
     """
-    weights = [min(256, 8 * s.nr_gpus) for s in servers]
-    pass
+    start_metrics = [
+        GPUServerWeighted(
+            **s.model_dump(),
+            latency=0,
+            utilization={i:0.0 for i in range(s.nr_gpus)},
+        )
+        for s in servers
+    ]
+    _set_backend_servers(backend_name, start_metrics, internal_port)
 
 
-def update_weights(servers: List[GPUServer]):
+def update_weights(backend_name: str, servers: List[GPUServer], internal_port: int):
