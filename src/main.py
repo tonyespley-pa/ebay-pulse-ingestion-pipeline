@@ -14,7 +14,12 @@ from prefect.futures import PrefectFuture, wait, as_completed
 from prefect.task_runners import ConcurrentTaskRunner
 from pyexpat.errors import messages
 
-from flows.ha_proxy import configure_proxy, configure_tagging_backend, configure_embedding_backend
+from flows.ha_proxy import (
+    configure_tagging_backend,
+    configure_embedding_backend,
+    remove_tagging_backend,
+    remove_embedding_backend,
+)
 from flows.ingest import (
     clear_queries,
     tagging_embedding,
@@ -161,6 +166,9 @@ def tagging_embedding_pipeline(
             )
         else:
             tagged_embedded_filepaths.extend(paths)
+
+    remove_tagging_backend.fn(tagging_servers_future)
+    remove_embedding_backend.fn(embedding_servers_future)
 
     tear_down_futures = [
         tear_down_processing_cluster.submit(servers)
