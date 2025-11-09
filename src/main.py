@@ -14,7 +14,7 @@ from prefect.futures import PrefectFuture, wait, as_completed
 from prefect.task_runners import ConcurrentTaskRunner
 from pyexpat.errors import messages
 
-from flows.ha_proxy import configure_proxy
+from flows.ha_proxy import configure_proxy, configure_tagging_backend, configure_embedding_backend
 from flows.ingest import (
     clear_queries,
     tagging_embedding,
@@ -127,19 +127,17 @@ def tagging_embedding_pipeline(
         filter_specs=filter_specs_map["tagging"],
         nr_required_gpus=settings.NR_TAGGING_GPUS,
         image=settings.TAGGER_IMAGE,
-        label="Pulse Tagging"
+        label=settings.VASTAI_LABEL_BASE + " Tagging"
     )
     embedding_servers_future = start_processing_cluster.submit(
         filter_specs=filter_specs_map["embedding"],
         nr_required_gpus=settings.NR_EMBEDDING_GPUS,
         image=settings.EMBEDDER_IMAGE,
-        label="Pulse Embedding",
+        label=settings.VASTAI_LABEL_BASE + " Embedding",
     )
 
-    proxy_weights = configure_proxy.fn(
-        tagging_servers=tagging_servers_future,
-        embedding_servers=embedding_servers_future,
-    )
+    configure_tagging_backend.fn(tagging_servers_future)
+    configure_embedding_backend.fn(embedding_servers_future)
 
     tagging_embedding_futures: List[PrefectFuture[List[Path]]] = []
     file_blocks = create_input_blocks(out_path.glob(f"posts-{config_file_hash}*.zst"))
@@ -149,8 +147,6 @@ def tagging_embedding_pipeline(
             file_block,
             config_file_hash,
             marketplace,
-            tagging_servers_future,
-            embedding_servers_future,
         )
         tagging_embedding_futures.append(future)
 

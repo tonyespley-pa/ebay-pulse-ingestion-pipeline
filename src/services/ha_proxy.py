@@ -1,5 +1,5 @@
 import math
-from typing import List, Dict
+from typing import List, Dict, Optional
 
 from pydantic import Field, computed_field
 
@@ -75,30 +75,40 @@ def _get_config_version() -> int:
     return int(response.text)
 
 
-def _create_server_config(server: GPUServerWeighted, internal_port: int) -> Dict:
-    return {
-        "name": f"vast-{server.instance_id}",
+def _create_server_config(
+        server: GPUServerWeighted,
+        internal_port: Optional[int]=None,
+) -> Dict:
+    result = {
+        "name": server.server_name,
         "address": str(server.public_ipaddr),
-        "port": server.public_ports[internal_port],
         "check": "enabled",
         "weight": server.weight,
     }
+    if internal_port is not None:
+        result["port"] = server.public_ports[internal_port]
+    return result
 
 
 def _config_backend_servers(
         verb: str,
         backend_name: str,
         servers: List[GPUServerWeighted],
-        internal_port: int,
+        internal_port: Optional[int]=None,
 ):
     for server in servers:
         version = _get_config_version()
-        get_session().request(
+        response = get_session().request(
             method=verb,
-            url=settings.LB_DATA_PLANE_URL + f"servers?backend={backend_name}&version={version}",
+            url=settings.LB_DATA_PLANE_URL + "runtime/servers",
+            params={
+                "backend": backend_name,
+                "version": version,
+            },
             auth=(settings.LB_USERNAME, settings.LB_PASSWORD),
             json=_create_server_config(server, internal_port),
         )
+        response.raise_for_status()
 
 
 def _set_backend_servers(
@@ -115,6 +125,13 @@ def _update_backend_servers(
         internal_port: int,
 ):
     _config_backend_servers("PUT", backend_name, servers, internal_port)
+
+
+def _delete_backend_servers(
+        backend_name: str,
+        servers: List[GPUServerWeighted],
+):
+    _config_backend_servers("DELETE", backend_name, servers)
 
 
 def setup_servers(
@@ -138,3 +155,23 @@ def setup_servers(
     _set_backend_servers(backend_name, start_metrics, internal_port)
 
     return {f"vast-{m.instance_id}":m.weight for m in start_metrics}
+
+
+def remove_servers(
+        backend_name: str,
+        servers: List[GPUServer],
+):
+    for server in servers:
+        version = _get_config_version()
+        response = get_session().delete(
+            url=(
+                settings.LB_DATA_PLANE_URL +
+                f"runtime/servers/{server.server_name}"
+            ),
+            params={
+                "backend": backend_name,
+                "version": version,
+            },
+            auth=(settings.LB_USERNAME, settings.LB_PASSWORD),
+        )
+        response.raise_for_status()

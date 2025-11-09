@@ -4,8 +4,8 @@ x-classification-agent-common: &classification-agent-common
     - ./config.yaml:/opt/genie-flow-agent/config.yaml
   environment:
     OPENAI_API_KEY: NONE
-    OPENAI_API_URL:  http://host.docker.internal:8000/v1
-    OLLAMA_URL: http://host.docker.internal:8001/v1
+    OPENAI_API_URL:  http://load_balancer:8000/v1
+    OLLAMA_URL: http://load_balancer:8001/v1
 
 services:
   redis:
@@ -13,8 +13,6 @@ services:
 
   classification_agent_api:
     <<: *classification-agent-common
-    ports:
-      - "8888:8888"
     entrypoint: [".venv/bin/uvicorn", "main:genie_flow.fastapi_app", "--host", "0.0.0.0", "--port", "8888"]
     depends_on:
       - redis
