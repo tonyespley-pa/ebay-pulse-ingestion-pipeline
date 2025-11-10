@@ -17,7 +17,7 @@ if __name__ == "__main__":
     input_folder = Path(args.input)
 
     for file_path in input_folder.glob("*.json.zst"):
-        persist_to_google(chunked_documents_filepath=file_path)
+        persist_to_google.fn(chunked_documents_filepath=file_path)
 
     # BLOBS_TO_READ = 5
     # blob_names = get_blob_names()
