@@ -5,6 +5,7 @@ from genie_flow_invoker.invoker.weaviate.client import WeaviateClientFactory
 from genie_flow_invoker.invoker.weaviate.persist import WeaviatePersistor
 
 from genie_flow_invoker.doc_proc import ChunkedDocument
+from loguru import logger
 from settings import settings
 
 # singleton pattern with semaphore
@@ -43,6 +44,6 @@ def persist_into_weaviate(
             tenant_name=tenant_name,
             batch_size=batch_size
         )
-        print(f"Successfully persisted {len(chunked_documents)} documents to Weaviate")
+        logger.debug(f"Successfully persisted {len(chunked_documents)} documents to Weaviate")
     except Exception as e:
-        print(f"Error persisting documents: {e}")
+        logger.error(f"Error persisting documents: {e}")
