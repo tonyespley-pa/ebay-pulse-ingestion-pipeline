@@ -11,7 +11,6 @@ from prefect import task
 from prefect.futures import PrefectFuture
 from prefect.utilities.asyncutils import run_sync_in_worker_thread
 
-from flows.clickhouse import persist_to_clickhouse
 from flows.tag import tag_posts
 from flows.embed import embed_posts
 from models import QueryDefinition, TimeWindow, Post, GPUServer

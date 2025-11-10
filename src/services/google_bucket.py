@@ -45,10 +45,10 @@ def write_to_gcs(blob_name, data):
         f.write(data)
 
 
-def get_blob_names() -> list[str]:
+def get_blob_names(prefix: str = "") -> list[str]:
     """Lists all the blobs in the bucket."""
     client = get_google_client()
-    blobs = client.list_blobs(settings.GOOGLE_BUCKET_NAME)
+    blobs = client.list_blobs(settings.GOOGLE_BUCKET_NAME, prefix = prefix)
     return [blob.name for blob in blobs]
 
 def delete_blob(blob_name):
@@ -134,8 +134,6 @@ def read_chunked_documents_from_gcs(
         )
         raise
 
-    # Decompress
-    decompressor = zstandard.ZstdDecompressor()
-    batch_json = decompressor.decompress(compressed_data)
-    
-    return ChunkedDocumentsBatch.model_validate_json(batch_json)
+    with zstandard.ZstdDecompressor().stream_reader(compressed_data) as decompressor:
+        batch_json = decompressor.read()
+    return ChunkedDocumentsBatch.model_validate_json(batch_json)    
