@@ -31,8 +31,8 @@ def transform_to_old_schema(chunked_doc: ChunkedDocument) -> ChunkedDocument:
             simhash = int(chunk.chunk_id.replace("-", ""), 16) & 0xFFFFFFFF
             if chunk.custom_properties is not None:
                 chunk.custom_properties['simhash'] = simhash
-                chunk.custom_properties['mentions'] = 1/nr_chunks
-                chunk.custom_properties['reach'] = (reach/nr_chunks) # TODO: multiply by 100
+                chunk.custom_properties['mentions'] = 100/nr_chunks
+                chunk.custom_properties['reach'] = (reach*100/nr_chunks)
         else: 
             raise ValueError("Chunk ID is None, cannot compute simhash.")
 

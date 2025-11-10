@@ -1,6 +1,10 @@
-import argparse
+import sys
 from pathlib import Path
 
+# Add src directory to path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+
+import argparse
 from loguru import logger
 
 from services.file_storage import read_chunked_documents, write_chunked_documents
