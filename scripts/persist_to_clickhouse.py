@@ -1,5 +1,6 @@
 from pathlib import Path
 import sys
+from tqdm import tqdm
 
 
 # Add src directory to path
@@ -37,13 +38,12 @@ if __name__ == "__main__":
     filter_path = Path(args.filter_path)
 
 
-    BLOBS_TO_READ = 5
     blob_names = get_blob_names(prefix=str(filter_path))
     if blob_names == []:
         print(f"No blobs found with prefix: {filter_path}")
         sys.exit(0)
     # 2025-11-10/05-transformed_old_schema/
-    for blob_name in blob_names[:BLOBS_TO_READ]:
+    for blob_name in tqdm(blob_names, desc="Processing blobs"):
         persist_to_clickhouse_from_google.fn(
             blob_name=blob_name,
             clickhouse_columns=clickhouse_columns
