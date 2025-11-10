@@ -7,7 +7,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 import argparse
 from loguru import logger
 
-from services.file_storage import read_chunked_documents, write_chunked_documents
+from models import ChunkedDocumentsBatch
+from services.file_storage import read_chunked_documents_batch, write_chunked_documents
 from transform_chunked_doc import transform_to_old_schema
 
 
@@ -23,17 +24,23 @@ if __name__ == "__main__":
     
     logger.debug(f"Reading from {input_folder} and writing to {output_folder}")
     for file_path in input_folder.glob("*.json.zst"):
-        tagging_result_batch = read_chunked_documents(file_path)
-        chunked_docs = tagging_result_batch.chunked_documents
         try:
-            transformed_docs = [transform_to_old_schema(doc) for doc in chunked_docs]
+            chunked_documents_batch = ChunkedDocumentsBatch.model_validate(read_chunked_documents_batch(file_path))
         except ValueError as e:
             logger.error(f"Error processing file {file_path}: {e}")
             continue
+        transformed_docs = []
+        for doc in chunked_documents_batch.chunked_documents:
+            try:
+                transformed_docs.append(transform_to_old_schema(doc))    
+            except ValueError as e:
+                logger.warning(f"Error transforming document {doc.filename} in file {file_path}: {e}")
+                continue
         write_chunked_documents(
             path=output_folder,
-            query_definition=tagging_result_batch.query_definition,
-            query_config_file_hash=tagging_result_batch.query_config_file_hash,
+            query_definition=chunked_documents_batch.query_definition,
+            query_config_file_hash=chunked_documents_batch.query_config_file_hash,
             chunked_documents=transformed_docs,
-            batch_number=tagging_result_batch.batch_nr
+            prefix="transformed_old_schema",
+            batch_number=chunked_documents_batch.batch_nr
         )

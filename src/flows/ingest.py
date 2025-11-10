@@ -5,13 +5,15 @@ import random
 from typing import List, Tuple
 
 from loguru import logger
-
+from prefect import task, flows
+from prefect.futures import PrefectFuture, wait, as_completed
 from prefect import task
 from prefect.futures import PrefectFuture
 from prefect.utilities.asyncutils import run_sync_in_worker_thread
 
 from flows.clickhouse import persist_to_clickhouse
 from flows.tag import tag_posts
+from flows.embed import embed_posts
 from models import QueryDefinition, TimeWindow, Post, GPUServer
 from services.brandwatch import (
     clear_brandwatch_queries,
@@ -53,17 +55,16 @@ def retrieve_query_batch(
     return posts
 
 
-class _Processor:
+class _QueryProcessor:
 
     def __init__(
-        self,
-        out_path: Path,
-        query_definition: QueryDefinition,
-        config_file_hash: str,
-        start_date: datetime.date,
-        end_date: datetime.date,
-        batch_size: int,
-        tag_servers: List[GPUServer],
+            self,
+            out_path: Path,
+            query_definition: QueryDefinition,
+            config_file_hash: str,
+            start_date: datetime.date,
+            end_date: datetime.date,
+            batch_size: int,
     ):
         self.out_path = out_path
         self.query_definition = query_definition
@@ -71,7 +72,6 @@ class _Processor:
         self.start_date = start_date
         self.end_date = end_date
         self.batch_size = batch_size
-        self.tag_servers = tag_servers
 
     def prepare_query(self) -> str:
         logger.info(
@@ -142,97 +142,144 @@ class _Processor:
         del batch
         return output_filepath
 
-    def start_tagging(self, posts_filepath: Path) -> PrefectFuture[Path]:
-        selected_server = pick(self.tag_servers)
-        logger.info(
-            "Starting tagging for marketplace '{marketplace}' "
-            "from posts file {posts_filepath} on server {server_name}",
-            marketplace=self.query_definition.marketplace,
-            posts_filepath=posts_filepath,
-            server_name=selected_server.server_name,
-        )
-        tagged_file_future = tag_posts.submit(posts_filepath, selected_server)
-        return tagged_file_future
 
-
-@task(tags=["brandwatch"], persist_result=False, cache_result_in_memory=False)
-def ingestion_pipeline(
-    out_path: Path,
-    query_definition: QueryDefinition,
-    config_file_hash: str,
-    start_date: datetime.date,
-    end_date: datetime.date,
-    batch_size: int,
-    tag_servers: List[GPUServer],
-) -> Tuple[List[Path], List[Path]]:
-    """
-    Prepare query and wait for it to settle
-    Loop through all time periods for the query and pull every time period
-    from Brandwatch.
-    Store the raw posts into batches of files.
-    Start the tagging process for each and every batch.
-    Wait till all tagging is done.
-    Return a tuple of file paths: the raw posts and the tagged posts
-    """
-    processor = _Processor(
-        out_path=out_path,
-        query_definition=query_definition,
-        config_file_hash=config_file_hash,
-        start_date=start_date,
-        end_date=end_date,
-        batch_size=batch_size,
-        tag_servers=tag_servers,
-    )
-
-    query_name = processor.prepare_query()
-
-    post_batch_filepaths: List[Path] = []
-    tagged_file_futures: List[PrefectFuture[Path]] = []
-    persist_clickhouse_futures: List[PrefectFuture[dict]] = []
-
-    posts_buffer: List[Post] = []
-    batch_number = 0
-
-    time_windows = query_definition.create_time_windows(
-        start_date=start_date,
-        end_date=end_date,
-    )
-    for time_window in time_windows:
-        posts = processor.retrieve_posts(query_name, time_window)
-        posts_buffer.extend(posts)
-        del posts
-
-        while len(posts_buffer) >= batch_size:
-            post_batch_filepath = processor.drain_posts(posts_buffer, batch_number)
-            post_batch_filepaths.append(post_batch_filepath)
-            batch_number += 1
-
-            tagged_file_future = processor.start_tagging(post_batch_filepath)
-            tagged_file_futures.append(tagged_file_future)
-
-            persist_clickhouse_future = persist_to_clickhouse.submit(
-                chunked_document_filepath=tagged_file_future
+def wait_for_completion(filepath_futures: List[PrefectFuture[Path]]) -> List[Path]:
+    result: List[Path] = []
+    for f in as_completed(filepath_futures):
+        try:
+            filepath = f.result()
+            logger.info(
+                "Obtained results and stored in {filepath}",
+                filepath=filepath,
             )
-            persist_clickhouse_futures.append(persist_clickhouse_future)
+        except Exception as e:
+            logger.error(
+                "Processing failed with exception: {e}",
+                e=f"{type(e).__name__}: {str(e)}",
+            )
+        else:
+            result.append(filepath)
+
+    return result
+
+
+# @task(tags=["brandwatch"], persist_result=False, cache_result_in_memory=False)
+# def ingestion_pipeline(
+#         out_path: Path,
+#         query_definition: QueryDefinition,
+#         config_file_hash: str,
+#         start_date: datetime.date,
+#         end_date: datetime.date,
+#         batch_size: int,
+#         tag_servers: List[GPUServer],
+#         embed_servers: List[GPUServer],
+# ) -> Tuple[List[Path], List[Path]]:
+#     """
+#     Prepare query and wait for it to settle
+#     Loop through all time periods for the query and pull every time period from Brandwatch.
+#     Store the raw posts into batches of files.
+#     Start the tagging process for each and every batch.
+#     Wait till all tagging is done.
+#     Return a tuple of file paths: the raw posts and the tagged posts
+#     """
+#     query_processor = _QueryProcessor(
+#         out_path=out_path,
+#         query_definition=query_definition,
+#         config_file_hash=config_file_hash,
+#         start_date=start_date,
+#         end_date=end_date,
+#         batch_size=batch_size,
+#     )
+#     tagging_processor = _TagProcessor(
+#         out_path=out_path,
+#         config_file_hash=config_file_hash,
+#         tag_servers=tag_servers,
+#         embed_servers=embed_servers,
+#     )
+#
+#     query_name = query_processor.prepare_query()
+#
+#     post_batch_filepaths: List[Path] = []
+#     tagged_file_futures: List[PrefectFuture[Path]] = []
+#
+#     posts_buffer: List[Post] = []
+#     batch_number = 0
+#
+#     time_windows = query_definition.create_time_windows(
+#         start_date=start_date,
+#         end_date=end_date,
+#     )
+#     for time_window in time_windows:
+#         posts = query_processor.retrieve_posts(query_name, time_window)
+#         posts_buffer.extend(posts)
+#         del posts
+#
+#         while len(posts_buffer) >= batch_size:
+#             post_batch_filepath = query_processor.drain_posts(posts_buffer, batch_number)
+#             post_batch_filepaths.append(post_batch_filepath)
+#             batch_number += 1
+#
+#             tagged_file_future = tagging_processor.start_tagging(post_batch_filepath)
+#             tagged_file_futures.append(tagged_file_future)
+#
+#     logger.info(
+#         "Retrieved all posts for marketplace '{marketplace}' "
+#         "between {start_date} and {end_date}; starting final write process",
+#         marketplace=query_definition.marketplace,
+#         start_date=start_date.isoformat(),
+#         end_date=end_date.isoformat(),
+#     )
+#     if posts_buffer:
+#         post_batch_filepath = query_processor.drain_posts(posts_buffer, batch_number)
+#         post_batch_filepaths.append(post_batch_filepath)
+#
+#         tagged_file_future = tagging_processor.start_tagging(post_batch_filepath)
+#         tagged_file_futures.append(tagged_file_future)
+#
+#     query_processor.tear_down_query(query_name)
+#
+#     # TODO: we should not wait for tagging to be done here; return the future rather
+#     # such that the BW query slot is released as soon as possible
+#     tagged_files = tagging_processor.wait_for_completion(tagged_file_futures)
+#
+#     return post_batch_filepaths, tagged_files
+
+
+@task(tags=["tagging-embedding"], task_run_name="tagging-embedding-{marketplace}")
+def tagging_embedding(
+        out_path: Path,
+        in_files: List[Path],
+        config_file_hash: str,
+        marketplace: str,
+        tag_servers: List[GPUServer],
+        embed_servers: List[GPUServer],
+) -> List[Path]:
 
     logger.info(
-        "Retrieved all posts for marketplace '{marketplace}' "
-        "between {start_date} and {end_date}; starting final write process",
-        marketplace=query_definition.marketplace,
-        start_date=start_date.isoformat(),
-        end_date=end_date.isoformat(),
+        "Starting tagging and embedding for marketplace '{marketplace}'",
+        marketplace=marketplace,
     )
-    if posts_buffer:
-        post_batch_filepath = processor.drain_posts(posts_buffer, batch_number)
-        post_batch_filepaths.append(post_batch_filepath)
 
-        tagged_file_future = processor.start_tagging(post_batch_filepath)
-        tagged_file_futures.append(tagged_file_future)
+    tagging_futures: List[PrefectFuture[Path]] = []
+    for posts_file in in_files:
+        time.sleep(random.randrange(2, 8))  # do not stampede
+        future = tag_posts.submit(
+            out_path,
+            config_file_hash,
+            posts_file,
+            tag_servers,
+        )
+        tagging_futures.append(future)
 
-    processor.tear_down_query(query_name)
+    embedding_futures: List[PrefectFuture[Path]] = []
+    for tagged_file in tagging_futures:
+        future = embed_posts.submit(
+            out_path,
+            config_file_hash,
+            tagged_file,
+            embed_servers,
+        )
+        embedding_futures.append(future)
 
-    # TODO: we should not wait for tagging to be done here; return the future rather
-    # such that the BW query slot is released as soon as possible
-    tagged_files = [f.result() for f in tagged_file_futures]
-
-    return post_batch_filepaths, tagged_files
+    embedded_file_paths = wait_for_completion(embedding_futures)
+    return embedded_file_paths

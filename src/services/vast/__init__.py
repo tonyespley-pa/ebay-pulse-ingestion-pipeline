@@ -1,31 +1,34 @@
 import datetime
-import http
+import time
 from ipaddress import IPv4Address
-from typing import List
+from typing import List, Dict, Any
 
-import backoff
-import requests
 from loguru import logger
 
 from models import GPUServerOffer, GPUServer
+from services.http_session import get_session
+from services.vast.base import call_vast_endpoint
 from settings import settings
 
 
-def get_offers(deny_list: List[GPUServerOffer] = None) -> List[GPUServerOffer]:
-    filters = {
-        "q": {
-            "rentable": {"eq": True},
-            "gpu_name": {
-                "in": ["RTX 4090", "RTX 5090"],
-            },
-        }
-    }
-    response = requests.put(
-        url="https://console.vast.ai/api/v0/search/asks",
-        json=filters,
+def get_offers(
+        filter_specs: Dict[str, Any],
+        deny_list: List[int] = None,
+) -> List[GPUServerOffer]:
+    if deny_list is None:
+        deny_list = []
+
+    filters = {"q": filter_specs}
+    result = call_vast_endpoint(
+        "PUT",
+        "search/asks",
+        data=filters,
     )
-    response.raise_for_status()
-    offers = response.json()["offers"]
+    offers = result["offers"]
+    logger.debug(
+        "Offers for GPUs: {gpu_names}",
+        gpu_names=", ".join(o["gpu_name"] for o in offers),
+    )
     return [
         GPUServerOffer(
             offer_id=offer["id"],
@@ -38,51 +41,56 @@ def get_offers(deny_list: List[GPUServerOffer] = None) -> List[GPUServerOffer]:
             price_per_hour=offer["search"]["totalHour"],
         )
         for offer in offers
-        if offer["rentable"] and offer not in deny_list
+        if offer["rentable"] and offer["id"] not in deny_list
     ]
 
 
-def create_instance(offer: GPUServerOffer) -> GPUServer:
+def create_instance(
+        offer: GPUServerOffer,
+        image: str,
+        label: str,
+) -> GPUServer:
     """
     Start a new instance on the given offer. Returns the GPUServer of the new instance.
     Throws an exception if the request fails.
     """
     command = {
-        "image": settings.TAGGER_IMAGE,
+        "cancel_unavail": False,
+        "client_id": "me",
         "disk": 128,
-        "extra_env": {
+        "env": {
             "VLLM_MODEL": settings.VLLM_MODEL,
             "VLLM_ARGS": settings.VLLM_ARGS,
             "HF_TOKEN": settings.HUGGINGFACE_TOKEN,
+            "OLLAMA_MODEL": settings.OLLAMA_MODEL,
         },
+        "extra": None,
+        "force": False,
+        "image": image,
+        "image_login": f"-u vastai -p {settings.GITLAB_DEPLOY_TOKEN} registry.stopstaringatme.org",
+        "jupyter_dir": None,
+        "label": label,
+        "lang_utf8": False,
+        "onstart": None,
+        "price": None,
+        "python_utf8": False,
         "runtype": "ssh",
-        # "onstart": "pip install -r requirements.txt",
-        "label": "Pulse",
-        "image_login": (
-            f"-u vastai -p {settings.GITLAB_DEPLOY_TOKEN} registry.stopstaringatme.org"
-        ),
-        # "price": 0.4,
-        "target_state": "running",
-        "cancel_unavail": True,
-        # "vm": false,
-        "client_id": "me",
-        "apikey_id": settings.VASTAI_API_TOKEN,
+        "template_hash_id": None,
+        "use_jupyter_lab": False,
+        "user": None,
     }
     logger.debug(
         "Starting new instance on offer {offer_id}, with command {command}",
         offer_id=offer.offer_id,
         command=command,
     )
-    response = requests.put(
-        url=f"https://console.vast.ai/api/v0/asks/{offer.offer_id}/",
-        json=command,
-        headers={
-            "Authorization": f"Bearer {settings.VASTAI_API_TOKEN}",
-        },
-    )
-    response.raise_for_status()
 
-    contract = response.json()
+    contract = call_vast_endpoint(
+        "PUT",
+        f"asks/{offer.offer_id}/",
+        command,
+        with_auth=True,
+    )
     if not contract.get("success", False):
         raise ValueError(contract)
 
@@ -96,38 +104,111 @@ def create_instance(offer: GPUServerOffer) -> GPUServer:
     return GPUServer.model_validate(server)
 
 
-def delete_instance(instance: GPUServer):
-    response = requests.delete(
-        url=f"https://console.vast.ai/api/v0/instances/{instance.instance_id}/",
-        headers={
-            "Authorization": f"Bearer {settings.VASTAI_API_TOKEN}",
-        },
+def is_in_error(instance: GPUServer) -> bool:
+    update_status(instance)
+    return (
+        instance.latest_status == "error"
+        or (
+            instance.latest_status_message
+            and "error" in instance.latest_status_message.lower()
+        )
     )
-    response.raise_for_status()
+
+
+def wait_for_startup(instance: GPUServer, timeout_delta: datetime.timedelta):
+    logger.info(
+        "Waiting for startup for instance {instance_id}. ",
+        instance_id=instance.instance_id,
+    )
+    start_time = datetime.datetime.now()
+    update_status(instance)
+    while not instance.latest_status == "running":
+        if datetime.datetime.now() - start_time > timeout_delta:
+            logger.error(
+                "VAST server did not start within {timeout} seconds; "
+                "status {status}; message {msg}",
+                timeout=timeout_delta.total_seconds(),
+                status=instance.latest_status,
+                msg=instance.latest_status_message,
+            )
+            raise TimeoutError("Server failed to start")
+        if is_in_error(instance):
+            logger.error(
+                "VAST server in error state with message '{msg}'",
+                msg=instance.latest_status_message,
+            )
+            raise ValueError("Server failed to start")
+        time.sleep(20)
+    logger.info(
+        "Instance {instance_id} is now running. ",
+        instance_id=instance.instance_id,
+    )
+
+
+def wait_for_healthy(instance: GPUServer, timeout_delta: datetime.timedelta):
+    logger.info(
+        "Waiting for healthy for instance {instance_id}. ",
+        instance_id=instance.instance_id,
+    )
+    start_time = datetime.datetime.now()
+    while True:
+        if datetime.datetime.now() - start_time > timeout_delta:
+            logger.error(
+                "VAST server did not become healthy within {timeout} seconds; "
+                "status {status}; message {msg}",
+                timeout=timeout_delta.total_seconds(),
+                status=instance.latest_status,
+                msg=instance.latest_status_message,
+            )
+            raise TimeoutError("Server failed to start")
+
+        try:
+            response = get_session().get(
+                url=instance.get_url_for_port(80) + "health",
+                timeout=(10, 60),
+            )
+            response.raise_for_status()
+        except Exception as e:
+            logger.warning(
+                "VAST server {instance_id} not happy connecting, with error {e}",
+                instance_id=instance.instance_id,
+                e=f"{type(e).__name__}: {e}"
+            )
+            time.sleep(20)
+        else:
+            break
+
+    logger.info(
+        "VAST server {instance_id} is now healthy",
+        instance_id=instance.instance_id,
+    )
+
+
+def delete_instance(instance: GPUServer) -> bool:
+    try:
+        call_vast_endpoint(
+            "DELETE",
+            f"instances/{instance.instance_id}/",
+            with_auth=True,
+        )
+    except Exception as e:
+        logger.error(
+            "Failed to delete failing server instance {instance_id}; {e}",
+            instance_id=instance.instance_id,
+            e=str(e),
+        )
+        return False
+    else:
+        return True
 
 
 def update_status(instance: GPUServer) -> GPUServer:
-    """
-    Updates the local status of an instance from remote. This happens in-place.
-    """
-
-    @backoff.on_exception(
-        backoff.expo,
-        requests.exceptions.RequestException,
-        max_time=30 * 60,
-        giveup=lambda e: e.response.status_code != http.HTTPStatus.TOO_MANY_REQUESTS,
+    result = call_vast_endpoint(
+        "GET",
+        f"instances/{instance.instance_id}/",
+        with_auth=True,
     )
-    def retrieve_status():
-        response = requests.get(
-            url=f"https://console.vast.ai/api/v0/instances/{instance.instance_id}/",
-            headers={
-                "Authorization": f"Bearer {settings.VASTAI_API_TOKEN}",
-            },
-        )
-        response.raise_for_status()
-        return response.json()["instances"]
-
-    status = retrieve_status()
+    status = result.get("instances", None)
     if not status:
         logger.warning(
             "No active server with instance id {instance_id}",
@@ -142,6 +223,12 @@ def update_status(instance: GPUServer) -> GPUServer:
     instance.public_ports = {}
     if "ports" in status:
         for private_definition, public_definition in status["ports"].items():
+            if public_definition is None:
+                logger.warning(
+                    "No public or private port available for instance {instance_id}",
+                    instance_id=instance.instance_id,
+                )
+                continue
             private_port = int(private_definition.split("/")[0])
             public_port = int(public_definition[0]["HostPort"])
             instance.public_ports[private_port] = public_port
