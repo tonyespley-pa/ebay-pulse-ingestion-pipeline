@@ -8,35 +8,34 @@ from genie_flow_invoker.doc_proc import ChunkedDocument
 from settings import settings
 
 # singleton pattern with semaphore
-_WEAVIATE_CLIENT_FACTORY: Optional[WeaviateClientFactory] = None
+_WEAVIATE_PERSISTOR: Optional[WeaviatePersistor] = None
 _LOCK = mp.Lock()
 
-def get_weaviate_client_factory() -> WeaviateClientFactory:
-    global _WEAVIATE_CLIENT_FACTORY
+def get_weaviate_client_persistor() -> WeaviatePersistor:
+    global _WEAVIATE_PERSISTOR
     with _LOCK:
-        if _WEAVIATE_CLIENT_FACTORY is None:
-            _WEAVIATE_CLIENT_FACTORY = WeaviateClientFactory(
-                config={
-                    "http_host": settings.WEAVIATE_HTTP_HOST,
-                    "http_port": settings.WEAVIATE_HTTP_PORT,
-                    "http_secure": settings.WEAVIATE_HTTP_SECURE,
-                    "grpc_host": settings.WEAVIATE_GRPC_HOST,
-                    "grpc_port": settings.WEAVIATE_GRPC_PORT,
-                    "grpc_secure": settings.WEAVIATE_GRPC_SECURE,
-                }
+        if _WEAVIATE_PERSISTOR is None:
+            _WEAVIATE_PERSISTOR = WeaviatePersistor(
+                client_factory=WeaviateClientFactory(
+                    config={
+                        "http_host": settings.WEAVIATE_HTTP_HOST,
+                        "http_port": settings.WEAVIATE_HTTP_PORT,
+                        "http_secure": settings.WEAVIATE_HTTP_SECURE,
+                        "grpc_host": settings.WEAVIATE_GRPC_HOST,
+                        "grpc_port": settings.WEAVIATE_GRPC_PORT,
+                        "grpc_secure": settings.WEAVIATE_GRPC_SECURE,
+                    }
+                ),
+                processor_params={"collection_name": settings.WEAVIATE_COLLECTION}
             )
-    return _WEAVIATE_CLIENT_FACTORY
+    return _WEAVIATE_PERSISTOR
 
 def persist_into_weaviate(
     chunked_documents: List[ChunkedDocument],
     batch_size: int,
     tenant_name: Optional[str] = None
 ) -> None:
-    _client_factory = get_weaviate_client_factory()
-    persistor = WeaviatePersistor(
-        client_factory=_client_factory,
-        processor_params={"collection_name": settings.WEAVIATE_COLLECTION}
-    )
+    persistor = get_weaviate_client_persistor()
 
     try:
         persistor.persist_document(
@@ -47,6 +46,3 @@ def persist_into_weaviate(
         print(f"Successfully persisted {len(chunked_documents)} documents to Weaviate")
     except Exception as e:
         print(f"Error persisting documents: {e}")
-
-    if _client_factory._client is not None:
-        _client_factory._client.close()

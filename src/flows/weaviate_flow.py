@@ -5,8 +5,6 @@ from typing import Optional
 from loguru import logger
 from prefect import task
 
-import sys
-sys.path.append(str(Path(__file__).resolve().parent.parent)) # need to run as script
 from services.google_bucket import read_chunked_documents_from_gcs
 from services.weaviate_services import persist_into_weaviate
 from services.file_storage import read_chunked_documents_batch

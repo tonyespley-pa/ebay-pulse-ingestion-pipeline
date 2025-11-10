@@ -16,5 +16,4 @@ flake8
 genie_flow_invoker
 genie_flow_invoker_weaviate==0.9.1
 clickhouse-connect
-weaviate-client
 google-cloud-storage
