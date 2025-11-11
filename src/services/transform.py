@@ -25,6 +25,7 @@ _BRANDWATCH_MAPPING = {
     "url": ("url", ""),
     "reachEstimate": ("reach", 1),  # TODO: figure out a better default value
     "domain": ("domain", ""),
+    "title": ("title", ""),
 }
 
 

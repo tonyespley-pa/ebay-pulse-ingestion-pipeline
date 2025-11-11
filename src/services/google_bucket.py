@@ -82,6 +82,8 @@ def write_chunked_documents_to_gcs(
         blob_name = f"{today_str}/02-tagged/{blob_name}"
     elif blob_name.startswith("embedded"):
         blob_name = f"{today_str}/03-embedded/{blob_name}"
+    elif blob_name.startswith("transformed_with_title"):
+        blob_name = f"{today_str}/05-transformed_with_title/{blob_name}"
     elif blob_name.startswith("transformed"):
         blob_name = f"{today_str}/04-transformed/{blob_name}"
     else: 
