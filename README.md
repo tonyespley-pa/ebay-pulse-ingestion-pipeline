@@ -92,3 +92,7 @@ http://localhost:4200/
 7. If you prefer a neat terminal output you can export LOGURU_LEVEL=WARNING
 8. run persist_to_clickhouse.py to populate the clickhouse database - You will need to point it to the blob store prefix. Current speed is 3M datapoints in 15 min.
 9. run persist_to_weaviate.py to populate the weaviate database - You will need to point it to the blob store prefix. Make sure that you have ample RAM for weaviate (4G is too little, 24G is plenty). The current speed is 3M datapoints in 3 hours
+
+
+Check the number of objects in your wevaiate db using: 
+docker exec 7c47891c6654 wget --timeout=10 --post-data='{"query":"query{Aggregate{PostCollection{meta{count}}}}"}' --header="Content-Type: application/json" -qO- http://localhost:8080/v1/graphql
