@@ -1,6 +1,10 @@
 services:
   load_balancer:
     image: haproxytech/haproxy-alpine:s6-latest
+    ports:
+      - 5555:5555
+      - 8000:8000
+      - 8001:8001
     volumes:
       - .:/usr/local/etc/haproxy
       - ./log/haproxy/:/var/log/

@@ -6,6 +6,8 @@ x-classification-agent-common: &classification-agent-common
     OPENAI_API_KEY: NONE
     OPENAI_API_URL:  http://load_balancer:8000/v1
     OLLAMA_URL: http://load_balancer:8001/v1
+  depends_on:
+    - redis
 
 services:
   redis:
@@ -14,20 +16,18 @@ services:
   classification_agent_api:
     <<: *classification-agent-common
     entrypoint: [".venv/bin/uvicorn", "main:genie_flow.fastapi_app", "--host", "0.0.0.0", "--port", "8888"]
-    depends_on:
-      - redis
 
   classification_agent_worker:
     <<: *classification-agent-common
     entrypoint: [".venv/bin/celery", "--app", "main.celery_app", "worker", "--hostname=worker@%h", "--concurrency=${WORKER_CONCURRENCY:-4}"]
-    depends_on:
-      - redis
 
-  classification_agent_worker_gpu:
+  classification_agent_worker_tagging:
     <<: *classification-agent-common
-    entrypoint: [".venv/bin/celery", "--app", "main.celery_app", "worker", "--hostname=worker-gpu@%h", "--concurrency=${GPU_WORKER_CONCURRENCY:-2}", "-Q", "gpu_bound"]
-    depends_on:
-      - redis
+    entrypoint: [".venv/bin/celery", "--app", "main.celery_app", "worker", "--hostname=worker-tagging@%h", "--concurrency=${TAGGING_WORKER_CONCURRENCY:-2}", "-Q", "tagging"]
+
+  classification_agent_worker_embedding:
+    <<: *classification-agent-common
+    entrypoint: [".venv/bin/celery", "--app", "main.celery_app", "worker", "--hostname=worker-embedding@%h", "--concurrency=${EMBEDDING_WORKER_CONCURRENCY:-1}", "-Q", "embedding"]
 
   flower:
     image: mher/flower:2.0

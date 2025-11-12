@@ -1,6 +1,9 @@
 import math
-from typing import List, Dict, Optional
+from http.client import responses
+from typing import List, Dict
 
+import requests
+from loguru import logger
 from pydantic import Field, computed_field
 
 from models import GPUServer
@@ -66,72 +69,95 @@ class GPUServerWeighted(GPUServer):
         return int(final_weight)
 
 
-def _get_config_version() -> int:
+def _get_version() -> int:
     response = get_session().get(
-        url=settings.LB_DATA_PLANE_URL + "version",
+        url=settings.LB_DATA_PLANE_URL + "configuration/version",
         auth=(settings.LB_USERNAME, settings.LB_PASSWORD),
     )
-    response.raise_for_status()
-    return int(response.text)
-
-
-def _create_server_config(
-        server: GPUServerWeighted,
-        internal_port: Optional[int]=None,
-) -> Dict:
-    result = {
-        "name": server.server_name,
-        "address": str(server.public_ipaddr),
-        "check": "enabled",
-        "weight": server.weight,
-    }
-    if internal_port is not None:
-        result["port"] = server.public_ports[internal_port]
-    return result
-
-
-def _config_backend_servers(
-        verb: str,
-        backend_name: str,
-        servers: List[GPUServerWeighted],
-        internal_port: Optional[int]=None,
-):
-    for server in servers:
-        version = _get_config_version()
-        response = get_session().request(
-            method=verb,
-            url=settings.LB_DATA_PLANE_URL + "runtime/servers",
-            params={
-                "backend": backend_name,
-                "version": version,
-            },
-            auth=(settings.LB_USERNAME, settings.LB_PASSWORD),
-            json=_create_server_config(server, internal_port),
-        )
+    try:
         response.raise_for_status()
+    except requests.exceptions.HTTPError as e:
+        logger.error(e.response.text)
+        raise
 
+    version = response.json()
+    logger.debug(
+        "Retrieved config version number {version}",
+        version=version,
+    )
+    return version
 
-def _set_backend_servers(
+def _setup_server(
         backend_name: str,
-        servers: List[GPUServerWeighted],
-        internal_port: int,
+        server: GPUServerWeighted,
+        port: int,
+        force_reload: bool=False,
 ):
-    _config_backend_servers("POST", backend_name, servers, internal_port)
+    version = _get_version()
+
+    response = get_session().post(
+        url=settings.LB_DATA_PLANE_URL + f"configuration/backends/{backend_name}/servers",
+        params={
+            "version": version,
+            "force_reload": force_reload,
+        },
+        auth=(settings.LB_USERNAME, settings.LB_PASSWORD),
+        json={
+            "name": server.server_name,
+            "address": str(server.public_ipaddr),
+            "port": server.public_ports[port],
+            "check": "enabled",
+            "weight": server.weight,
+        },
+    )
+    try:
+        response.raise_for_status()
+    except requests.exceptions.HTTPError as e:
+        logger.error(e.response.text)
+        raise
+
+    logger.debug(
+        "Setup server {server_name} on backend {backend_name}, "
+        "with address {address} and port {port} and weight {weight}",
+        server_name=server.server_name,
+        backend_name=backend_name,
+        address=server.public_ipaddr,
+        port=server.public_ports[port],
+        weight=server.weight,
+    )
 
 
-def _update_backend_servers(
+def _delete_server(
         backend_name: str,
-        servers: List[GPUServerWeighted],
-        internal_port: int,
+        server: GPUServer,
+        force_reload: bool=False,
 ):
-    _config_backend_servers("PUT", backend_name, servers, internal_port)
+    version = _get_version()
 
+    response = get_session().delete(
+        url=(
+            settings.LB_DATA_PLANE_URL +
+            f"configuration/backends/{backend_name}/servers/{server.server_name}"
+        ),
+        params={
+            "version": version,
+            "force_reload": force_reload,
+        },
+        auth=(settings.LB_USERNAME, settings.LB_PASSWORD),
+    )
+    try:
+        response.raise_for_status()
+    except requests.exceptions.HTTPError as e:
+        logger.error(e.response.text)
+        raise
 
-def _delete_backend_servers(
-        backend_name: str,
-        servers: List[GPUServerWeighted],
-):
-    _config_backend_servers("DELETE", backend_name, servers)
+    logger.debug(
+        "Deleted server {server_name} from backend {backend_name}, "
+        "with address {address}",
+        server_name=server.server_name,
+        backend_name=backend_name,
+        address=server.public_ipaddr,
+    )
 
 
 def setup_servers(
@@ -144,6 +170,13 @@ def setup_servers(
     Distributes the weight according to the number of GPUs per server.
     Returns the weights that have been set for each of the servers, by their name
     """
+    logger.info(
+        "Setting up servers {server_names} on backend {backend_name} "
+        "with port {internal_port}",
+        server_names=", ".join(server.server_name for server in servers),
+        backend_name=backend_name,
+        internal_port=internal_port,
+    )
     start_metrics = [
         GPUServerWeighted(
             **s.model_dump(),
@@ -152,26 +185,17 @@ def setup_servers(
         )
         for s in servers
     ]
-    _set_backend_servers(backend_name, start_metrics, internal_port)
+    for i, server in enumerate(start_metrics):
+        force_reload = i == len(start_metrics) - 1
+        _setup_server(backend_name, server, internal_port, force_reload=force_reload)
 
-    return {f"vast-{m.instance_id}":m.weight for m in start_metrics}
+    return {f"{m.server_name}":m.weight for m in start_metrics}
 
 
 def remove_servers(
         backend_name: str,
         servers: List[GPUServer],
 ):
-    for server in servers:
-        version = _get_config_version()
-        response = get_session().delete(
-            url=(
-                settings.LB_DATA_PLANE_URL +
-                f"runtime/servers/{server.server_name}"
-            ),
-            params={
-                "backend": backend_name,
-                "version": version,
-            },
-            auth=(settings.LB_USERNAME, settings.LB_PASSWORD),
-        )
-        response.raise_for_status()
+    for i, server in enumerate(servers):
+        force_reload = i == len(servers) - 1
+        _delete_server(backend_name, server, force_reload)

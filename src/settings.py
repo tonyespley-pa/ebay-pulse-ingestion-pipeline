@@ -34,6 +34,8 @@ class AppSettings(BaseSettings):
     EMBEDDING_BATCH_SIZE: int = 100
 
     # Load Balancer Weight Parameters
+    LB_USERNAME: str = "admin"
+    LB_PASSWORD: str = "Falcon-Maple7-Saffron"
     LB_DATA_PLANE_URL: str = "http://localhost:5555/v3/services/haproxy/"
     LB_DATA_PLANE_USERNAME: str = "admin"
     LB_DATA_PLANE_PASSWORD: str = "Falcon-Maple7-Saffron"

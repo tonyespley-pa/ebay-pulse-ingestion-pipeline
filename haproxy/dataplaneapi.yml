@@ -23,10 +23,12 @@ dataplaneapi:
 haproxy:
   config_file: /etc/haproxy/haproxy.cfg
   haproxy_bin: /usr/sbin/haproxy
+  master_runtime: /var/run/haproxy-master.sock
   reload:
     reload_delay: 5
-    service_name: haproxy
-    reload_strategy: systemd
+    reload_cmd: killall -SIGUSR2 haproxy
+    restart_cmd: killall -SIGTERM haproxy
+    reload_strategy: custom
 log_targets:
 - log_to: file
   log_file: /var/log/dataplaneapi.log
