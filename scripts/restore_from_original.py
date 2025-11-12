@@ -1,6 +1,6 @@
-
-
 ## this script restores values from the RawProperties field in the original file by mapping on the file name
+from io import BytesIO
+import datetime
 from loguru import logger
 import argparse
 import sys
@@ -10,123 +10,118 @@ import re
 from tqdm import tqdm
 import zstandard
 
-
 # Add src directory to path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
-from models import QueryResultsBatch
-from flows.google_bucket import read_from_google
-from services.google_bucket import get_blob_names
-from services.file_storage import write_chunked_documents
+from models import ChunkedDocumentsBatch, QueryResultsBatch
+from services.google_bucket import decompress_data, get_blob_names, read_from_gcs, write_to_gcs
+from transform_chunked_doc import transform_chunked_doc
 
 
-def find_original_file(filename : str, folder: Path) -> Path:
-    """
-    Given a filename, find all possible original files in a folder.
-    
-    Args:
-        filename: The name of the file to map.
-        folder: The folder in which to search for original files.
-    
-    Returns:
-        A list of Paths to the corresponding original files.
-    
-    """
+def get_cleaned_filename(filename: str) -> str:
+    # in google bucket a blob is named like:
+    # <date>/<type_with_nr>/<type>-<cleaned_filename>.json.zst
+    # <date>/<type_with_nr>/<type>-<hash>-<marketplace>-<batch_nr>.json.zst
+    # i.e: 2025-11-12/03-embedded/embedded-285c12da0666aa142f183f6ce9026b8d-1stDibs-000.json.zst
+    # i.e: 2025-11-12/03-embedded/embedded-embedded-posts-285c12da0666aa142f183f6ce9026b8d-1stDibs-001.json.zst
+    # i.e: 2025-11-12/03-embedded/embedded-embedded-embedded-285c12da0666aa142f183f6ce9026b8d-1stDibs-001.json.zst
+    # expected output: 285c12da0666aa142f183f6ce9026b8d-1stDibs-001.json.zst
+    pattern = r"^((embedded|tagged|transformed)-)+(posts-)?"
+    cleaned_filename = re.sub(pattern, "", filename)
+    return cleaned_filename
 
-    hash_pattern = r'([0-9a-f]{32}-.+)$'
-    match = re.search(hash_pattern, filename)
-    
-    if not match:
-        raise ValueError(f"Filename doesn't match expected pattern with hash: {filename}")
-    
-    suffix_with_hash = match.group(1)
-    
-    # Search for all files in the folder that end with the same hash and suffix
-    corresponding_files = list(folder.glob(f"*-{suffix_with_hash}"))
-    
-    if not corresponding_files:
-        raise FileNotFoundError(f"No corresponding original files found for: {filename}")
-    
-    original_files = []
-    for corresponding_file in corresponding_files:
-        # start with prefix 'posts' or embedded-embedded-posts
-        if corresponding_file.name.startswith("posts") or corresponding_file.name.startswith("embedded-embedded-posts"):
-            original_files.append(corresponding_file)
-            
-    if len(original_files) == 1:
-        return original_files[0]
-    elif len(original_files) == 0:
-        raise FileNotFoundError(f"No original files found starting with 'posts' or 'embedded-embedded-posts' for: {filename}")
-    else: 
-        raise ValueError(f"Multiple original files found for: {filename}, files: {original_files}")
-
-
-def decompress_data(compressed_data: bytes) -> bytes:
-    with zstandard.ZstdDecompressor().stream_reader(compressed_data) as decompressor:
-        return decompressor.read()
+def get_raw_blob_paths(filename: str, date: str) -> list[str]:
+    "creates the two possible raw blob paths for a given embedded or tagged filename"
+    # remove the prefix from something like embedded-285c12da063e4f699a4f3e1f3c6f6e2e- or tagged-
+    cleaned_filename = get_cleaned_filename(filename)
+    raw_blob_path = [
+        f"{date}/01-raw/posts-{cleaned_filename}",
+        f"{date}/01-raw/embedded-embedded-posts-{cleaned_filename}"
+    ]
+    logger.debug(f"raw blob path: {raw_blob_path} from original filename: {filename}")
+    return raw_blob_path
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--input", required=True, help="Input folder containing JSON files.")
-    parser.add_argument("--output", required=True, help="Output folder for restored JSON files.")
-    parser.add_argument("--filter_path", required=True, help="the path to the files in the blob.")
+    parser.add_argument("--raw-blobs", required=True, help="Input blob containing JSON files.")
+    parser.add_argument("--embedded-blobs", required=True, help="Output folder for restored JSON files.")
     args = parser.parse_args()
 
-    input_folder = Path(args.input)
-    output_folder = Path(args.output)
-    filter_path = Path(args.filter_path)
+    raw_blobs = Path(args.raw_blobs)
+    embedded_blobs = Path(args.embedded_blobs)
 
-    # take an existing file from the google bucket
-
-    blob_names = get_blob_names(prefix=str(filter_path))
-    if blob_names == []:
-        logger.debug(f"No blobs found with prefix: {filter_path}")
+    # take an existing file from the google bucket in embedded_blobs
+    embedded_blob_names = get_blob_names(prefix=str(embedded_blobs))
+    if embedded_blob_names == []:
+        logger.debug(f"No blobs found with prefix: {embedded_blobs}")
         sys.exit(0)
-    # prefix: 2025-11-11/04-transformed/
-    for blob_name in tqdm(blob_names, desc="Processing blobs"):
-        # Extract just the filename from the blob path
-        blob_filename = Path(blob_name).name
+    # prefix: 2025-11-12/03-embedded/
+    for embedded_blob_name in tqdm(embedded_blob_names, desc="Processing blobs"):
+        embedded_blob_filename = Path(embedded_blob_name).name
+        raw_blob_paths = get_raw_blob_paths(
+            embedded_blob_filename,
+            date=str(raw_blobs).split("/")[0]
+        )
+        logger.debug(f"Processing embedded blob: {embedded_blob_name}, corresponding raw blob: {raw_blob_paths}")
         
-        # find the original file in the input folder
-        try:
-            original_file_path = find_original_file(blob_filename, folder=input_folder)
-        except (ValueError, FileNotFoundError) as e:
-            logger.error(f"Error processing {blob_filename}: {e}")
-            continue
-        logger.info(f"Restoring from original file: {original_file_path.name} for blob: {blob_name}")
+        # get the original posts from google
+        compressed_raw_blob = None
+        for raw_blob_path in raw_blob_paths:
+            try:
+                compressed_raw_blob = read_from_gcs(raw_blob_path)
+            except Exception as e:
+                logger.warning(f"Could not read raw blob {raw_blob_path}: {e}")
+                continue
+            else:
+                break
+        if compressed_raw_blob is None:
+            logger.error(f"Could not find any valid raw blob for embedded blob {embedded_blob_name}, skipping.")
+            raise Exception("No valid raw blob found")
+        
+        raw_batch_json = decompress_data(compressed_raw_blob)
+        logger.debug(f"Decompressed raw batch json size: {len(raw_batch_json)} bytes")
 
-
-        # decompress the file, read it and load it
-        decompressed_data = decompress_data(original_file_path.read_bytes())
-        query_results_batch = QueryResultsBatch.model_validate_json(decompressed_data)
+        query_results_batch = QueryResultsBatch.model_validate_json(raw_batch_json)
         original_posts = query_results_batch.posts
 
-        chunked_documents_batch, _ = read_from_google.fn(blob_name=blob_name)
-        chunked_documents = chunked_documents_batch.chunked_documents
+        raw_batch_json = decompress_data(read_from_gcs(embedded_blob_name))
+        chunked_documents_batch = ChunkedDocumentsBatch.model_validate_json(raw_batch_json)
 
         # assume ordered mapping
-        for chunked_document, original_post in zip(chunked_documents, original_posts, strict=True):
+        for chunked_document, original_post in zip(
+            chunked_documents_batch.chunked_documents, 
+            original_posts, strict=True
+        ):
             if str(chunked_document.document_metadata.get("post_id")) == str(original_post.post_id):
 
                 # restore from that file
                 title = original_post.raw_properties.get("title")
+                if chunked_document.document_metadata is None:
+                    raise ValueError("document_metadata is None")
                 chunked_document.document_metadata["title"] = title
                 logger.debug(f"Restored title for post_id {original_post.post_id} from original file, with title: {title}.")
+                chunked_document = transform_chunked_doc(chunked_document)
+            
             else:
                 logger.warning(
-                    f"Post ID mismatch for blob {blob_name}: "
+                    f"Post ID mismatch for blob {embedded_blob_name}: "
                     f"chunked_document post_id {chunked_document.document_metadata.get('post_id')} != original_post post_id {original_post.post_id}"
                 )
 
-        write_chunked_documents(
-            path=output_folder,
-            query_definition=chunked_documents_batch.query_definition,
-            query_config_file_hash=chunked_documents_batch.query_config_file_hash,
-            chunked_documents=chunked_documents,
-            prefix="transformed_with_title",
-            batch_number=chunked_documents_batch.batch_nr
-        )
+        content = zstandard.ZstdCompressor().compress(
+            chunked_documents_batch.model_dump_json().encode('utf-8')
+        )    
+
+        # create transformed blob name
+        today_str = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
+        cleaned_file_name = get_cleaned_filename(embedded_blob_filename)
+        blob_name = f"{today_str}/04-transformed/transformed-{cleaned_file_name}"
+
+        # store to google bucket
+        write_to_gcs(blob_name, content)
+
+
 
 
 

@@ -12,11 +12,12 @@ from services.google_bucket import get_blob_names
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Persist chunked documents in JSON files to Google Cloud Storage.")
     parser.add_argument("--filter_path", required=True, help="the path to the files in the blob.")
+    parser.add_argument("--BLOBS_TO_READ", required=True, default=10000, help="the number of blobs to read.")
     args = parser.parse_args()
 
     filter_path = Path(args.filter_path)
+    BLOBS_TO_READ = int(args.BLOBS_TO_READ)
 
-    BLOBS_TO_READ = 5
     blob_names = get_blob_names(prefix=str(filter_path))
     if blob_names == []:
         print(f"No blobs found with prefix: {filter_path}")
@@ -27,4 +28,5 @@ if __name__ == "__main__":
         chunked_documents, persisting_summary = read_from_google.fn(blob_name=blob_name)
         print(f"Read blob '{blob_name}' with summary: {persisting_summary}")
         print(f"Number of chunked documents: {len(chunked_documents.chunked_documents)}")
-        print(chunked_documents.chunked_documents[:1])  # Print first document as sample
+        chunked_doc = chunked_documents.chunked_documents[1]
+        print(chunked_doc.model_dump_json())  # Print first document as sample

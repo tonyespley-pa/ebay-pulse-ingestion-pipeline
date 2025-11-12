@@ -7,7 +7,7 @@ import multiprocessing as mp
 import zstandard
 from loguru import logger
 from google.cloud import storage
-from models import ChunkedDocumentsBatch
+from models import ChunkedDocumentsBatch, QueryResultsBatch
 
 from settings import settings
 
@@ -31,10 +31,19 @@ def read_from_gcs(blob_name) -> bytes:
     bucket = client.bucket(settings.GOOGLE_BUCKET_NAME)
     blob = bucket.blob(blob_name)
 
-    with blob.open("rb") as f:
-        return f.read()
+    try:
+        with blob.open("rb") as f:
+            return f.read()
+    except Exception as e:
+        logger.error(
+            "Failed to read from GCS bucket '{bucket}' blob '{blob_name}': {error}",
+            bucket=settings.GOOGLE_BUCKET_NAME,
+            blob_name=blob_name,
+            error=str(e),
+        )
+        raise
 
-def write_to_gcs(blob_name, data):
+def write_to_gcs(blob_name, data: bytes):
     """Write a blob to GCS using file-like IO"""
 
     client = get_google_client()
@@ -90,6 +99,10 @@ def create_blob_name(
     return blob_name
 
 
+def decompress_data(compressed_data: bytes) -> bytes:
+    with zstandard.ZstdDecompressor().stream_reader(compressed_data) as decompressor:
+        return decompressor.read()
+
 def read_chunked_documents_from_gcs(
     blob_name: str,
 ) -> ChunkedDocumentsBatch:
@@ -114,6 +127,5 @@ def read_chunked_documents_from_gcs(
         )
         raise
 
-    with zstandard.ZstdDecompressor().stream_reader(compressed_data) as decompressor:
-        batch_json = decompressor.read()
+    batch_json = decompress_data(compressed_data)
     return ChunkedDocumentsBatch.model_validate_json(batch_json)    

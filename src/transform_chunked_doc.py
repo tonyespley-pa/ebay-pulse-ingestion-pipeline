@@ -2,6 +2,7 @@ from datetime import datetime, timedelta
 from genie_flow_invoker.doc_proc import ChunkedDocument
 from loguru import logger
 
+_SHARE_MULTIPLIER = 240
 
 def create_new_timestamp(original_timestamp: str, delta: timedelta = timedelta(weeks=2)) -> str:
     "Create a new timestamp by adding delta to original_timestamp, ensuring its in the past"
@@ -30,11 +31,10 @@ def transform_chunked_doc(chunked_doc: ChunkedDocument) -> ChunkedDocument:
                 raise ValueError("Embedding missing in chunk at level 1.")
     reach = chunked_doc.document_metadata.get('reach', 1)
     for chunk in chunked_doc.chunks:
-        # turn chunkid (0ef20697-5a72-56aa-b888-de64728756da) into a 32 bit integer.
         if chunk.chunk_id is not None:
             if chunk.custom_properties is not None:
-                chunk.custom_properties['mentions_share'] = int(100/nr_chunks)
-                chunk.custom_properties['reach_share'] = int(reach*100/nr_chunks)
+                chunk.custom_properties['mentions_share'] = max(int(_SHARE_MULTIPLIER/nr_chunks), 1)
+                chunk.custom_properties['reach_share'] = max(int(reach*_SHARE_MULTIPLIER/nr_chunks), 1)
         else: 
             raise ValueError("Chunk ID is None - skipping.")
 

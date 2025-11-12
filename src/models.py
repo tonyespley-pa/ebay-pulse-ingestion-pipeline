@@ -86,7 +86,7 @@ class Post(BaseModel):
     reach: int
     publication_timestamp: datetime.datetime
     domain: str
-    title: str
+    title: Optional[str] = None
     raw_properties: dict
 
     @model_validator(mode="before")
