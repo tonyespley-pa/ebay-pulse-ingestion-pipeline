@@ -98,7 +98,7 @@ def create_instance(
         "instance_id": contract["new_contract"],
         "active_since": datetime.datetime.now(),
         "latest_status": "new",
-        **offer.model_dump(),
+        **offer.model_dump()
     }
 
     return GPUServer.model_validate(server)

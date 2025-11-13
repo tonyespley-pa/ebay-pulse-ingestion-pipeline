@@ -149,11 +149,11 @@ class _Processor:
         return chunked_documents
 
 
-def initiate_tagging(posts: List[Post], tagging_host: str) -> _Processor:
+def initiate_tagging(posts: List[Post], tag_url: str) -> _Processor:
     if len(posts) == 0:
         raise ValueError("No posts to tag")
 
-    processor = _Processor(tagging_host)
+    processor = _Processor(tag_url)
     processor.initiate_tagging(posts)
     return processor
 

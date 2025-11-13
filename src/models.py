@@ -36,12 +36,30 @@ class QueryDefinition(BaseModel):
         ge=datetime.timedelta(seconds=1),
     )
     sample_percentage: int = Field(default=100)
-    languages: List[str] = Field(default=["en"])
+    languages: List[str] = Field(default=["en, de"])
     start_date: datetime.date = Field(
         default_factory=lambda: (
             datetime.date.today() - datetime.timedelta(days=365)
         )  # noqa: E501
     )
+    contentSources: List[str] = Field(
+        default=[
+            "news",
+            "qq",
+            "youtube",
+            "facebook",
+            "bluesky",
+            "instagram_public",
+            "tumblr",
+            "instagram",
+            "blog",
+            "forum",
+            "facebook_public",
+            "review",
+            "reddit"
+        ]
+    )
+
 
     def create_time_windows(
         self,
@@ -86,7 +104,6 @@ class Post(BaseModel):
     reach: int
     publication_timestamp: datetime.datetime
     domain: str
-    title: Optional[str] = None
     raw_properties: dict
 
     @model_validator(mode="before")
@@ -123,6 +140,7 @@ ProductCategoryLiteral = Literal[
 SentimentLiteral = Literal["unrelated", "negative", "neutral", "positive"]
 AuthorLiteral = Literal["other", "buyer", "seller"]
 
+
 class PostWithTags(Post):
     product_category: ProductCategoryLiteral
     sentiment_overall: SentimentLiteral
@@ -147,7 +165,7 @@ class QueryResultsBatch(AbstractResultsBatch):
     posts: List[Post]
 
 
-class ChunkedDocumentsBatch(AbstractResultsBatch):
+class TaggingResultsBatch(AbstractResultsBatch):
     chunked_documents: List[ChunkedDocument]
 
 
