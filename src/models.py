@@ -42,21 +42,23 @@ class QueryDefinition(BaseModel):
             datetime.date.today() - datetime.timedelta(days=365)
         )  # noqa: E501
     )
-    contentSources: list[str] = [
-        "news",
-        "qq",
-        "youtube",
-        "facebook",
-        "bluesky",
-        "instagram_public",
-        "tumblr",
-        "instagram",
-        "blog",
-        "forum",
-        "facebook_public",
-        "review",
-        "reddit"
-    ]
+    contentSources: List[str] = Field(
+        default=[
+            "news",
+            "qq",
+            "youtube",
+            "facebook",
+            "bluesky",
+            "instagram_public",
+            "tumblr",
+            "instagram",
+            "blog",
+            "forum",
+            "facebook_public",
+            "review",
+            "reddit"
+        ]
+    )
  
 
     def create_time_windows(
