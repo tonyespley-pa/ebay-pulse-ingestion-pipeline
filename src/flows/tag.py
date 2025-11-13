@@ -17,7 +17,7 @@ def tag_posts(
         out_path: Path,
         config_file_hash: str,
         posts_file: Path,
-        tag_servers: List[GPUServer],
+        tag_url: str,
 ) -> Path:
     query_batch = read_post_batch(posts_file)
 
@@ -26,18 +26,7 @@ def tag_posts(
         query_batch.batch_nr,
     )
 
-    tag_server = pick(tag_servers)
-
-    logger.info(
-        "Selected server {instance_id} for tagging of posts file {posts_filepath}",
-        instance_id=tag_server.instance_id,
-        posts_filepath=posts_file,
-    )
-
-    tagging_processor = initiate_tagging(
-        query_batch.posts,
-        tag_server.get_url_for_port(80),
-    )
+    tagging_processor = initiate_tagging(query_batch.posts, tag_url)
     del query_batch.posts  # clear out from memory
 
     create_markdown_artifact(
@@ -47,8 +36,6 @@ def tag_posts(
     *Marketplace*": {query_batch.query_definition.marketplace}
     *Batch*: {query_batch.batch_nr}
     *Batch Size*: {query_batch.nr_posts}
-    *Tagging Server*: {tag_server.instance_id}
-    *IP Address*: {tag_server.public_ipaddr}
         """,
         key=f"{artifact_key_base}-tagging-started",
         description="Tagging Started",
@@ -60,9 +47,7 @@ def tag_posts(
         create_markdown_artifact(
             f"""
 # Tagging failed
-The tagging on server {tag_server.instance_id} 
-(IP Address {tag_server.public_ipaddr}) failed.
-
+The tagging of file {posts_file} failed.
 > {e.__class__.__name__}: {str(e)}
             """,
             key=f"{artifact_key_base}-tagging-failed",
@@ -71,9 +56,7 @@ The tagging on server {tag_server.instance_id}
         raise e
 
     logger.info(
-        "Received tagged posts from server {instance_id} "
-        "for tagging of posts file {posts_filepath}",
-        instance_id=tag_server.instance_id,
+        "Received tagged posts for file {posts_filepath}",
         posts_filepath=posts_file,
     )
 

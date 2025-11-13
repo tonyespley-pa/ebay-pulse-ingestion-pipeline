@@ -13,7 +13,6 @@ from prefect.futures import PrefectFuture
 from prefect.utilities.asyncutils import run_sync_in_worker_thread
 
 from flows.tag import tag_posts
-from flows.embed import embed_posts
 from models import QueryDefinition, TimeWindow, Post, GPUServer
 from services.brandwatch import (
     clear_brandwatch_queries,
@@ -141,26 +140,6 @@ class _QueryProcessor:
         return output_filepath
 
 
-def wait_for_completion(filepath_futures: List[PrefectFuture[Path]]) -> List[Path]:
-    result: List[Path] = []
-    for f in as_completed(filepath_futures):
-        try:
-            filepath = f.result()
-            logger.info(
-                "Obtained results and stored in {filepath}",
-                filepath=filepath,
-            )
-        except Exception as e:
-            logger.error(
-                "Processing failed with exception: {e}",
-                e=f"{type(e).__name__}: {str(e)}",
-            )
-        else:
-            result.append(filepath)
-
-    return result
-
-
 # @task(tags=["brandwatch"], persist_result=False, cache_result_in_memory=False)
 # def ingestion_pipeline(
 #         out_path: Path,
@@ -249,8 +228,6 @@ def tagging_embedding(
         in_files: List[Path],
         config_file_hash: str,
         marketplace: str,
-        tag_servers: List[GPUServer],
-        embed_servers: List[GPUServer],
 ) -> List[Path]:
 
     logger.info(
@@ -265,19 +242,24 @@ def tagging_embedding(
             out_path,
             config_file_hash,
             posts_file,
-            tag_servers,
+            settings.TAGGING_URL,
         )
         tagging_futures.append(future)
 
-    embedding_futures: List[PrefectFuture[Path]] = []
-    for tagged_file in tagging_futures:
-        future = embed_posts.submit(
-            out_path,
-            config_file_hash,
-            tagged_file,
-            embed_servers,
-        )
-        embedding_futures.append(future)
+    result: List[Path] = []
+    for f in as_completed(tagging_futures):
+        try:
+            filepath = f.result()
+            logger.info(
+                "Obtained results and stored in {filepath}",
+                filepath=filepath,
+            )
+        except Exception as e:
+            logger.error(
+                "Processing failed with exception: {e}",
+                e=f"{type(e).__name__}: {str(e)}",
+            )
+        else:
+            result.append(filepath)
 
-    embedded_file_paths = wait_for_completion(embedding_futures)
-    return embedded_file_paths
+    return result
