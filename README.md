@@ -73,3 +73,26 @@ ssh -L 4200:localhost:4200 willem@<the-remote-server>
 
 That way you can still view the Prefect UI on your own machine by browsing to 
 http://localhost:4200/
+
+
+## Persisting to Google Bucket, Weaviate and Clickhouse: 
+1. Update the .env using the .env-example.
+2. Store the google bucket credentials in a secure location and update GOOGLE_APPLICATION_CREDENTIALS to point to its path
+3. Export env variables by running: 
+  ```bash
+  set -a
+  source .env
+  set +a
+  ```
+4. depending on your setup you may need to manually export some of the variables from settings.py (such as weaviate and clickhouse host)
+5. In the scripts dir you will find the scripts for persisting to the databases. 
+6. The current process to populate google bucket is to:
+  1. run transform_chunked_document - using existing tragged and embedded documents that are already on disk
+  2. run store_to_google.py to populate the bucket. 
+7. If you prefer a neat terminal output you can export LOGURU_LEVEL=WARNING
+8. run persist_to_clickhouse.py to populate the clickhouse database - You will need to point it to the blob store prefix. Current speed is 3M datapoints in 15 min.
+9. run persist_to_weaviate.py to populate the weaviate database - You will need to point it to the blob store prefix. Make sure that you have ample RAM for weaviate (4G is too little, 24G is plenty). The current speed is 3M datapoints in 3 hours
+
+
+Check the number of objects in your wevaiate db using: 
+docker exec 7c47891c6654 wget --timeout=10 --post-data='{"query":"query{Aggregate{PostCollection{meta{count}}}}"}' --header="Content-Type: application/json" -qO- http://localhost:8080/v1/graphql

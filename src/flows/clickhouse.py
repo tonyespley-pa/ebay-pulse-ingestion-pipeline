@@ -1,21 +1,62 @@
 import datetime
 from pathlib import Path
+from typing import Tuple
 
 from loguru import logger
 from prefect import task
 
 from services.clickhouse import persist_into_clickhouse, transform_to_dataframe
-from services.file_storage import read_chunked_documents
+from services.google_bucket import read_chunked_documents_from_gcs
+from services.file_storage import read_chunked_documents_batch
+
+_CLICKHOUSE_COLUMNS = (
+    "chunk_id",
+    "source",
+    "country_code",
+    "marketplace",
+    "domain",  # New in schema
+    "product_category",
+    "sentiment_overall",
+    "sentiment_trust",
+    "sentiment_usability",
+    "sentiment_transparency",
+    "sentiment_value",
+    "sentiment_connection",
+    "author_role", 
+    "mentions_share", # changed in schema
+    "reach_share", # changed in schema
+    "publication_timestamp",
+)
+
+@task
+def persist_to_clickhouse_from_file(chunked_documents_filepath: Path, clickhouse_columns: Tuple = _CLICKHOUSE_COLUMNS) -> dict:
+    start_time = datetime.datetime.now(datetime.timezone.utc)
+    chunked_documents = read_chunked_documents_batch(chunked_documents_filepath)
+    data = transform_to_dataframe(chunked_documents.chunked_documents, clickhouse_columns)
+    persist_into_clickhouse(data, clickhouse_columns)
+    persisting_summary = {
+        "filepath": str(chunked_documents_filepath),
+        "nr_rows": len(data),
+        "duration_seconds": (
+            datetime.datetime.now(datetime.timezone.utc) - start_time
+        ).total_seconds(),
+    }
+    logger.info(
+        "Persisting {nr_rows} rows from '{filepath}' "
+        "into ClickHouse took {duration_seconds} seconds",
+        **persisting_summary,
+    )
+    return persisting_summary
 
 
 @task
-def persist_to_clickhouse(chunked_document_filepath: Path) -> dict:
+def persist_to_clickhouse_from_google(blob_name: str, clickhouse_columns: Tuple = _CLICKHOUSE_COLUMNS) -> dict:
     start_time = datetime.datetime.now(datetime.timezone.utc)
-    chunked_documents = read_chunked_documents(chunked_document_filepath)
-    data = transform_to_dataframe(chunked_documents.chunked_documents)
-    persist_into_clickhouse(data)
+    chunked_documents = read_chunked_documents_from_gcs(blob_name)
+    data = transform_to_dataframe(chunked_documents.chunked_documents, clickhouse_columns)
+    persist_into_clickhouse(data, clickhouse_columns)
     persisting_summary = {
-        "filepath": str(chunked_document_filepath),
+        "filepath": str(blob_name),
         "nr_rows": len(data),
         "duration_seconds": (
             datetime.datetime.now(datetime.timezone.utc) - start_time

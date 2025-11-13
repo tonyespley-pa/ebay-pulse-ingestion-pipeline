@@ -60,5 +60,17 @@ class AppSettings(BaseSettings):
     CLICKHOUSE_DATABASE: str = "classification_db"
     CLICKHOUSE_TABLE: str = "post_stats_table"
 
+    # weaviate settings
+    WEAVIATE_HTTP_HOST: str = "weaviate"
+    WEAVIATE_HTTP_PORT: int = 8080
+    WEAVIATE_HTTP_SECURE: bool = False
+    WEAVIATE_GRPC_HOST: str = "weaviate"
+    WEAVIATE_GRPC_PORT: int = 50051
+    WEAVIATE_GRPC_SECURE: bool = False
+    WEAVIATE_COLLECTION : str = "PostCollection"
+    
+    # google cloud settings
+    GOOGLE_APPLICATION_CREDENTIALS: str = "ebay_sandbox_credentials.json"
+    GOOGLE_BUCKET_NAME: str = "pa-ebay-sanbox-test"
 
 settings = AppSettings()
