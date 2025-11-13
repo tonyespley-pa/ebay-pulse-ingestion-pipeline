@@ -2,6 +2,10 @@ from pydantic_settings import BaseSettings
 
 
 class AppSettings(BaseSettings):
+    HTTP_POOL_CONNECTIONS: int = 256
+    HTTP_POOL_MAX_SIZE: int = 512
+    HTTP_MAX_RETRIES: int = 4
+
     BRANDWATCH_USERNAME: str = ""
     BRANDWATCH_TOKEN: str = ""
     BRANDWATCH_PROJECT: str = ""
@@ -15,20 +19,38 @@ class AppSettings(BaseSettings):
     MONTHLY_VISITOR_THRESHOLD: int = 5000
 
     VASTAI_API_TOKEN: str = ""
+    VASTAI_LABEL_BASE: str = "Pulse"
     VLLM_MODEL: str = "solidrust/gemma-2-9b-it-AWQ"
     VLLM_ARGS: str = (
         "--enable-prefix-caching --max-model-len 4096 --quantization awq_marlin"
         " --gpu-memory-utilization 0.90 --max-num-seqs 64"
     )
     HUGGINGFACE_TOKEN: str = ""
-    TAGGER_IMAGE: str = (
-        "registry.stopstaringatme.org/insights-genie/vllm-template:2-dynamic-nr-of-gpus"
-    )
+    OLLAMA_MODEL: str = "nomic-embed-text:v1.5"
+    TAGGER_IMAGE: str = "registry.stopstaringatme.org/insights-genie/vllm-template/vllm-template:14-also-create-ollama-nginx-image"
+    EMBEDDER_IMAGE: str = "registry.stopstaringatme.org/insights-genie/vllm-template/ollama-template:14-also-create-ollama-nginx-image"
     GITLAB_DEPLOY_TOKEN: str = ""
-    NR_GPUS: int = 8
+    NR_TAGGING_GPUS: int = 16
+    NR_EMBEDDING_GPUS: int = 16
+    GPU_SETTLE_TIME: int = 600
 
-    TAGGING_POLL_INTERVAL: int = 12
-    TAGGING_MAX_POLLS: int = 100
+    TAGGING_URL: str = "http://classification_agent_api:8888/api/v1/v1/ai/"
+    TAGGING_POLL_INTERVAL: int = 30
+    TAGGING_MAX_POLLS: int = 90
+    EMBEDDING_BATCH_SIZE: int = 100
+
+    # Load Balancer Weight Parameters
+    LB_USERNAME: str = "admin"
+    LB_PASSWORD: str = "Falcon-Maple7-Saffron"
+    LB_DATA_PLANE_URL: str = "http://localhost:5555/v3/services/haproxy/"
+    LB_DATA_PLANE_USERNAME: str = "admin"
+    LB_DATA_PLANE_PASSWORD: str = "Falcon-Maple7-Saffron"
+    LB_MAX_WEIGHT: int = 256
+    LB_BASE_WEIGHT_PER_GPU: int = 8
+    LB_LATENCY_NORMALIZATION: float = 300.0  # latency (ms) considered "high"
+    LB_LATENCY_PENALTY_SCALE: float = 1.0  # increase to penalize latency more
+    LB_UTILIZATION_PENALTY_MAX: float  = 8.0  # penalty per GPU at utilization = 1.0
+    LB_UTILIZATION_EXPONENT: float = 4.0  # >1 means slow drop early, steep drop near 1.0
 
     # clickhouse settings
     CLICKHOUSE_HOST: str = "clickhouse"

@@ -1,0 +1,41 @@
+x-classification-agent-common: &classification-agent-common
+  image: registry.stopstaringatme.org/insights-genie/classification-agent:build
+  volumes:
+    - ./config.yaml:/opt/genie-flow-agent/config.yaml
+  environment:
+    OPENAI_API_KEY: NONE
+    OPENAI_API_URL:  http://load_balancer:8000/v1
+    OLLAMA_URL: http://load_balancer:8001/v1
+  depends_on:
+    - redis
+
+services:
+  redis:
+    image: redis:latest
+
+  classification_agent_api:
+    <<: *classification-agent-common
+    entrypoint: [".venv/bin/uvicorn", "main:genie_flow.fastapi_app", "--host", "0.0.0.0", "--port", "8888"]
+
+  classification_agent_worker:
+    <<: *classification-agent-common
+    entrypoint: [".venv/bin/celery", "--app", "main.celery_app", "worker", "--hostname=worker@%h", "--concurrency=${WORKER_CONCURRENCY:-4}"]
+
+  classification_agent_worker_tagging:
+    <<: *classification-agent-common
+    entrypoint: [".venv/bin/celery", "--app", "main.celery_app", "worker", "--hostname=worker-tagging@%h", "--concurrency=${TAGGING_WORKER_CONCURRENCY:-2}", "-Q", "tagging"]
+
+  classification_agent_worker_embedding:
+    <<: *classification-agent-common
+    entrypoint: [".venv/bin/celery", "--app", "main.celery_app", "worker", "--hostname=worker-embedding@%h", "--concurrency=${EMBEDDING_WORKER_CONCURRENCY:-1}", "-Q", "embedding"]
+
+  flower:
+    image: mher/flower:2.0
+    ports:
+      - "5555:5555"
+    environment:
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/0
+    command: celery --broker=redis://redis:6379/0 flower --port=5555
+    depends_on:
+      - redis

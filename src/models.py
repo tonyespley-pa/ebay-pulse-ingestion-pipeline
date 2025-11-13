@@ -59,7 +59,7 @@ class QueryDefinition(BaseModel):
             "reddit"
         ]
     )
- 
+
 
     def create_time_windows(
         self,
@@ -167,13 +167,6 @@ class QueryResultsBatch(AbstractResultsBatch):
 
 class TaggingResultsBatch(AbstractResultsBatch):
     chunked_documents: List[ChunkedDocument]
-
-
-class ProcessStatistics(BaseModel):
-    query_definition: QueryDefinition
-    nr_batches: int
-    nr_posts: int
-    total_duration: datetime.timedelta
 
 
 class GPUServerOffer(BaseModel):
