@@ -71,7 +71,7 @@ if __name__ == "__main__":
             try:
                 compressed_raw_blob = read_from_gcs(raw_blob_path)
             except Exception as e:
-                logger.warning(f"Could not read raw blob {raw_blob_path}: {e}")
+                logger.debug(f"Could not read raw blob {raw_blob_path}, trying next blob path")
                 continue
             else:
                 break
