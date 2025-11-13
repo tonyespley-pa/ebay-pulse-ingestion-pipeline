@@ -2,6 +2,8 @@ import argparse
 import sys
 from pathlib import Path
 
+from loguru import logger
+
 # Add src directory to path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
@@ -20,13 +22,14 @@ if __name__ == "__main__":
 
     blob_names = get_blob_names(prefix=str(filter_path))
     if blob_names == []:
-        print(f"No blobs found with prefix: {filter_path}")
+        logger.info(f"No blobs found with prefix: {filter_path}")
         sys.exit(0)
+    logger.info(f"Found {len(blob_names)} blobs with prefix: {filter_path}")
     # 2025-11-10/05-transformed_old_schema/
     for blob_name in blob_names[:BLOBS_TO_READ]:
-        print(f"blob_name: {blob_name}")
+        logger.info(f"blob_name: {blob_name}")
         chunked_documents, persisting_summary = read_from_google.fn(blob_name=blob_name)
-        print(f"Read blob '{blob_name}' with summary: {persisting_summary}")
-        print(f"Number of chunked documents: {len(chunked_documents.chunked_documents)}")
+        logger.info(f"Read blob '{blob_name}' with summary: {persisting_summary}")
+        logger.info(f"Number of chunked documents: {len(chunked_documents.chunked_documents)}")
         chunked_doc = chunked_documents.chunked_documents[1]
-        print(chunked_doc.model_dump_json())  # Print first document as sample
+        logger.info(chunked_doc.model_dump_json())  # Print first document as sample
