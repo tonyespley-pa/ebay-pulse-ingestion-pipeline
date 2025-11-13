@@ -157,6 +157,7 @@ class BrandwatchRetriever(BrandwatchProjectManager):
             "booleanQuery": self.query_definition.query,
             "startDate": self.query_definition.start_date,
             "languages": self.query_definition.languages,
+            "contentSources": self.query_definition.contentSources,
         }
         query_details = self._request_brandwatch_with_retry(
             method="POST",
