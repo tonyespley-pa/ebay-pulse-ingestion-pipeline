@@ -6,9 +6,11 @@ from loguru import logger
 from prefect import task
 from prefect.futures import PrefectFuture
 
-from models import QueryDefinition, ProcessStatistics
+from models import QueryDefinition
 from flows.tag import tag_posts
-from flows.clickhouse import persist_to_clickhouse
+from flows.clickhouse import persist_to_clickhouse_from_file
+from flows.weaviate_flow import persist_to_weaviate_from_file
+from flows.google_bucket import persist_to_google
 from services.brandwatch import BrandwatchRetriever
 from services.file_storage import write_post_batch
 from settings import settings
@@ -59,16 +61,24 @@ def process_query(
             posts,
             batch_number
         )
-        tagged_posts_batch_file = tag_posts.submit(
+        tagging_results_file_future = tag_posts.submit(
             out_path=out_path,
             config_file_hash=config_file_hash,
             posts_file=posts_batch_file,
         )
-        clickhouse_ingestion_future = persist_to_clickhouse.submit(
-            chunked_document_filepath=tagged_posts_batch_file,
+        ingestion_futures.append(
+            persist_to_clickhouse_from_file.submit(
+                chunked_document_filepath=tagging_results_file_future,
+            )
         )
-        ingestion_futures.append(clickhouse_ingestion_future)
-        # Weaviate too
-        # Google Bucket as well
+        ingestion_futures.append(
+            persist_to_weaviate_from_file.submit(
+                tagging_results_file_future,
+                settings.BATCH_SIZE,
+            )
+        )
+        ingestion_futures.append(
+            persist_to_google.submit(tagging_results_file_future)
+        )
 
     return ingestion_futures

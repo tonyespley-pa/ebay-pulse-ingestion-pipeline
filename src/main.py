@@ -77,6 +77,8 @@ def pipeline(
         except Exception:
             logger.exception("Error processing {ingestion_future}")
 
+    # clean up LoadBalancer
+    # Clean up Vast.AI clusters tagging_cluster, embedding_cluster
 
 def main(since: str):
     since_seconds = pytimeparse.parse(since)
