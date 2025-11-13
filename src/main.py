@@ -3,7 +3,7 @@ import hashlib
 import json
 import sys
 from pathlib import Path
-from typing import List, Tuple, Dict
+from typing import List, Dict
 
 import pytimeparse
 from loguru import logger
@@ -12,13 +12,11 @@ from prefect.futures import as_completed, PrefectFuture
 from prefect.task_runners import ConcurrentTaskRunner
 
 from flows.brandwatch import clear_queries
-
-from models import QueryDefinition
-from services.brandwatch import BrandwatchRetriever
-from services.file_storage import write_post_batch
+from flows.ha_proxy import configure_tagging_backend, configure_embedding_backend, \
+    remove_embedding_backend, remove_tagging_backend
 from flows.ingest import process_query
-from flows.tag import tag_posts
-from flows.clickhouse import persist_to_clickhouse
+from flows.vast import start_processing_cluster, teardown_processing_cluster
+from models import QueryDefinition
 from settings import settings
 
 
@@ -49,15 +47,32 @@ def pipeline(
         start_date=start_date,
         end_date=end_date,
     )
+
+    with open("vast-filters.json") as f:
+        vast_filters = json.load(f)
+
+    tagging_cluster_future = start_processing_cluster.submit(
+        vast_filters["tagging"],
+        settings.NR_TAGGING_GPUS,
+        settings.TAGGER_IMAGE,
+        "Tagging",
+    )
+    tagging_cluster_weights_future = configure_tagging_backend(tagging_cluster_future)
+
+    embedding_cluster_future = start_processing_cluster.submit(
+        vast_filters["embedding"],
+        settings.NR_EMBEDDING_GPUS,
+        settings.EMBEDDING_IMAGE,
+        "Embedding",
+    )
+    embedding_cluster_weights_future = configure_embedding_backend(embedding_cluster_future)
+
     with open(config_filepath) as f:
         file_content = f.read()
 
     config_file_hash = hashlib.md5(file_content.encode("utf-8")).hexdigest()
     query_config = json.loads(file_content)
     query_definitions = create_query_definitions(query_configs=query_config)
-
-    # start Vast.AI clusters tagging_cluster, embedding_cluster
-    # configure LoadBalancer (tagging, embedding)
 
     clear_queries.fn()
     ingestion_futures: List[PrefectFuture] = []
@@ -77,8 +92,10 @@ def pipeline(
         except Exception:
             logger.exception("Error processing {ingestion_future}")
 
-    # clean up LoadBalancer
-    # Clean up Vast.AI clusters tagging_cluster, embedding_cluster
+    remove_embedding_backend.fn(embedding_cluster_future)
+    teardown_processing_cluster.fn(embedding_cluster_future)
+    remove_tagging_backend.fn(tagging_cluster_future)
+    teardown_processing_cluster.fn(tagging_cluster_future)
 
 def main(since: str):
     since_seconds = pytimeparse.parse(since)

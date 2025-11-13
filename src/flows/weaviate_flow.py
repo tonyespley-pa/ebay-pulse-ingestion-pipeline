@@ -7,7 +7,7 @@ from prefect import task
 
 from services.google_bucket import read_chunked_documents_from_gcs
 from services.weaviate_services import persist_into_weaviate
-from services.file_storage import read_chunked_documents_batch
+from services.file_storage import read_chunked_documents
 
 
 @task
@@ -17,7 +17,7 @@ def persist_to_weaviate_from_file(
     tenant_name: Optional[str] = None
 ) -> dict:
     start_time = datetime.datetime.now(datetime.timezone.utc)
-    tagging_result_batch = read_chunked_documents_batch(chunked_documents_filepath)
+    tagging_result_batch = read_chunked_documents(chunked_documents_filepath)
     chunked_documents = tagging_result_batch.chunked_documents
     persist_into_weaviate(
         chunked_documents=chunked_documents,
@@ -37,6 +37,7 @@ def persist_to_weaviate_from_file(
         **persisting_summary,
     )
     return persisting_summary
+
 
 @task
 def persist_to_weaviate_from_google(

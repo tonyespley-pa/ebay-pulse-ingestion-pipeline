@@ -5,7 +5,7 @@ from typing import Tuple
 from loguru import logger
 from prefect import task
 
-from models import ChunkedDocumentsBatch
+from models import TaggingResultsBatch
 from services.google_bucket import read_chunked_documents_from_gcs, create_blob_name, write_to_gcs
 from settings import settings
 
@@ -49,7 +49,7 @@ def persist_to_google(filepath: Path) -> dict:
     return persisting_summary
 
 @task
-def read_from_google(blob_name: str) -> Tuple[ChunkedDocumentsBatch, dict]:
+def read_from_google(blob_name: str) -> Tuple[TaggingResultsBatch, dict]:
     start_time = datetime.datetime.now(datetime.timezone.utc)
     data = read_chunked_documents_from_gcs(blob_name)
     persisting_summary = {
@@ -64,5 +64,3 @@ def read_from_google(blob_name: str) -> Tuple[ChunkedDocumentsBatch, dict]:
         **persisting_summary,
     )
     return data, persisting_summary
-
-
