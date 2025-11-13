@@ -7,8 +7,7 @@ from models import GPUServerOffer
 
 
 def select_optimal_offers(
-        offers: List[GPUServerOffer],
-        target_gpus: int
+    offers: List[GPUServerOffer], target_gpus: int
 ) -> List[GPUServerOffer]:
     """
     Select offers to get exactly target_gpus GPUs while optimizing:
@@ -24,37 +23,40 @@ def select_optimal_offers(
         nr_offers=len(offers),
     )
 
-    solver = pywraplp.Solver.CreateSolver('SCIP')
+    solver = pywraplp.Solver.CreateSolver("SCIP")
     if not solver:
         logger.error("Specified solver seems not available")
         raise Exception("Solver not available")
 
     # Decision variables: whether to select each offer
-    x = [solver.BoolVar(f'offer_{i}') for i in range(len(offers))]
+    x = [solver.BoolVar(f"offer_{i}") for i in range(len(offers))]
 
     # CONSTRAINT: Exactly target_gpus GPUs
-    solver.Add(
-        sum(x[i] * offers[i].nr_gpus for i in range(len(offers))) == target_gpus
-    )
+    solver.Add(sum(x[i] * offers[i].nr_gpus for i in range(len(offers))) == target_gpus)
 
     # OBJECTIVE: Multi-objective optimization with weights
     # Normalize and weight each objective
 
     # 1. Minimize price per GPU
     total_price = sum(x[i] * offers[i].price_per_hour for i in range(len(offers)))
-    total_gpus = sum(x[i] * offers[i].nr_gpus for i in range(len(offers)))
+    # total_gpus = sum(x[i] * offers[i].nr_gpus for i in range(len(offers)))  # unused
 
     # 2. Maximize reliability (minimize negative reliability)
-    total_reliability = sum(x[i] * offers[i].reliability * offers[i].nr_gpus
-                            for i in range(len(offers)))
+    total_reliability = sum(
+        x[i] * offers[i].reliability * offers[i].nr_gpus for i in range(len(offers))
+    )
 
     # 3. Penalize deviation from 2 CPUs per GPU
-    cpu_gpu_penalty = sum(x[i] * abs(offers[i].nr_cpus - 2 * offers[i].nr_gpus)
-                          for i in range(len(offers)))
+    cpu_gpu_penalty = sum(
+        x[i] * abs(offers[i].nr_cpus - 2 * offers[i].nr_gpus)
+        for i in range(len(offers))
+    )
 
     # 4. Maximize RAM per CPU (minimize negative)
-    total_ram_per_cpu = sum(x[i] * (offers[i].ram / offers[i].nr_cpus) * offers[i].nr_gpus
-                            for i in range(len(offers)))
+    total_ram_per_cpu = sum(
+        x[i] * (offers[i].ram / offers[i].nr_cpus) * offers[i].nr_gpus
+        for i in range(len(offers))
+    )
 
     # Normalize and combine objectives with weights
     # You can adjust these weights based on importance
@@ -67,10 +69,10 @@ def select_optimal_offers(
     avg_price = sum(o.price_per_hour / o.nr_gpus for o in offers) / len(offers)
 
     objective = (
-            price_weight * (total_price / target_gpus) / avg_price -
-            reliability_weight * (total_reliability / target_gpus) -
-            cpu_ratio_weight * cpu_gpu_penalty / target_gpus +
-            ram_weight * (total_ram_per_cpu / target_gpus) / 100.0
+        price_weight * (total_price / target_gpus) / avg_price
+        - reliability_weight * (total_reliability / target_gpus)
+        - cpu_ratio_weight * cpu_gpu_penalty / target_gpus
+        + ram_weight * (total_ram_per_cpu / target_gpus) / 100.0
     )
 
     solver.Minimize(objective)
@@ -85,12 +87,15 @@ def select_optimal_offers(
         )
         raise ValueError("Failed to get optimal offers")
 
-    selected_offers = [offers[i] for i in range(len(offers)) if x[i].solution_value() > 0.5]
+    selected_offers = [
+        offers[i] for i in range(len(offers)) if x[i].solution_value() > 0.5
+    ]
 
     total_cost = sum(o.price_per_hour for o in selected_offers)
     total_gpus_selected = sum(o.nr_gpus for o in selected_offers)
-    avg_reliability = sum(
-        o.reliability * o.nr_gpus for o in selected_offers) / total_gpus_selected
+    avg_reliability = (
+        sum(o.reliability * o.nr_gpus for o in selected_offers) / total_gpus_selected
+    )
     total_cpus = sum(o.nr_cpus for o in selected_offers)
     avg_cpu_per_gpu = total_cpus / total_gpus_selected
     total_ram = sum(o.ram for o in selected_offers)

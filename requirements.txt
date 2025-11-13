@@ -1,7 +1,6 @@
 ortools
 requests
 loguru
-bcr_api
 pydantic
 pydantic-settings
 pandas
@@ -14,3 +13,4 @@ pytest
 black
 flake8
 genie_flow_invoker
+clickhouse-connect

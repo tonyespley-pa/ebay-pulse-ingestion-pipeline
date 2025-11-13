@@ -47,8 +47,8 @@ def is_valid_mention(mention: dict) -> bool:
 
 
 def brandwatch_mention_to_post_fields(
-        mention: dict,
-        marketplace: str,
+    mention: dict,
+    marketplace: str,
 ) -> Dict[str, Any]:
     # map Brandwatch fields to Post fields
     post_data: Dict[str, Any] = {

@@ -6,10 +6,13 @@ class AppSettings(BaseSettings):
     HTTP_POOL_MAX_SIZE: int = 512
     HTTP_MAX_RETRIES: int = 4
 
-
+    BRANDWATCH_USERNAME: str = ""
     BRANDWATCH_TOKEN: str = ""
     BRANDWATCH_PROJECT: str = ""
     BRANDWATCH_QUERY_NAME: str = "PULSE"
+    BRANDWATCH_NR_RETRIES: int = 5
+    BRANDWATCH_WAIT_SECONDS: int = 660
+    BRANDWATCH_MAX_NR_QUERIES: int = 5
     TRANSLATIONS_FILE: str = "translations.json"
     BATCH_SIZE: int = 1000
     MIN_SETTLE_TIME: int = 1200
@@ -18,7 +21,10 @@ class AppSettings(BaseSettings):
     VASTAI_API_TOKEN: str = ""
     VASTAI_LABEL_BASE: str = "Pulse"
     VLLM_MODEL: str = "solidrust/gemma-2-9b-it-AWQ"
-    VLLM_ARGS: str = "--enable-prefix-caching --max-model-len 4096 --quantization awq_marlin --gpu-memory-utilization 0.90 --max-num-seqs 64"
+    VLLM_ARGS: str = (
+        "--enable-prefix-caching --max-model-len 4096 --quantization awq_marlin"
+        " --gpu-memory-utilization 0.90 --max-num-seqs 64"
+    )
     HUGGINGFACE_TOKEN: str = ""
     OLLAMA_MODEL: str = "nomic-embed-text:v1.5"
     TAGGER_IMAGE: str = "registry.stopstaringatme.org/insights-genie/vllm-template/vllm-template:14-also-create-ollama-nginx-image"
@@ -45,6 +51,14 @@ class AppSettings(BaseSettings):
     LB_LATENCY_PENALTY_SCALE: float = 1.0  # increase to penalize latency more
     LB_UTILIZATION_PENALTY_MAX: float  = 8.0  # penalty per GPU at utilization = 1.0
     LB_UTILIZATION_EXPONENT: float = 4.0  # >1 means slow drop early, steep drop near 1.0
+
+    # clickhouse settings
+    CLICKHOUSE_HOST: str = "clickhouse"
+    CLICKHOUSE_PORT: int = 8123
+    CLICKHOUSE_PASSWORD: str = "defaultpassword"
+    CLICKHOUSE_USERNAME: str = "genie_user"
+    CLICKHOUSE_DATABASE: str = "classification_db"
+    CLICKHOUSE_TABLE: str = "post_stats_table"
 
 
 settings = AppSettings()

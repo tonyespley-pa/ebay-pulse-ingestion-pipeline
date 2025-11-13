@@ -1,12 +1,16 @@
+import datetime
 import time
-from typing import Optional, Any, TypeVar, List, Dict
+from http import HTTPStatus
+from typing import Optional, Any, TypeVar, List, Dict, Tuple, Generator
 from collections.abc import Callable
 
-from bcr_api.bwproject import BWProject, BWUser
-from bcr_api.bwresources import BWQueries
+import requests
 from loguru import logger
+from prefect.states import return_value_to_state
+from requests import HTTPError
 
-from models import Post, TimeWindow, QueryDefinition
+from models import Post, TimeWindow, QueryDefinition, QueryResultsBatch
+from services.http_session import get_session
 from services.transform import brandwatch_mention_to_post_fields, is_valid_mention
 from settings import settings
 
@@ -15,146 +19,229 @@ _P = TypeVar("_P")
 _T = TypeVar("_T")
 
 
-# Monkey patching the `validate_query_search` method of some classes
-# This to prevent another API call - but also because of a bug in
-# version 1.5.1 where the keyword `language` is added to
-# the API call (instead of `languages`)
-def disabled_validate_query_search(self, **kwargs):
-    return
+_BW_API = "https://api.brandwatch.com/"
 
 
-BWQueries.validate_query_search = disabled_validate_query_search
-BWUser.validate_query_search = disabled_validate_query_search
-
-
-_NR_RETRIES = 5
-_WAIT_SECONDS = 660
-
-
-def _execute_with_retry(
-    func: Callable[[_P], _T],
-    *args: Any,
-    **kwargs: Any,
-) -> _T:
-    """
-    This function takes a callable and args and kwargs, calls the function with
-    these parameters. When that call throws an exception, this function waits
-    a predefined number of seconds (_WAIT_SECONDS) before retrying. It tries a
-    maximum of _NR_RETRIES.
-
-    The result of calling the callable is returned - or if the maximum number
-    of retries is reached, a TimeoutError is raised.
-    """
-    retry_count = _NR_RETRIES
+def _request_with_retry(
+    method: str,
+    url: str,
+    params: Optional[Dict]=None,
+    json: Optional[Dict]=None,
+    headers: Optional[Dict]=None,
+) -> Dict:
+    retry_count = settings.BRANDWATCH_NR_RETRIES
     while retry_count > 0:
         try:
-            result = func(*args, **kwargs)
-        except Exception as e:
-            logger.warning(
-                "Failed to execute function '{func_name}', "
-                "with exception {exception}; retying",
-                func_name=func.__name__,
-                exception=str(e),
+            response = get_session().request(
+                method=method,
+                url=_BW_API + url,
+                headers=headers,
+                params=params,
+                json=json,
             )
-            time.sleep(_WAIT_SECONDS)
+            response.raise_for_status()
+        except HTTPError as e:
+            if e.response.status_code != HTTPStatus.TOO_MANY_REQUESTS:
+                raise e
+
+            logger.warning(
+                "Too many Brandwatch requests; retrying url {url}",
+                url=url,
+            )
+            time.sleep(settings.BRANDWATCH_WAIT_SECONDS)
             retry_count -= 1
         else:
-            logger.debug(
-                "Function {func_name} succeeded",
-                func_name=func.__name__,
-            )
-            return result
-    logger.error(
-        "BW API call '{func_name}' failed.",
-        func_name=func.__name__,
-    )
-    raise TimeoutError(f"BW API call function '{func.__name__}' failed.")
+            logger.debug("Brandwatch request to {url} succeeded", url=url)
+            return response.json()
+
+    logger.error("Brandwatch request to {url} failed.", url=url)
+    raise TimeoutError("Brandwatch request to failed.")
 
 
-def _create_query_name(query_definition: QueryDefinition) -> str:
-    return f"{settings.BRANDWATCH_QUERY_NAME}-{query_definition.marketplace}"
-
-
-def _get_brandwatch_project(project: Optional[BWProject]) -> BWProject:
-    return project or _execute_with_retry(
-        BWProject,
-        token=settings.BRANDWATCH_TOKEN,
-        project=settings.BRANDWATCH_PROJECT,
+def _authenticate(username: str, password: str) -> Dict:
+    return _request_with_retry(
+        method="POST",
+        url="oauth/token",
+        params={"username": username, "password": password},
     )
 
 
-def _get_brandwatch_queries(project: Optional[BWProject]) -> BWQueries:
-    project = _get_brandwatch_project(project)
-    return _execute_with_retry(BWQueries, project)
+class BrandwatchProjectManager:
+    def __init__(
+            self,
+            username: str,
+            password: str,
+            project_name: str,
+    ):
+        self.auth = _authenticate(username, password)
+        self.project_id = self._get_project_id(project_name)
 
+    @property
+    def _auth_header(self) -> Dict:
+        return {"Authorization": f"Bearer {self.auth['access_token']}"}
 
-def clear_brandwatch_query(
-        query_name: str,
-        project: Optional[BWProject] = None,
-) -> None:
-    logger.info("Clearing brandwatch query '{query_name}'", query_name=query_name)
-    queries = _get_brandwatch_queries(project)
-    return queries.delete(query_name)
-
-
-def clear_brandwatch_queries(project: Optional[BWProject] = None) -> None:
-    logger.info("Clearing brandwatch queries...")
-    queries = _get_brandwatch_queries(project)
-    for query_name in queries.names:
-        logger.debug("Removing query {query_name}", query_name=query_name)
-        _execute_with_retry(queries.delete, query_name)
-
-
-def create_brandwatch_query(
-        query_definition: QueryDefinition,
-        project: Optional[BWProject] = None
-) -> str:
-    logger.info("Creating brandwatch query...")
-    queries = _get_brandwatch_queries(project)
-    query_name = _create_query_name(query_definition)
-    logger.info(
-        "Uploading query for marketplace '{marketplace}' "
-        "to query '{query_name}', "
-        "in Brandwatch project {project_id}",
-        marketplace=query_definition.marketplace,
-        query_name=query_name,
-        project_id=settings.BRANDWATCH_PROJECT,
-    )
-    _execute_with_retry(
-        queries.upload,
-        name=query_name,
-        booleanQuery=query_definition.query,
-        languages=query_definition.languages,
-        samplePercentage=query_definition.sample_percentage,
-        startDate=query_definition.start_date.isoformat(),
-    )
-    return query_name
-
-
-def extract_posts(
-        query_definition: QueryDefinition,
-        query_name: str,
-        time_window: TimeWindow,
-        project: Optional[BWProject] = None,
-) -> List[Post]:
-    logger.info(
-        "Extracting mentions for marketplace '{marketplace}' "
-        "for time window [{start_date}, {end_date}]",
-        marketplace=query_definition.marketplace,
-        start_date=time_window.start_date.isoformat(),
-        end_date=time_window.end_date.isoformat(),
-    )
-    queries = _get_brandwatch_queries(project)
-    mentions = _execute_with_retry(
-        queries.get_mentions,
-        name=query_name,
-        startDate=time_window.start_date.isoformat(),
-        endDate=time_window.end_date.isoformat(),
-    )
-    return [
-        Post.model_validate(
-            brandwatch_mention_to_post_fields(mention, query_definition.marketplace),
+    def _request_brandwatch_with_retry(
+            self,
+            method: str,
+            url: str,
+            params: Optional[Dict]=None,
+            json: Optional[Dict]=None,
+    ) -> Dict:
+        return _request_with_retry(
+            method=method,
+            url=url,
+            params=params,
+            json=json,
+            headers=self._auth_header,
         )
-        for mention in mentions
-        if is_valid_mention(mention)
-    ]
+
+    def _get_project_id(self, project_name: str) -> int:
+        projects = self._request_brandwatch_with_retry(
+            method="GET",
+            url="projects/summary",
+        )
+        for project in projects["results"]:
+            if project["name"] == project_name:
+                return project["id"]
+
+        logger.error(
+            "Failed to find project {project_name}",
+            project_name=project_name,
+        )
+        raise ValueError("Could not find project")
+
+    def get_all_queries(self):
+        return self._request_brandwatch_with_retry(
+            method="GET",
+            url=f"projects/{self.project_id}/queries",
+        )
+
+    def clear_all_queries(self):
+        logger.info("Clearing all queries from the Brandwatch project")
+        queries_details = self.get_all_queries()
+        for query_details in queries_details:
+            self._request_brandwatch_with_retry(
+                method="DELETE",
+                url=f"projects/{self.project_id}/queries/{query_details['id']}",
+            )
+
+class BrandwatchRetriever(BrandwatchProjectManager):
+
+    def __init__(
+            self,
+            username: str,
+            password: str,
+            project_name: str,
+            query_name_base: str,
+            batch_size: int,
+            query_definition: QueryDefinition,
+            start_date: datetime.datetime,
+            end_date: datetime.datetime,
+    ):
+        super().__init__(username, password, project_name)
+
+        self.start_date = start_date
+        self.end_date = end_date
+        self.query_definition = query_definition
+        self.query_name = f"{query_name_base} {query_definition.marketplace}"
+        self.batch_size = batch_size
+        self.batch_number = 0
+
+        self.query_id = self._create_query()
+        self.query_complete: bool = False
+        self.next_cursor: Optional[str] = "__first__"
+
+    def _create_query(self) -> int:
+        query = {
+            "name": self.query_name,
+            "booleanQuery": self.query_definition.query,
+            "startDate": self.query_definition.start_date,
+            "languages": self.query_definition.languages,
+            "contentSources": self.query_definition.contentSources,
+        }
+        query_details = self._request_brandwatch_with_retry(
+            method="POST",
+            url=f"projects/{self.project_id}/queries",
+            json=query,
+        )
+        return query_details["id"]
+
+    def _get_query_details(self) -> Dict:
+        queries_details = self.get_all_queries()
+        for query_details in queries_details["results"]:
+            if query_details["id"] == self.query_id:
+                return query_details
+
+        logger.error(
+            "Failed to find query {query_id} with name {query_name}",
+            query_id=self.query_id,
+            query_name=self.query_name,
+        )
+        raise ValueError("Could not find query")
+
+    def wait_for_query_completion(self) -> bool:
+        while not self.query_complete:
+            query_details = self._get_query_details()
+
+            percent_complete = query_details["percentComplete"]
+            self.query_complete = percent_complete == 100
+
+            if not self.query_complete:
+                time.sleep(30)
+            elif query_details["samplePercentage"] < 100.0:
+                logger.warning(
+                    "Sample Percentage for marketplace '{marketplace}' "
+                    "is less than 100%, at {pct}%",
+                    marketplace=self.query_definition.marketplace,
+                    pct=query_details["samplePercentage"],
+                )
+
+        return self.query_complete
+
+    def delete_query(self):
+        self._request_brandwatch_with_retry(
+            method="DELETE",
+            url=f"projects/{self.project_id}/queries/{self.query_id}"
+        )
+
+    def get_next_batch(self) -> Tuple[int, List[Post]]:
+        """
+        Returns the next batch number and batch of posts.
+        Raises StopIteration if there are no more batches.
+        """
+        if not self.next_cursor:
+            raise StopIteration()
+
+        self.wait_for_query_completion()
+
+        mentions_params = {
+            "queryId": self.query_id,
+            "startDate": self.start_date.isoformat(),
+            "endDate": self.end_date.isoformat(),
+            "pageSize": self.batch_size,
+            "orderBy": "date",
+            "orderDirection": "asc",
+        }
+        if self.next_cursor != "__first__":
+            mentions_params["cursor"] = self.next_cursor
+
+        mentions_result = self._request_brandwatch_with_retry(
+            method="GET",
+            url=f"projects/{self.project_id}/data/mentions/fulltext",
+            params=mentions_params,
+        )
+        self.next_cursor = mentions_result.get("nextCursor", None)
+
+        posts_fields = [
+            brandwatch_mention_to_post_fields(
+                mention,
+                self.query_definition.marketplace
+            )
+            for mention in mentions_result["results"]
+            if is_valid_mention(mention)
+        ]
+        posts = [Post.model_validate(post_fields) for post_fields in posts_fields]
+        batch_number = self.batch_number
+        self.batch_number += 1
+
+        return batch_number, posts

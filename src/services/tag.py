@@ -49,7 +49,8 @@ class _Processor:
         ai_response = response.json()
         if ai_response.get("error", ""):
             logger.error(
-                "Tagging server {tagging_host} returned an error during init: '{error}'",
+                "Tagging server {tagging_host} returned an "
+                "error during init: '{error}'",
                 tagging_host=self._tagging_host,
                 error=ai_response["error"],
             )
@@ -124,7 +125,8 @@ class _Processor:
                 self._process_advance()
             else:
                 logger.error(
-                    "Tagging server {tagging_host} returned unexpected next actions: {next_actions}",
+                    "Tagging server {tagging_host} returned "
+                    "unexpected next actions: {next_actions}",
                     tagging_host=self._tagging_host,
                     next_actions=self._ai_response["next_actions"],
                 )

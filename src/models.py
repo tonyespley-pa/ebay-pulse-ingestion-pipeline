@@ -36,17 +36,35 @@ class QueryDefinition(BaseModel):
         ge=datetime.timedelta(seconds=1),
     )
     sample_percentage: int = Field(default=100)
-    languages: List[str] = Field(default=["en"])
+    languages: List[str] = Field(default=["en, de"])
     start_date: datetime.date = Field(
         default_factory=lambda: (
             datetime.date.today() - datetime.timedelta(days=365)
         )  # noqa: E501
     )
+    contentSources: List[str] = Field(
+        default=[
+            "news",
+            "qq",
+            "youtube",
+            "facebook",
+            "bluesky",
+            "instagram_public",
+            "tumblr",
+            "instagram",
+            "blog",
+            "forum",
+            "facebook_public",
+            "review",
+            "reddit"
+        ]
+    )
+
 
     def create_time_windows(
-            self,
-            start_date: datetime.date,
-            end_date: datetime.date,
+        self,
+        start_date: datetime.date,
+        end_date: datetime.date,
     ) -> List[TimeWindow]:
         """
         Generate date windows boundaries between start_date and end_date.
@@ -88,7 +106,7 @@ class Post(BaseModel):
     domain: str
     raw_properties: dict
 
-    @model_validator(mode='before')
+    @model_validator(mode="before")
     @classmethod
     def _create_post_id(cls, data: Dict):
         if isinstance(data, dict) and "post_id" not in data:
@@ -117,10 +135,11 @@ ProductCategoryLiteral = Literal[
     "pre_owned_vehicles",
     "vehicle_parts_accessories",
     "streetwear",
-    "unknown"
+    "unknown",
 ]
 SentimentLiteral = Literal["unrelated", "negative", "neutral", "positive"]
 AuthorLiteral = Literal["other", "buyer", "seller"]
+
 
 class PostWithTags(Post):
     product_category: ProductCategoryLiteral
@@ -146,7 +165,7 @@ class QueryResultsBatch(AbstractResultsBatch):
     posts: List[Post]
 
 
-class ChunkedDocumentsBatch(AbstractResultsBatch):
+class TaggingResultsBatch(AbstractResultsBatch):
     chunked_documents: List[ChunkedDocument]
 
 
@@ -174,7 +193,7 @@ class GPUServer(GPUServerOffer):
     def server_name(self) -> str:
         return f"server_{self.instance_id}"
 
-    def get_url_for_port(self, internal_port:int) -> str:
+    def get_url_for_port(self, internal_port: int) -> str:
         if internal_port not in self.public_ports.keys():
             logger.error(
                 "Instance {instance_id} does not publish internal port {internal_port}",
