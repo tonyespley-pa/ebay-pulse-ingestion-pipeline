@@ -1,11 +1,12 @@
 import datetime
 from pathlib import Path
-from typing import List
+from typing import List, Optional, Tuple
 
 from loguru import logger
 from prefect import task
+from prefect.futures import as_completed
 
-from models import QueryDefinition, Post
+from models import QueryDefinition, Post, QueryResultsBatch
 from services.brandwatch import BrandwatchRetriever, BrandwatchProjectManager
 from services.file_storage import write_post_batch
 from settings import settings
@@ -67,14 +68,11 @@ def retrieve_posts(
 
 
 @task(tags=["brandwatch-query"], persist_result=False, cache_result_in_memory=False)
-def create_brandwatch_query(
-        config_file_hash: str,
+def create_brandwatch_retriever(
         query_definition: QueryDefinition,
         start_date: datetime.datetime,
         end_date: datetime.datetime,
-        posts_filepath: Path,
-        batch_size: int,
-) -> List[Path]:
+) -> BrandwatchRetriever:
     retriever = BrandwatchRetriever(
         settings.BRANDWATCH_USERNAME,
         settings.BRANDWATCH_TOKEN,
@@ -85,21 +83,23 @@ def create_brandwatch_query(
         end_date,
     )
     retriever.wait_for_query_completion()
+    return retriever
 
-    post_batch_files_future = retrieve_posts.submit(
-        config_file_hash=config_file_hash,
-        retriever=retriever,
-        posts_filepath=posts_filepath,
-        batch_size=batch_size,
+
+@task(tags=["brandwatch-ingest"])
+def download_post_batch(
+        out_path: Path,
+        query_config_file_hash: str,
+        retriever: BrandwatchRetriever,
+        batch_number: int,
+        from_cursor: Optional[str] = None,
+) -> Tuple[Path, Optional[str]]:
+    posts, next_cursor = retriever.posts_batch(settings.BATCH_SIZE, from_cursor)
+    posts_file = write_post_batch(
+        path=out_path,
+        query_config_file_hash=query_config_file_hash,
+        query_definition=retriever.query_definition,
+        posts=posts,
+        batch_number=batch_number,
     )
-    try:
-        batch_files = post_batch_files_future.result()
-    except Exception as exc:
-        logger.error(
-            "Retrieving posts failed with error {error}",
-            error=f"{exec.__class__.__name__}: {exc}",
-        )
-        raise exc
-
-    retriever.delete_query()
-    return batch_files
+    return posts_file, next_cursor

@@ -12,7 +12,6 @@ def tag_posts(
     out_path: Path,
     config_file_hash: str,
     posts_file: Path,
-    server: GPUServer,
 ) -> Path:
     query_batch = read_post_batch(posts_file)
 

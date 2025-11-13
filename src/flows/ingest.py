@@ -3,47 +3,72 @@ from pathlib import Path
 from typing import List
 
 from loguru import logger
-
 from prefect import task
-from prefect.futures import as_completed
+from prefect.futures import PrefectFuture
 
-from flows.brandwatch import create_brandwatch_query, clear_queries
-from models import QueryDefinition
+from models import QueryDefinition, ProcessStatistics
+from flows.tag import tag_posts
+from flows.clickhouse import persist_to_clickhouse
+from services.brandwatch import BrandwatchRetriever
+from services.file_storage import write_post_batch
 from settings import settings
 
 
-@task
-def ingest_queries(
+@task(tags=["brandwatch-queries"])
+def process_query(
+        out_path: Path,
         config_file_hash: str,
-        query_definitions: List[QueryDefinition],
+        query_definition: QueryDefinition,
         start_date: datetime.datetime,
         end_date: datetime.datetime,
-        posts_filepath: Path,
-) -> List[Path]:
-    clear_queries.fn()
+) -> List[PrefectFuture]:
+    logger.info(
+        "Starting Processing for marketplace '{marketplace}'",
+        marketplace=query_definition.marketplace,
+    )
 
-    posts_files_futures = [
-        create_brandwatch_query.submit(
-            config_file_hash=config_file_hash,
-            query_definition=query_definition,
-            start_date=start_date,
-            end_date=end_date,
-            posts_filepath=posts_filepath,
-            batch_size=settings.BATCH_SIZE,
-        )
-        for query_definition in query_definitions
-    ]
+    retriever = BrandwatchRetriever(
+        settings.BRANDWATCH_USERNAME,
+        settings.BRANDWATCH_TOKEN,
+        settings.BRANDWATCH_PROJECT,
+        settings.BRANDWATCH_QUERY_NAME,
+        settings.BATCH_SIZE,
+        query_definition,
+        start_date,
+        end_date,
+    )
+    retriever.wait_for_query_completion()
 
-    results: List[Path] = []
-    for posts_files_completed in as_completed(posts_files_futures):
+    ingestion_futures: List[PrefectFuture] = []
+    while True:
         try:
-            posts_files = posts_files_completed.result()
-        except Exception as exc:
-            logger.error(
-                "Retrieving posts failed with error {error}",
-                error=f"{exec.__class__.__name__}: {exc}",
-            )
-        else:
-            results.extend(posts_files)
+            batch_number, posts = retriever.get_next_batch()
+        except StopIteration:
+            retriever.delete_query()
 
-    return results
+            logger.info(
+                "Processing for marketplace '{marketplace}' is done",
+                marketplace=query_definition.marketplace,
+            )
+            break
+
+        posts_batch_file = write_post_batch(
+            out_path,
+            config_file_hash,
+            retriever.query_definition,
+            posts,
+            batch_number
+        )
+        tagged_posts_batch_file = tag_posts.submit(
+            out_path=out_path,
+            config_file_hash=config_file_hash,
+            posts_file=posts_batch_file,
+        )
+        clickhouse_ingestion_future = persist_to_clickhouse.submit(
+            chunked_document_filepath=tagged_posts_batch_file,
+        )
+        ingestion_futures.append(clickhouse_ingestion_future)
+        # Weaviate too
+        # Google Bucket as well
+
+    return ingestion_futures

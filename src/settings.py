@@ -8,6 +8,7 @@ class AppSettings(BaseSettings):
     BRANDWATCH_QUERY_NAME: str = "PULSE"
     BRANDWATCH_NR_RETRIES: int = 5
     BRANDWATCH_WAIT_SECONDS: int = 660
+    BRANDWATCH_MAX_NR_QUERIES: int = 5
     TRANSLATIONS_FILE: str = "translations.json"
     BATCH_SIZE: int = 1000
     MIN_SETTLE_TIME: int = 1200

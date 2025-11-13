@@ -6,9 +6,10 @@ from collections.abc import Callable
 
 import requests
 from loguru import logger
+from prefect.states import return_value_to_state
 from requests import HTTPError
 
-from models import Post, TimeWindow, QueryDefinition
+from models import Post, TimeWindow, QueryDefinition, QueryResultsBatch
 from services.http_session import get_session
 from services.transform import brandwatch_mention_to_post_fields, is_valid_mention
 from settings import settings
@@ -132,6 +133,7 @@ class BrandwatchRetriever(BrandwatchProjectManager):
             password: str,
             project_name: str,
             query_name_base: str,
+            batch_size: int,
             query_definition: QueryDefinition,
             start_date: datetime.datetime,
             end_date: datetime.datetime,
@@ -142,9 +144,12 @@ class BrandwatchRetriever(BrandwatchProjectManager):
         self.end_date = end_date
         self.query_definition = query_definition
         self.query_name = f"{query_name_base} {query_definition.marketplace}"
+        self.batch_size = batch_size
+        self.batch_number = 0
+
         self.query_id = self._create_query()
         self.query_complete: bool = False
-
+        self.next_cursor: Optional[str] = "__first__"
 
     def _create_query(self) -> int:
         query = {
@@ -198,39 +203,44 @@ class BrandwatchRetriever(BrandwatchProjectManager):
             url=f"projects/{self.project_id}/queries/{self.query_id}"
         )
 
-    def mentions(self) -> Generator[Dict[str, Any], None, None]:
+    def get_next_batch(self) -> Tuple[int, List[Post]]:
+        """
+        Returns the next batch number and batch of posts.
+        Raises StopIteration if there are no more batches.
+        """
+        if not self.next_cursor:
+            raise StopIteration()
+
         self.wait_for_query_completion()
 
-        for time_window in self.query_definition.create_time_windows(
-            self.start_date,
-            self.end_date,
-        ):
-            mentions_params = {
-                "queryId": self.query_id,
-                "startDate": time_window.start_date.isoformat(),
-                "endDate": time_window.end_date.isoformat(),
-                "pageSize": 5000,
-                "orderBy": "date",
-                "orderDirection": "asc",
-            }
-            cursor: Optional[str] = "__first__"
-            while cursor is not None:
-                if cursor != "__first__":
-                    mentions_params["cursor"] = cursor
-                mentions_result = self._request_brandwatch_with_retry(
-                    method="GET",
-                    url=f"projects/{self.project_id}/data/mentions/fulltext",
-                    params=mentions_params,
-                )
-                for mention in mentions_result["results"]:
-                    yield mention
-                cursor = mentions_result.get("nextCursor", None)
+        mentions_params = {
+            "queryId": self.query_id,
+            "startDate": self.start_date.isoformat(),
+            "endDate": self.end_date.isoformat(),
+            "pageSize": self.batch_size,
+            "orderBy": "date",
+            "orderDirection": "asc",
+        }
+        if self.next_cursor != "__first__":
+            mentions_params["cursor"] = self.next_cursor
 
-    def posts(self) -> Generator[Post, None, None]:
-        for mention in self.mentions():
-            if not is_valid_mention(mention):
-                continue
-            post_fields = brandwatch_mention_to_post_fields(
-                mention, self.query_definition.marketplace
-            ),
-            yield Post.model_validate(post_fields)
+        mentions_result = self._request_brandwatch_with_retry(
+            method="GET",
+            url=f"projects/{self.project_id}/data/mentions/fulltext",
+            params=mentions_params,
+        )
+        self.next_cursor = mentions_result.get("nextCursor", None)
+
+        posts_fields = [
+            brandwatch_mention_to_post_fields(
+                mention,
+                self.query_definition.marketplace
+            )
+            for mention in mentions_result["results"]
+            if is_valid_mention(mention)
+        ]
+        posts = [Post.model_validate(post_fields) for post_fields in posts_fields]
+        batch_number = self.batch_number
+        self.batch_number += 1
+
+        return batch_number, posts
