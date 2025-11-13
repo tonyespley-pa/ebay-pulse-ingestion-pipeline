@@ -1,6 +1,6 @@
 import datetime
 from pathlib import Path
-from typing import List
+from typing import List, Dict
 
 from loguru import logger
 from prefect import task
@@ -23,6 +23,8 @@ def process_query(
     query_definition: QueryDefinition,
     start_date: datetime.datetime,
     end_date: datetime.datetime,
+    tagging_cluster_weights=Dict[str, int],
+    embedding_cluster_weights=Dict[str, int],
 ) -> List[PrefectFuture]:
     logger.info(
         "Starting Processing for marketplace '{marketplace}'",
@@ -47,9 +49,8 @@ def process_query(
             batch_number, posts = retriever.get_next_batch()
         except StopIteration:
             retriever.delete_query()
-
             logger.info(
-                "Processing for marketplace '{marketplace}' is done",
+                "Querying for marketplace '{marketplace}' is done",
                 marketplace=query_definition.marketplace,
             )
             break
@@ -61,22 +62,25 @@ def process_query(
             posts,
             batch_number,
         )
+        logger.info(
+            "Batch of {nr_posts} posts written to {posts_batch_file}",
+            nr_posts=len(posts),
+            posts_batch_file=posts_batch_file,
+        )
+
         tagging_results_file_future = tag_posts.submit(
             out_path=out_path,
             config_file_hash=config_file_hash,
             posts_file=posts_batch_file,
+            tagging_cluster_weights=tagging_cluster_weights,
+            embedding_cluster_weights=embedding_cluster_weights,
         )
-        ingestion_futures.append(
-            persist_to_clickhouse_from_file.submit(
-                chunked_document_filepath=tagging_results_file_future,
-            )
+        ingestion_futures.extend(
+            [
+                persist_to_clickhouse_from_file.submit(tagging_results_file_future),
+                persist_to_weaviate_from_file.submit(tagging_results_file_future),
+                persist_to_google.submit(tagging_results_file_future),
+            ]
         )
-        ingestion_futures.append(
-            persist_to_weaviate_from_file.submit(
-                tagging_results_file_future,
-                settings.BATCH_SIZE,
-            )
-        )
-        ingestion_futures.append(persist_to_google.submit(tagging_results_file_future))
 
     return ingestion_futures
