@@ -9,19 +9,22 @@ from settings import settings
 
 # singleton pattern with semaphore
 _CLICKHOUSE_CLIENT: Optional[Client] = None
-
 _LOCK = mp.Lock()
+
 
 def map_to_tuple(d: dict, clickhouse_columns: Tuple) -> Tuple:
     return tuple(d.get(key, "") for key in clickhouse_columns)
 
-def transform_to_dataframe(chunked_documents: List[ChunkedDocument], clickhouse_columns: Tuple) -> List[Tuple]:
+
+def transform_to_dataframe(
+    chunked_documents: List[ChunkedDocument], clickhouse_columns: Tuple
+) -> List[Tuple]:
     # Transform ChunkedDocument objects into a list of tuples
     result = []
     for doc in chunked_documents:
         document_metadata = doc.document_metadata or {}
         for chunk in doc.chunks:
-            if chunk.hierarchy_level == 1: # only level 1 chunks
+            if chunk.hierarchy_level == 1:  # only level 1 chunks
                 flattened_dict = document_metadata.copy()
                 flattened_dict["chunk_id"] = chunk.chunk_id
                 flattened_dict.update(

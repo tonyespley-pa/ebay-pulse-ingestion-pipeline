@@ -12,8 +12,12 @@ from prefect.futures import as_completed, PrefectFuture
 from prefect.task_runners import ConcurrentTaskRunner
 
 from flows.brandwatch import clear_queries
-from flows.ha_proxy import configure_tagging_backend, configure_embedding_backend, \
-    remove_embedding_backend, remove_tagging_backend
+from flows.ha_proxy import (
+    configure_tagging_backend,
+    configure_embedding_backend,
+    remove_embedding_backend,
+    remove_tagging_backend,
+)
 from flows.ingest import process_query
 from flows.vast import start_processing_cluster, teardown_processing_cluster
 from models import QueryDefinition
@@ -51,21 +55,21 @@ def pipeline(
     with open("vast-filters.json") as f:
         vast_filters = json.load(f)
 
-    tagging_cluster_future = start_processing_cluster.submit(
+    tagging_cluster = start_processing_cluster.submit(
         vast_filters["tagging"],
         settings.NR_TAGGING_GPUS,
         settings.TAGGER_IMAGE,
         "Tagging",
     )
-    tagging_cluster_weights_future = configure_tagging_backend(tagging_cluster_future)
+    tagging_cluster_weights = configure_tagging_backend.submit(tagging_cluster)
 
-    embedding_cluster_future = start_processing_cluster.submit(
+    embedding_cluster = start_processing_cluster.submit(
         vast_filters["embedding"],
         settings.NR_EMBEDDING_GPUS,
         settings.EMBEDDING_IMAGE,
         "Embedding",
     )
-    embedding_cluster_weights_future = configure_embedding_backend(embedding_cluster_future)
+    embedding_cluster_weights = configure_embedding_backend.submit(embedding_cluster)
 
     with open(config_filepath) as f:
         file_content = f.read()
@@ -92,10 +96,11 @@ def pipeline(
         except Exception:
             logger.exception("Error processing {ingestion_future}")
 
-    remove_embedding_backend.fn(embedding_cluster_future)
-    teardown_processing_cluster.fn(embedding_cluster_future)
-    remove_tagging_backend.fn(tagging_cluster_future)
-    teardown_processing_cluster.fn(tagging_cluster_future)
+    remove_embedding_backend.fn(embedding_cluster)
+    teardown_processing_cluster.fn(embedding_cluster)
+    remove_tagging_backend.fn(tagging_cluster)
+    teardown_processing_cluster.fn(tagging_cluster)
+
 
 def main(since: str):
     since_seconds = pytimeparse.parse(since)

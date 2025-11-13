@@ -1,22 +1,15 @@
 import datetime
 import time
 from http import HTTPStatus
-from typing import Optional, Any, TypeVar, List, Dict, Tuple, Generator
-from collections.abc import Callable
+from typing import Optional, List, Dict, Tuple
 
-import requests
 from loguru import logger
-from prefect.states import return_value_to_state
 from requests import HTTPError
 
-from models import Post, TimeWindow, QueryDefinition, QueryResultsBatch
+from models import Post, QueryDefinition
 from services.http_session import get_session
 from services.transform import brandwatch_mention_to_post_fields, is_valid_mention
 from settings import settings
-
-
-_P = TypeVar("_P")
-_T = TypeVar("_T")
 
 
 _BW_API = "https://api.brandwatch.com/"
@@ -25,9 +18,9 @@ _BW_API = "https://api.brandwatch.com/"
 def _request_with_retry(
     method: str,
     url: str,
-    params: Optional[Dict]=None,
-    json: Optional[Dict]=None,
-    headers: Optional[Dict]=None,
+    params: Optional[Dict] = None,
+    json: Optional[Dict] = None,
+    headers: Optional[Dict] = None,
 ) -> Dict:
     retry_count = settings.BRANDWATCH_NR_RETRIES
     while retry_count > 0:
@@ -68,10 +61,10 @@ def _authenticate(username: str, password: str) -> Dict:
 
 class BrandwatchProjectManager:
     def __init__(
-            self,
-            username: str,
-            password: str,
-            project_name: str,
+        self,
+        username: str,
+        password: str,
+        project_name: str,
     ):
         self.auth = _authenticate(username, password)
         self.project_id = self._get_project_id(project_name)
@@ -81,11 +74,11 @@ class BrandwatchProjectManager:
         return {"Authorization": f"Bearer {self.auth['access_token']}"}
 
     def _request_brandwatch_with_retry(
-            self,
-            method: str,
-            url: str,
-            params: Optional[Dict]=None,
-            json: Optional[Dict]=None,
+        self,
+        method: str,
+        url: str,
+        params: Optional[Dict] = None,
+        json: Optional[Dict] = None,
     ) -> Dict:
         return _request_with_retry(
             method=method,
@@ -125,18 +118,19 @@ class BrandwatchProjectManager:
                 url=f"projects/{self.project_id}/queries/{query_details['id']}",
             )
 
+
 class BrandwatchRetriever(BrandwatchProjectManager):
 
     def __init__(
-            self,
-            username: str,
-            password: str,
-            project_name: str,
-            query_name_base: str,
-            batch_size: int,
-            query_definition: QueryDefinition,
-            start_date: datetime.datetime,
-            end_date: datetime.datetime,
+        self,
+        username: str,
+        password: str,
+        project_name: str,
+        query_name_base: str,
+        batch_size: int,
+        query_definition: QueryDefinition,
+        start_date: datetime.datetime,
+        end_date: datetime.datetime,
     ):
         super().__init__(username, password, project_name)
 
@@ -200,8 +194,7 @@ class BrandwatchRetriever(BrandwatchProjectManager):
 
     def delete_query(self):
         self._request_brandwatch_with_retry(
-            method="DELETE",
-            url=f"projects/{self.project_id}/queries/{self.query_id}"
+            method="DELETE", url=f"projects/{self.project_id}/queries/{self.query_id}"
         )
 
     def get_next_batch(self) -> Tuple[int, List[Post]]:
@@ -234,8 +227,7 @@ class BrandwatchRetriever(BrandwatchProjectManager):
 
         posts_fields = [
             brandwatch_mention_to_post_fields(
-                mention,
-                self.query_definition.marketplace
+                mention, self.query_definition.marketplace
             )
             for mention in mentions_result["results"]
             if is_valid_mention(mention)

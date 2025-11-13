@@ -6,7 +6,11 @@ from loguru import logger
 from prefect import task
 
 from models import TaggingResultsBatch
-from services.google_bucket import read_chunked_documents_from_gcs, create_blob_name, write_to_gcs
+from services.google_bucket import (
+    read_chunked_documents_from_gcs,
+    create_blob_name,
+    write_to_gcs,
+)
 from settings import settings
 
 
@@ -48,6 +52,7 @@ def persist_to_google(filepath: Path) -> dict:
     )
     return persisting_summary
 
+
 @task
 def read_from_google(blob_name: str) -> Tuple[TaggingResultsBatch, dict]:
     start_time = datetime.datetime.now(datetime.timezone.utc)
@@ -59,8 +64,7 @@ def read_from_google(blob_name: str) -> Tuple[TaggingResultsBatch, dict]:
         ).total_seconds(),
     }
     logger.info(
-        "Reading from '{blob_name}' "
-        "from Google took {duration_seconds} seconds",
+        "Reading from '{blob_name}' from Google took {duration_seconds} seconds",
         **persisting_summary,
     )
     return data, persisting_summary

@@ -18,11 +18,11 @@ from settings import settings
 
 @task(tags=["brandwatch-queries"])
 def process_query(
-        out_path: Path,
-        config_file_hash: str,
-        query_definition: QueryDefinition,
-        start_date: datetime.datetime,
-        end_date: datetime.datetime,
+    out_path: Path,
+    config_file_hash: str,
+    query_definition: QueryDefinition,
+    start_date: datetime.datetime,
+    end_date: datetime.datetime,
 ) -> List[PrefectFuture]:
     logger.info(
         "Starting Processing for marketplace '{marketplace}'",
@@ -59,7 +59,7 @@ def process_query(
             config_file_hash,
             retriever.query_definition,
             posts,
-            batch_number
+            batch_number,
         )
         tagging_results_file_future = tag_posts.submit(
             out_path=out_path,
@@ -77,8 +77,6 @@ def process_query(
                 settings.BATCH_SIZE,
             )
         )
-        ingestion_futures.append(
-            persist_to_google.submit(tagging_results_file_future)
-        )
+        ingestion_futures.append(persist_to_google.submit(tagging_results_file_future))
 
     return ingestion_futures

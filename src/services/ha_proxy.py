@@ -43,27 +43,26 @@ class GPUServerWeighted(GPUServer):
 
         # Latency (always >= 0)
         latency_ms = max(0.0, float(self.latency))
-        latency_penalty = (
-            settings.LB_LATENCY_PENALTY_SCALE * math.sqrt(
-                latency_ms / settings.LB_LATENCY_NORMALIZATION
-            )
+        latency_penalty = settings.LB_LATENCY_PENALTY_SCALE * math.sqrt(
+            latency_ms / settings.LB_LATENCY_NORMALIZATION
         )
 
         # Utilization average in [0,1]
-        utilization_values = list(self.utilization.values()) if self.utilization else [0.0]
+        utilization_values = (
+            list(self.utilization.values()) if self.utilization else [0.0]
+        )
         utilization_avg = sum(
-            _clamp(float(v), 0.0, 1.0)
-            for v in utilization_values
+            _clamp(float(v), 0.0, 1.0) for v in utilization_values
         ) / len(utilization_values)
 
         # Convex penalty: slow drop early, faster drop near 1.0
-        utilization_penalty_per_gpu = (
-            settings.LB_UTILIZATION_PENALTY_MAX * (
-                utilization_avg ** settings.LB_UTILIZATION_EXPONENT
-            )
+        utilization_penalty_per_gpu = settings.LB_UTILIZATION_PENALTY_MAX * (
+            utilization_avg**settings.LB_UTILIZATION_EXPONENT
         )
 
-        final_weight = base_weight - latency_penalty - gpu_count * utilization_penalty_per_gpu
+        final_weight = (
+            base_weight - latency_penalty - gpu_count * utilization_penalty_per_gpu
+        )
         final_weight = _clamp(round(final_weight), 0, settings.LB_MAX_WEIGHT)
 
         return int(final_weight)
@@ -87,16 +86,18 @@ def _get_version() -> int:
     )
     return version
 
+
 def _setup_server(
-        backend_name: str,
-        server: GPUServerWeighted,
-        port: int,
-        force_reload: bool=False,
+    backend_name: str,
+    server: GPUServerWeighted,
+    port: int,
+    force_reload: bool = False,
 ):
     version = _get_version()
 
     response = get_session().post(
-        url=settings.LB_DATA_PLANE_URL + f"configuration/backends/{backend_name}/servers",
+        url=settings.LB_DATA_PLANE_URL
+        + f"configuration/backends/{backend_name}/servers",
         params={
             "version": version,
             "force_reload": force_reload,
@@ -128,16 +129,16 @@ def _setup_server(
 
 
 def _delete_server(
-        backend_name: str,
-        server: GPUServer,
-        force_reload: bool=False,
+    backend_name: str,
+    server: GPUServer,
+    force_reload: bool = False,
 ):
     version = _get_version()
 
     response = get_session().delete(
         url=(
-            settings.LB_DATA_PLANE_URL +
-            f"configuration/backends/{backend_name}/servers/{server.server_name}"
+            settings.LB_DATA_PLANE_URL
+            + f"configuration/backends/{backend_name}/servers/{server.server_name}"
         ),
         params={
             "version": version,
@@ -161,9 +162,9 @@ def _delete_server(
 
 
 def setup_servers(
-        backend_name: str,
-        servers: List[GPUServer],
-        internal_port: int,
+    backend_name: str,
+    servers: List[GPUServer],
+    internal_port: int,
 ) -> Dict[str, int]:
     """
     Set up the backend to load balance between the given servers.
@@ -181,7 +182,7 @@ def setup_servers(
         GPUServerWeighted(
             **s.model_dump(),
             latency=0,
-            utilization={i:0.0 for i in range(s.nr_gpus)},
+            utilization={i: 0.0 for i in range(s.nr_gpus)},
         )
         for s in servers
     ]
@@ -189,12 +190,12 @@ def setup_servers(
         force_reload = i == len(start_metrics) - 1
         _setup_server(backend_name, server, internal_port, force_reload=force_reload)
 
-    return {f"{m.server_name}":m.weight for m in start_metrics}
+    return {f"{m.server_name}": m.weight for m in start_metrics}
 
 
 def remove_servers(
-        backend_name: str,
-        servers: List[GPUServer],
+    backend_name: str,
+    servers: List[GPUServer],
 ):
     for i, server in enumerate(servers):
         force_reload = i == len(servers) - 1

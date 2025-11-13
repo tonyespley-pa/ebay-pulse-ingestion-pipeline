@@ -56,10 +56,9 @@ class QueryDefinition(BaseModel):
             "forum",
             "facebook_public",
             "review",
-            "reddit"
+            "reddit",
         ]
     )
-
 
     def create_time_windows(
         self,

@@ -12,8 +12,8 @@ from settings import settings
 
 
 def get_offers(
-        filter_specs: Dict[str, Any],
-        deny_list: List[int] = None,
+    filter_specs: Dict[str, Any],
+    deny_list: List[int] = None,
 ) -> List[GPUServerOffer]:
     if deny_list is None:
         deny_list = []
@@ -46,9 +46,9 @@ def get_offers(
 
 
 def create_instance(
-        offer: GPUServerOffer,
-        image: str,
-        label: str,
+    offer: GPUServerOffer,
+    image: str,
+    label: str,
 ) -> GPUServer:
     """
     Start a new instance on the given offer. Returns the GPUServer of the new instance.
@@ -98,7 +98,7 @@ def create_instance(
         "instance_id": contract["new_contract"],
         "active_since": datetime.datetime.now(),
         "latest_status": "new",
-        **offer.model_dump()
+        **offer.model_dump(),
     }
 
     return GPUServer.model_validate(server)
@@ -106,12 +106,9 @@ def create_instance(
 
 def is_in_error(instance: GPUServer) -> bool:
     update_status(instance)
-    return (
-        instance.latest_status == "error"
-        or (
-            instance.latest_status_message
-            and "error" in instance.latest_status_message.lower()
-        )
+    return instance.latest_status == "error" or (
+        instance.latest_status_message
+        and "error" in instance.latest_status_message.lower()
     )
 
 
@@ -172,7 +169,7 @@ def wait_for_healthy(instance: GPUServer, timeout_delta: datetime.timedelta):
             logger.warning(
                 "VAST server {instance_id} not happy connecting, with error {e}",
                 instance_id=instance.instance_id,
-                e=f"{type(e).__name__}: {e}"
+                e=f"{type(e).__name__}: {e}",
             )
             time.sleep(20)
         else:

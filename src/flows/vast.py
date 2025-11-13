@@ -13,10 +13,11 @@ from services.vast.optimizer import select_optimal_offers
 
 @task
 def spin_up_server(
-        offer: GPUServerOffer,
-        image: str,
-        label: str,
-        timeout: int = 15 * 60) -> GPUServer:
+    offer: GPUServerOffer,
+    image: str,
+    label: str,
+    timeout: int = 15 * 60,
+) -> GPUServer:
     """
     Spin up a VAST server and return the hostname.
     """
@@ -50,10 +51,10 @@ def spin_up_server(
 
 @task
 def start_processing_cluster(
-        filter_spec: Dict,
-        nr_required_gpus: int,
-        image: str,
-        label: str,
+    filter_spec: Dict,
+    nr_required_gpus: int,
+    image: str,
+    label: str,
 ) -> List[GPUServer]:
     """
     Starting Vast.ai servers, filling a total of nr_required_gpu's.

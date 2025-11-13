@@ -14,7 +14,7 @@ from services.file_storage import read_chunked_documents
 def persist_to_weaviate_from_file(
     chunked_documents_filepath: Path,
     batch_size: int = 1000,
-    tenant_name: Optional[str] = None
+    tenant_name: Optional[str] = None,
 ) -> dict:
     start_time = datetime.datetime.now(datetime.timezone.utc)
     tagging_result_batch = read_chunked_documents(chunked_documents_filepath)
@@ -22,7 +22,7 @@ def persist_to_weaviate_from_file(
     persist_into_weaviate(
         chunked_documents=chunked_documents,
         batch_size=batch_size,
-        tenant_name=tenant_name
+        tenant_name=tenant_name,
     )
     persisting_summary = {
         "filepath": str(chunked_documents_filepath),
@@ -43,7 +43,7 @@ def persist_to_weaviate_from_file(
 def persist_to_weaviate_from_google(
     blob_name: str,
     batch_size: int = 1000,
-    tenant_name: Optional[str] = None
+    tenant_name: Optional[str] = None,
 ) -> dict:
     start_time = datetime.datetime.now(datetime.timezone.utc)
     tagging_result_batch = read_chunked_documents_from_gcs(blob_name)
@@ -51,7 +51,7 @@ def persist_to_weaviate_from_google(
     persist_into_weaviate(
         chunked_documents=chunked_documents,
         batch_size=batch_size,
-        tenant_name=tenant_name
+        tenant_name=tenant_name,
     )
     persisting_summary = {
         "filepath": blob_name,
