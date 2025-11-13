@@ -10,7 +10,7 @@ from services.google_bucket import read_chunked_documents_from_gcs
 from services.file_storage import read_chunked_documents_batch
 
 _CLICKHOUSE_COLUMNS = (
-    "post_id",
+    "chunk_id",
     "source",
     "country_code",
     "marketplace",

@@ -9,11 +9,11 @@ from loguru import logger
 
 from models import ChunkedDocumentsBatch
 from services.file_storage import read_chunked_documents_batch, write_chunked_documents
-from transform_chunked_doc import transform_to_old_schema
+from transform_chunked_doc import transform_chunked_doc
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Add simhash to chunked documents in JSON files.")
+    parser = argparse.ArgumentParser()
     parser.add_argument("--input", required=True, help="Input folder containing JSON files.")
     parser.add_argument("--output", required=True, help="Output folder for transformed JSON files.")
     args = parser.parse_args()
@@ -32,7 +32,7 @@ if __name__ == "__main__":
         transformed_docs = []
         for doc in chunked_documents_batch.chunked_documents:
             try:
-                transformed_docs.append(transform_to_old_schema(doc))    
+                transformed_docs.append(transform_chunked_doc(doc))    
             except ValueError as e:
                 logger.warning(f"Error transforming document {doc.filename} in file {file_path}: {e}")
                 continue
@@ -41,6 +41,6 @@ if __name__ == "__main__":
             query_definition=chunked_documents_batch.query_definition,
             query_config_file_hash=chunked_documents_batch.query_config_file_hash,
             chunked_documents=transformed_docs,
-            prefix="transformed_old_schema",
+            prefix="transformed",
             batch_number=chunked_documents_batch.batch_nr
         )

@@ -1,12 +1,12 @@
 import argparse
 import sys
 from pathlib import Path
+from tqdm import tqdm
 
 # Add src directory to path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
-from flows.google_bucket import persist_to_google, read_from_google
-from services.google_bucket import get_blob_names
+from flows.google_bucket import persist_to_google
 
 
 if __name__ == "__main__":
@@ -15,14 +15,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     input_folder = Path(args.input)
+    files = list(input_folder.glob("*.json.zst"))
 
-    for file_path in input_folder.glob("*.json.zst"):
-        persist_to_google.fn(chunked_documents_filepath=file_path)
-
-    # BLOBS_TO_READ = 5
-    # blob_names = get_blob_names()
-    # for blob_name in blob_names[:BLOBS_TO_READ]:
-    #     chunked_documents, persisting_summary = read_from_google(blob_name=blob_name)
-    #     print(f"Read blob '{blob_name}' with summary: {persisting_summary}")
-    #     print(f"Number of chunked documents: {len(chunked_documents.chunked_documents)}")
-    #     print(chunked_documents.chunked_documents[:1])  # Print first document as sample
+    for file_path in tqdm(files, desc="Uploading files to GCS"):
+        persist_to_google.fn(filepath=file_path)

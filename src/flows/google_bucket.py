@@ -6,23 +6,44 @@ from loguru import logger
 from prefect import task
 
 from models import ChunkedDocumentsBatch
-from services.google_bucket import read_chunked_documents_from_gcs, write_chunked_documents_to_gcs
-
+from services.google_bucket import read_chunked_documents_from_gcs, create_blob_name, write_to_gcs
+from settings import settings
 
 
 @task
-def persist_to_google(chunked_documents_filepath: Path) -> dict:
+def persist_to_google(filepath: Path) -> dict:
+    """Persist chunked documents JSON file to Google Cloud Storage.
+    It will automatically create a blob name based on the prefix of
+    the filepath and the current date.
+    """
     start_time = datetime.datetime.now(datetime.timezone.utc)
-    write_chunked_documents_to_gcs(chunked_documents_filepath)
+    blob_name = create_blob_name(filepath)
+    data = filepath.read_bytes()
+    try:
+        write_to_gcs(blob_name=blob_name, data=data)
+    except Exception as e:
+        logger.error(
+            "Failed to write to GCS bucket '{bucket}' as '{blob_name}': {error}",
+            bucket=settings.GOOGLE_BUCKET_NAME,
+            blob_name=blob_name,
+            error=str(e),
+        )
+        raise e
+
     persisting_summary = {
-        "filepath": str(chunked_documents_filepath),
+        "filepath": str(filepath),
         "duration_seconds": (
             datetime.datetime.now(datetime.timezone.utc) - start_time
         ).total_seconds(),
+        "size": len(data),
+        "bucket": settings.GOOGLE_BUCKET_NAME,
+        "blob": blob_name,
     }
     logger.info(
-        "Persisting from '{filepath}' "
-        "into Google took {duration_seconds} seconds",
+        "Successfully wrote {size} bytes "
+        "from '{filepath}' "
+        "to gs://{bucket}/{blob}",
+        "in {duration_seconds} seconds",
         **persisting_summary,
     )
     return persisting_summary

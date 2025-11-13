@@ -7,7 +7,7 @@ import multiprocessing as mp
 import zstandard
 from loguru import logger
 from google.cloud import storage
-from models import ChunkedDocumentsBatch
+from models import ChunkedDocumentsBatch, QueryResultsBatch
 
 from settings import settings
 
@@ -31,10 +31,19 @@ def read_from_gcs(blob_name) -> bytes:
     bucket = client.bucket(settings.GOOGLE_BUCKET_NAME)
     blob = bucket.blob(blob_name)
 
-    with blob.open("rb") as f:
-        return f.read()
+    try:
+        with blob.open("rb") as f:
+            return f.read()
+    except Exception as e:
+        logger.error(
+            "Failed to read from GCS bucket '{bucket}' blob '{blob_name}': {error}",
+            bucket=settings.GOOGLE_BUCKET_NAME,
+            blob_name=blob_name,
+            error=str(e),
+        )
+        raise
 
-def write_to_gcs(blob_name, data):
+def write_to_gcs(blob_name, data: bytes):
     """Write a blob to GCS using file-like IO"""
 
     client = get_google_client()
@@ -66,8 +75,8 @@ def delete_blob(blob_name):
     print(f"Blob {blob_name} deleted.")
 
 
-def write_chunked_documents_to_gcs(
-    chunked_documents_filepath: Path
+def create_blob_name(
+    filepath: Path
 ) -> str:
     """
     Write chunked documents to Google Cloud Storage bucket.
@@ -75,40 +84,24 @@ def write_chunked_documents_to_gcs(
         str: The blob name (path) in GCS
     """
     today_str = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
-    blob_name = str(chunked_documents_filepath.name)
-    if blob_name.startswith("raw"):
-        blob_name = f"{today_str}/01-raw/{blob_name}"
-    elif blob_name.startswith("tagged"):
-        blob_name = f"{today_str}/02-tagged/{blob_name}"
-    elif blob_name.startswith("embedded"):
-        blob_name = f"{today_str}/03-embedded/{blob_name}"
-    elif blob_name.startswith("transformed_old_schema"):
-        blob_name = f"{today_str}/05-transformed_old_schema/{blob_name}"
-    elif blob_name.startswith("transformed"):
-        blob_name = f"{today_str}/04-transformed/{blob_name}"
-    else: 
-        raise ValueError(f"Unexpected chunked_documents_filepath name: {blob_name}")
-    
-    data=chunked_documents_filepath.read_bytes()
-    try:
-        write_to_gcs(blob_name=blob_name, data=data)
-    except Exception as e:
-        logger.error(
-            "Failed to write to GCS bucket '{bucket}' as '{blob_name}': {error}",
-            bucket=settings.GOOGLE_BUCKET_NAME,
-            blob_name=blob_name,
-            error=str(e),
-        )
-        raise
+    file_name = str(filepath.name)
 
-    logger.info(
-        "Successfully wrote {size} bytes to gs://{bucket}/{blob}",
-        size=len(data),
-        bucket=settings.GOOGLE_BUCKET_NAME,
-        blob=blob_name,
-    )
+    if file_name.startswith("posts") or file_name.startswith("embedded-embedded-posts"):
+        blob_name = f"{today_str}/01-raw/{file_name}"
+    elif file_name.startswith("tagged"):
+        blob_name = f"{today_str}/02-tagged/{file_name}"
+    elif file_name.startswith("embedded"):
+        blob_name = f"{today_str}/03-embedded/{file_name}"
+    elif file_name.startswith("transformed"):
+        blob_name = f"{today_str}/04-transformed/{file_name}"
+    else: 
+        raise ValueError(f"Unexpected filepath name: {file_name}")
     return blob_name
 
+
+def decompress_data(compressed_data: bytes) -> bytes:
+    with zstandard.ZstdDecompressor().stream_reader(compressed_data) as decompressor:
+        return decompressor.read()
 
 def read_chunked_documents_from_gcs(
     blob_name: str,
@@ -134,6 +127,5 @@ def read_chunked_documents_from_gcs(
         )
         raise
 
-    with zstandard.ZstdDecompressor().stream_reader(compressed_data) as decompressor:
-        batch_json = decompressor.read()
+    batch_json = decompress_data(compressed_data)
     return ChunkedDocumentsBatch.model_validate_json(batch_json)    

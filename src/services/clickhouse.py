@@ -23,6 +23,7 @@ def transform_to_dataframe(chunked_documents: List[ChunkedDocument], clickhouse_
         for chunk in doc.chunks:
             if chunk.hierarchy_level == 1: # only level 1 chunks
                 flattened_dict = document_metadata.copy()
+                flattened_dict["chunk_id"] = chunk.chunk_id
                 flattened_dict.update(
                     chunk.custom_properties if chunk.custom_properties else {}
                 )

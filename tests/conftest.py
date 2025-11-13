@@ -13,6 +13,7 @@ def mock_mentions():
         "title": "Screwed by PayPal, any options?",
         "url": "https://www.ar15.com/forums/general/Screwed-by-PayPal-any-options-/5-2817942/&page=3#i114983387#55b09557c333a8d1748b7f6baf126125",
         "domain": "nytimes",
+        "title": "blahblah",
         "monthlyVisitors": 15000,
     },
     {
@@ -26,6 +27,7 @@ def mock_mentions():
         "title": "South Korea bans travel to scam hotspots in Cambodia after student\u2019s death",
         "url": "https://forums.hardwarezone.com.sg/threads/south-korea-bans-travel-to-scam-hotspots-in-cambodia-after-students-death.7164123/#post-157603385#6ce3fa4d2685d4b0be9c121a8c060e2b",
         "domain": "blaboo",
+        "title": "blahblah",
         "monthlyVisitors": 3000,
     },
     {
@@ -37,6 +39,7 @@ def mock_mentions():
         "queryName": "eBay",
         "reachEstimate": 1210,
         "title": "RT@blabla -It would take time",
+        "title": "blahblah",
         "url": "https://forums.hardwarezone.com.sg/threads/south-korea-bans-travel-to-scam-hotspots-in-cambodia-after-students-death.7164123/#post-157603385#6ce3fa4d2685d4b0be9c121a8c060e2b"
     }
     ]

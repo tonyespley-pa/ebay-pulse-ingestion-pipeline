@@ -13,24 +13,6 @@ from flows.clickhouse import persist_to_clickhouse_from_google
 if __name__ == "__main__":
     import argparse
 
-    clickhouse_columns = (
-        "simhash",          # using simhash as in the old schema
-        "source",
-        "country_code",
-        "marketplace",
-        "product_category",
-        "sentiment_overall",
-        "sentiment_trust",
-        "sentiment_usability",
-        "sentiment_transparency",
-        "sentiment_value",
-        "sentiment_connection",
-        "author_role",
-        "mentions",         # Using mentions as in the old schema
-        "reach",            # Using reach as in the old schema
-        "publication_timestamp",
-    )
-
     parser = argparse.ArgumentParser(description="Persist chunked documents in JSON files to ClickHouse.")
     parser.add_argument("--filter_path", required=True, help="the path to the files in the blob.")
     args = parser.parse_args()
@@ -46,5 +28,4 @@ if __name__ == "__main__":
     for blob_name in tqdm(blob_names, desc="Processing blobs"):
         persist_to_clickhouse_from_google.fn(
             blob_name=blob_name,
-            clickhouse_columns=clickhouse_columns
         )
