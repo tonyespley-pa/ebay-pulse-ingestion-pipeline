@@ -2,9 +2,12 @@ from pydantic_settings import BaseSettings
 
 
 class AppSettings(BaseSettings):
+    BRANDWATCH_USERNAME: str = ""
     BRANDWATCH_TOKEN: str = ""
     BRANDWATCH_PROJECT: str = ""
     BRANDWATCH_QUERY_NAME: str = "PULSE"
+    BRANDWATCH_NR_RETRIES: int = 5
+    BRANDWATCH_WAIT_SECONDS: int = 660
     TRANSLATIONS_FILE: str = "translations.json"
     BATCH_SIZE: int = 1000
     MIN_SETTLE_TIME: int = 1200
