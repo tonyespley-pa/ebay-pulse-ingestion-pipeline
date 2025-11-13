@@ -8,15 +8,17 @@ from typing import List, Tuple, Dict
 import pytimeparse
 from loguru import logger
 from prefect import flow
-from prefect.futures import as_completed
+from prefect.futures import as_completed, PrefectFuture
 from prefect.task_runners import ConcurrentTaskRunner
 
-from flows.ingest import (
-    clear_queries,
-    ingestion_pipeline,
-)
-from flows.vast import start_processing_cluster
+from flows.brandwatch import clear_queries
+
 from models import QueryDefinition
+from services.brandwatch import BrandwatchRetriever
+from services.file_storage import write_post_batch
+from flows.ingest import process_query
+from flows.tag import tag_posts
+from flows.clickhouse import persist_to_clickhouse
 from settings import settings
 
 
@@ -37,9 +39,9 @@ def create_query_definitions(query_configs: List[Dict]) -> List[QueryDefinition]
 def pipeline(
     config_filepath: Path,
     out_path: Path,
-    start_date: datetime.date,
-    end_date: datetime.date,
-) -> Tuple[List[Path], List[Path]]:
+    start_date: datetime.datetime,
+    end_date: datetime.datetime,
+) -> None:
     logger.info(
         "Starting pipeline reading from {config_filepath} "
         "between {start_date} and {end_date}",
@@ -53,44 +55,27 @@ def pipeline(
     config_file_hash = hashlib.md5(file_content.encode("utf-8")).hexdigest()
     query_config = json.loads(file_content)
     query_definitions = create_query_definitions(query_configs=query_config)
-    clear_queries()
 
-    servers_future = start_processing_cluster.submit(nr_required_gpus=settings.NR_GPUS)
+    # start Vast.AI clusters tagging_cluster, embedding_cluster
+    # configure LoadBalancer (tagging, embedding)
 
-    ingestion_futures = [
-        ingestion_pipeline.submit(
-            out_path,
-            query_definition,
-            config_file_hash,
-            start_date,
-            end_date,
-            settings.BATCH_SIZE,
-            servers_future,
+    clear_queries.fn()
+    ingestion_futures: List[PrefectFuture] = []
+    for query_definition in query_definitions:
+        process_futures = process_query.submit(
+            out_path=out_path,
+            config_file_hash=config_file_hash,
+            query_definition=query_definition,
+            start_date=start_date,
+            end_date=end_date,
         )
-        for query_definition in query_definitions
-    ]
+        ingestion_futures.extend(process_futures)
 
-    post_results: List[Path] = []
-    tagged_results: List[Path] = []
-
-    for completed_ingestion in as_completed(ingestion_futures):
+    for ingestion_future in as_completed(ingestion_futures):
         try:
-            post_filepaths, tagged_filepaths = completed_ingestion.result()
-        except Exception as e:
-            logger.error(
-                "Task failed to run '{task_name}' with id '{task_id}'",
-                task_name=getattr(completed_ingestion, "name", "<unknown>"),
-                task_id=getattr(completed_ingestion, "task_run_id", "<unknown>"),
-            )
-            logger.exception(e)
-        else:
-            post_results.extend(post_filepaths)
-            tagged_results.extend(tagged_filepaths)
-        finally:
-            ingestion_futures.remove(completed_ingestion)
-            del completed_ingestion
-
-    return post_results, tagged_results
+            ingestion_future.result()
+        except Exception:
+            logger.exception("Error processing {ingestion_future}")
 
 
 def main(since: str):

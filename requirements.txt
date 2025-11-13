@@ -1,7 +1,6 @@
 ortools
 requests
 loguru
-bcr_api
 pydantic
 pydantic-settings
 pandas

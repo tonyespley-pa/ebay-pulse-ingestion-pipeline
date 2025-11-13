@@ -36,12 +36,30 @@ class QueryDefinition(BaseModel):
         ge=datetime.timedelta(seconds=1),
     )
     sample_percentage: int = Field(default=100)
-    languages: List[str] = Field(default=["en"])
+    languages: List[str] = Field(default=["en, de"])
     start_date: datetime.date = Field(
         default_factory=lambda: (
             datetime.date.today() - datetime.timedelta(days=365)
         )  # noqa: E501
     )
+    contentSources: List[str] = Field(
+        default=[
+            "news",
+            "qq",
+            "youtube",
+            "facebook",
+            "bluesky",
+            "instagram_public",
+            "tumblr",
+            "instagram",
+            "blog",
+            "forum",
+            "facebook_public",
+            "review",
+            "reddit"
+        ]
+    )
+ 
 
     def create_time_windows(
         self,
@@ -149,6 +167,13 @@ class QueryResultsBatch(AbstractResultsBatch):
 
 class TaggingResultsBatch(AbstractResultsBatch):
     chunked_documents: List[ChunkedDocument]
+
+
+class ProcessStatistics(BaseModel):
+    query_definition: QueryDefinition
+    nr_batches: int
+    nr_posts: int
+    total_duration: datetime.timedelta
 
 
 class GPUServerOffer(BaseModel):
