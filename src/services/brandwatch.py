@@ -21,45 +21,6 @@ _T = TypeVar("_T")
 _BW_API = "https://api.brandwatch.com/"
 
 
-def _execute_with_retry(
-    func: Callable[[_P], _T],
-    *args: Any,
-    **kwargs: Any,
-) -> _T:
-    """
-    This function takes a callable and args and kwargs, calls the function with
-    these parameters. When that call throws an exception, this function waits
-    a predefined number of seconds (_WAIT_SECONDS) before retrying. It tries a
-    maximum of _NR_RETRIES.
-
-    The result of calling the callable is returned - or if the maximum number
-    of retries is reached, a TimeoutError is raised.
-    """
-    retry_count = settings.BRANDWATCH_NR_RETRIES
-    while retry_count > 0:
-        try:
-            result = func(*args, **kwargs)
-        except Exception as e:
-            logger.warning(
-                "Failed to execute function '{func_name}', "
-                "with exception {exception}; retying",
-                func_name=func.__name__,
-                exception=str(e),
-            )
-            time.sleep(settings.BRANDWATCH_WAIT_SECONDS)
-            retry_count -= 1
-        else:
-            logger.debug(
-                "Function {func_name} succeeded",
-                func_name=func.__name__,
-            )
-            return result
-    logger.error(
-        "BW API call '{func_name}' failed.",
-        func_name=func.__name__,
-    )
-    raise TimeoutError(f"BW API call function '{func.__name__}' failed.")
-
 def _request_with_retry(
     method: str,
     url: str,
@@ -104,26 +65,15 @@ def _authenticate(username: str, password: str) -> Dict:
     )
 
 
-class BrandwatchRetriever:
-
+class BrandwatchProjectManager:
     def __init__(
             self,
             username: str,
             password: str,
             project_name: str,
-            query_name_base: str,
-            query_definition: QueryDefinition,
-            start_date: datetime.datetime,
-            end_date: datetime.datetime,
     ):
-        self.start_date = start_date
-        self.end_date = end_date
         self.auth = _authenticate(username, password)
         self.project_id = self._get_project_id(project_name)
-        self.query_definition = query_definition
-        self.query_name = f"{query_name_base} {query_definition.marketplace}"
-        self.query_id = self._create_query()
-        self.query_complete: bool = False
 
     @property
     def _auth_header(self) -> Dict:
@@ -159,6 +109,43 @@ class BrandwatchRetriever:
         )
         raise ValueError("Could not find project")
 
+    def get_all_queries(self):
+        return self._request_brandwatch_with_retry(
+            method="GET",
+            url=f"projects/{self.project_id}/queries",
+        )
+
+    def clear_all_queries(self):
+        logger.info("Clearing all queries from the Brandwatch project")
+        queries_details = self.get_all_queries()
+        for query_details in queries_details:
+            self._request_brandwatch_with_retry(
+                method="DELETE",
+                url=f"projects/{self.project_id}/queries/{query_details['id']}",
+            )
+
+class BrandwatchRetriever(BrandwatchProjectManager):
+
+    def __init__(
+            self,
+            username: str,
+            password: str,
+            project_name: str,
+            query_name_base: str,
+            query_definition: QueryDefinition,
+            start_date: datetime.datetime,
+            end_date: datetime.datetime,
+    ):
+        super().__init__(username, password, project_name)
+
+        self.start_date = start_date
+        self.end_date = end_date
+        self.query_definition = query_definition
+        self.query_name = f"{query_name_base} {query_definition.marketplace}"
+        self.query_id = self._create_query()
+        self.query_complete: bool = False
+
+
     def _create_query(self) -> int:
         query = {
             "name": self.query_name,
@@ -173,14 +160,11 @@ class BrandwatchRetriever:
         )
         return query_details["id"]
 
-    def _get_query_percent_complete(self) -> int:
-        queries_details = self._request_brandwatch_with_retry(
-            method="GET",
-            url=f"projects/{self.project_id}/queries",
-        )
+    def _get_query_details(self) -> Dict:
+        queries_details = self.get_all_queries()
         for query_details in queries_details["results"]:
             if query_details["id"] == self.query_id:
-                return query_details["percentComplete"]
+                return query_details
 
         logger.error(
             "Failed to find query {query_id} with name {query_name}",
@@ -191,9 +175,21 @@ class BrandwatchRetriever:
 
     def wait_for_query_completion(self) -> bool:
         while not self.query_complete:
-            time.sleep(30)
-            percent_complete = self._get_query_percent_complete()
+            query_details = self._get_query_details()
+
+            percent_complete = query_details["percentComplete"]
             self.query_complete = percent_complete == 100
+
+            if not self.query_complete:
+                time.sleep(30)
+            elif query_details["samplePercentage"] < 100.0:
+                logger.warning(
+                    "Sample Percentage for marketplace '{marketplace}' "
+                    "is less than 100%, at {pct}%",
+                    marketplace=self.query_definition.marketplace,
+                    pct=query_details["samplePercentage"],
+                )
+
         return self.query_complete
 
     def delete_query(self):
@@ -204,9 +200,10 @@ class BrandwatchRetriever:
 
     def mentions(self) -> Generator[Dict[str, Any], None, None]:
         self.wait_for_query_completion()
+
         for time_window in self.query_definition.create_time_windows(
-                self.start_date,
-                self.end_date,
+            self.start_date,
+            self.end_date,
         ):
             mentions_params = {
                 "queryId": self.query_id,
@@ -216,9 +213,9 @@ class BrandwatchRetriever:
                 "orderBy": "date",
                 "orderDirection": "asc",
             }
-            cursor: Optional[str] = "first"
+            cursor: Optional[str] = "__first__"
             while cursor is not None:
-                if cursor != "first":
+                if cursor != "__first__":
                     mentions_params["cursor"] = cursor
                 mentions_result = self._request_brandwatch_with_retry(
                     method="GET",
