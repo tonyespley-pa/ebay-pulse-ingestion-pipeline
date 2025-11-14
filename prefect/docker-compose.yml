@@ -7,6 +7,8 @@ services:
       POSTGRES_DB: prefect
     volumes:
       - ./postgres_data:/var/lib/postgresql/data
+    networks:
+      - pulse-net
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U prefect"]
       interval: 5s
@@ -23,6 +25,8 @@ services:
       PREFECT_SERVER_API_HOST: 0.0.0.0
       PREFECT_LOGGING_LEVEL: INFO
       PREFECT_API_URL: http://127.0.0.1:4200/api
+    networks:
+      - pulse-net
     ports:
       - "4200:4200"
     command: prefect server start

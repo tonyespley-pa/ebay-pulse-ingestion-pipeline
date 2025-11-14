@@ -4,6 +4,8 @@ services:
     volumes:
       - .:/usr/local/etc/haproxy
       - ./log/haproxy/:/var/log/
+    networks:
+      - pulse-net
 
 networks:
   pulse-net:
