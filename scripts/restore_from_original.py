@@ -13,7 +13,7 @@ import zstandard
 # Add src directory to path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
-from models import ChunkedDocumentsBatch, QueryResultsBatch
+from models import TaggingResultsBatch, QueryResultsBatch
 from services.google_bucket import decompress_data, get_blob_names, read_from_gcs, write_to_gcs
 from transform_chunked_doc import transform_chunked_doc
 
@@ -86,7 +86,7 @@ if __name__ == "__main__":
         original_posts = query_results_batch.posts
 
         raw_batch_json = decompress_data(read_from_gcs(embedded_blob_name))
-        chunked_documents_batch = ChunkedDocumentsBatch.model_validate_json(raw_batch_json)
+        chunked_documents_batch = TaggingResultsBatch.model_validate_json(raw_batch_json)
 
         # assume ordered mapping
         for chunked_document, original_post in zip(
