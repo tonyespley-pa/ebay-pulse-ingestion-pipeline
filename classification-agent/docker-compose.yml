@@ -14,8 +14,8 @@ x-classification-agent-common: &classification-agent-common
 services:
   redis:
     image: redis:latest
-  networks:
-    - pulse-net
+    networks:
+      - pulse-net
 
   classification_agent_api:
     <<: *classification-agent-common
