@@ -27,5 +27,9 @@ services:
       - "4200:4200"
     command: prefect server start
 
+networks:
+  pulse-net:
+    external: true
+
 volumes:
   postgres_data:
