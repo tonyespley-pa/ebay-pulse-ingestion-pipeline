@@ -48,7 +48,7 @@ def pipeline(
     out_path: Path,
     start_date: datetime.datetime,
     end_date: datetime.datetime,
-) -> None:
+) -> List[IngestionSummary]:
     logger.info(
         "Starting pipeline reading from {config_filepath} "
         "between {start_date} and {end_date}",
@@ -109,6 +109,10 @@ def pipeline(
             logger.error("Failed to extract batches; ignoring")
             continue
 
+        logger.debug(
+            "Starting tagging for files: {extracted_batches_files}",
+            extracted_batches_files=", ".join(extracted_batches),
+        )
         tagged_batch_futures: List[PrefectFuture[Path]] = []
         for extracted_batch in extracted_batches:
             tagged_batch_future = tag_posts.submit(
@@ -127,6 +131,10 @@ def pipeline(
                 logger.error("Failed to tag batch; ignoring")
                 continue
 
+            logger.debug(
+                "Starting ingesting file {tagged_batch_file}",
+                tagged_batch_file=tagged_batch,
+            )
             ingested_batch_future = ingest_tagged_posts.submit(tagged_batch)
             ingested_batch_futures.append(ingested_batch_future)
 
@@ -144,6 +152,8 @@ def pipeline(
     teardown_processing_cluster.fn(embedding_cluster)
     remove_tagging_backend.fn(tagging_cluster)
     teardown_processing_cluster.fn(tagging_cluster)
+
+    return ingested_batches
 
 
 def main(since: str):
