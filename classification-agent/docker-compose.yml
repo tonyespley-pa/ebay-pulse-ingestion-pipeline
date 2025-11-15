@@ -8,12 +8,28 @@ x-classification-agent-common: &classification-agent-common
     OLLAMA_URL: http://load_balancer:8001/v1
   depends_on:
     - redis
+  restart: on-failure
   networks:
     - pulse-net
 
 services:
   redis:
     image: redis:latest
+    restart: on-failure
+    networks:
+      - pulse-net
+
+  flower:
+    image: mher/flower:2.0
+    ports:
+      - "4300:5555"
+    environment:
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/0
+    command: celery --broker=redis://redis:6379/0 flower --port=5555
+    depends_on:
+      - redis
+    restart: on-failure
     networks:
       - pulse-net
 
@@ -36,19 +52,6 @@ services:
   classification_agent_worker_embedding:
     <<: *classification-agent-common
     entrypoint: [".venv/bin/celery", "--app", "main.celery_app", "worker", "--hostname=worker-embedding@%h", "--concurrency=${EMBEDDING_WORKER_CONCURRENCY:-1}", "-Q", "embedding"]
-
-  flower:
-    image: mher/flower:2.0
-    ports:
-      - "4300:5555"
-    environment:
-      CELERY_BROKER_URL: redis://redis:6379/0
-      CELERY_RESULT_BACKEND: redis://redis:6379/0
-    command: celery --broker=redis://redis:6379/0 flower --port=5555
-    depends_on:
-      - redis
-    networks:
-      - pulse-net
 
 networks:
   pulse-net:
