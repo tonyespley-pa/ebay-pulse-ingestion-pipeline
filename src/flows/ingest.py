@@ -52,7 +52,7 @@ def extract_query(
                 "Querying for marketplace '{marketplace}' is done",
                 marketplace=retriever.query_definition.marketplace,
             )
-            break
+            return extracted_posts_files
 
         posts_batch_file = write_post_batch(
             out_path,
@@ -66,8 +66,7 @@ def extract_query(
             nr_posts=len(posts),
             posts_batch_file=posts_batch_file,
         )
-
-    return extracted_posts_files
+        extracted_posts_files.append(posts_batch_file)
 
 
 @task
