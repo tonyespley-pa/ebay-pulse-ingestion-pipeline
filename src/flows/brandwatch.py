@@ -10,6 +10,7 @@ def clear_queries() -> None:
     logger.info("Clearing all existing queries from the Brandwatch project")
     project_manager = BrandwatchProjectManager(
         settings.BRANDWATCH_USERNAME,
+        settings.BRANDWATCH_PASSWORD,
         settings.BRANDWATCH_TOKEN,
         settings.BRANDWATCH_PROJECT,
     )
