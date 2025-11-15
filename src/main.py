@@ -66,7 +66,7 @@ def pipeline(
     embedding_cluster = start_processing_cluster.submit(
         vast_filters["embedding"],
         settings.NR_EMBEDDING_GPUS,
-        settings.EMBEDDING_IMAGE,
+        settings.EMBEDDER_IMAGE,
         "Embedding",
     )
     embedding_cluster_weights = configure_embedding_backend.submit(embedding_cluster)
