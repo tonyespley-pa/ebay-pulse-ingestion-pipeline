@@ -51,7 +51,12 @@ def _request_with_retry(
     raise TimeoutError("Brandwatch request to failed.")
 
 
-def _authenticate(username: str, password: str) -> Dict:
+def _authenticate(username: str, password: str, token: str) -> Dict:
+    if token:
+        return {
+            "access_token": token,
+            "token_type": "bearer",
+        }
     return _request_with_retry(
         method="POST",
         url="oauth/token",
@@ -64,9 +69,10 @@ class BrandwatchProjectManager:
         self,
         username: str,
         password: str,
+        token: str,
         project_name: str,
     ):
-        self.auth = _authenticate(username, password)
+        self.auth = _authenticate(username, password, token)
         self.project_id = self._get_project_id(project_name)
 
     @property
@@ -125,6 +131,7 @@ class BrandwatchRetriever(BrandwatchProjectManager):
         self,
         username: str,
         password: str,
+        token: str,
         project_name: str,
         query_name_base: str,
         batch_size: int,

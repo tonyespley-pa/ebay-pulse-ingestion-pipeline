@@ -7,6 +7,7 @@ class AppSettings(BaseSettings):
     HTTP_MAX_RETRIES: int = 4
 
     BRANDWATCH_USERNAME: str = ""
+    BRANDWATCH_PASSWORD: str = ""
     BRANDWATCH_TOKEN: str = ""
     BRANDWATCH_PROJECT: str = ""
     BRANDWATCH_QUERY_NAME: str = "PULSE"
