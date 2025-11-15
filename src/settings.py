@@ -39,7 +39,7 @@ class AppSettings(BaseSettings):
     NR_EMBEDDING_GPUS: int = 16
     GPU_SETTLE_TIME: int = 600
 
-    TAGGING_URL: str = "http://localhost:8888/api/v1/v1/ai/"
+    TAGGING_URL: str = "http://localhost:8888/api/v1/v1/ai/classification-agent/"
     TAGGING_POLL_INTERVAL: int = 30
     TAGGING_MAX_POLLS: int = 90
     EMBEDDING_BATCH_SIZE: int = 100
