@@ -22,6 +22,15 @@ def _request_with_retry(
     json: Optional[Dict] = None,
     headers: Optional[Dict] = None,
 ) -> Dict:
+    logger.debug(
+        "making a {method} request to {url} with params {params}, "
+        "json {json}, and {nr_headers} headers",
+        method=method.upper(),
+        url=url,
+        params=params,
+        json=json,
+        nr_headers=len(headers) if headers else "no",
+    )
     retry_count = settings.BRANDWATCH_NR_RETRIES
     while retry_count > 0:
         try:
