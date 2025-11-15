@@ -23,7 +23,11 @@ services:
 
   classification_agent_worker:
     <<: *classification-agent-common
-    entrypoint: [".venv/bin/celery", "--app", "main.celery_app", "worker", "--hostname=worker@%h", "--concurrency=${WORKER_CONCURRENCY:-4}"]
+    entrypoint: [".venv/bin/celery", "--app", "main.celery_app", "worker", "--hostname=worker@%h", "--concurrency=1"]
+    deploy:
+      replicas: ${WORKER_CONCURRENCY:-4}
+    cpus: 1.0
+    mem_limit: 2g
 
   classification_agent_worker_tagging:
     <<: *classification-agent-common
