@@ -25,13 +25,17 @@ from models import QueryDefinition, IngestionSummary
 from settings import settings
 
 
-def create_query_definitions(query_configs: List[Dict]) -> List[QueryDefinition]:
+def create_query_definitions(
+        query_configs: List[Dict],
+        start_date: datetime.datetime,
+) -> List[QueryDefinition]:
     logger.info("Creating {nr_queries} queries", nr_queries=len(query_configs))
 
     return [
         QueryDefinition(
             marketplace=query_config.get("name"),
             query=query_config.get("booleanQuery"),
+            start_date=start_date,
             # TODO using defaults now, may want to specify in config
         )
         for query_config in query_configs
@@ -77,7 +81,10 @@ def pipeline(
 
     config_file_hash = hashlib.md5(file_content.encode("utf-8")).hexdigest()
     query_config = json.loads(file_content)
-    query_definitions = create_query_definitions(query_configs=query_config)
+    query_definitions = create_query_definitions(
+        query_configs=query_config,
+        start_date=start_date,
+    )
 
     # Extract batches from the Brandwatch queries
     clear_queries.fn()

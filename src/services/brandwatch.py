@@ -156,7 +156,7 @@ class BrandwatchRetriever(BrandwatchProjectManager):
         query = {
             "name": self.query_name,
             "booleanQuery": self.query_definition.query,
-            "startDate": self.query_definition.start_date,
+            "startDate": self.query_definition.start_date.isoformat(),
             "languages": self.query_definition.languages,
             "contentSources": self.query_definition.contentSources,
         }
