@@ -37,7 +37,7 @@ class QueryDefinition(BaseModel):
         ge=datetime.timedelta(seconds=1),
     )
     sample_percentage: int = Field(default=100)
-    languages: List[str] = Field(default=["en, de"])
+    languages: List[str] = Field(default=["en", "de"])
     start_date: datetime.date = Field(
         default_factory=lambda: (
             datetime.date.today() - datetime.timedelta(days=365)
