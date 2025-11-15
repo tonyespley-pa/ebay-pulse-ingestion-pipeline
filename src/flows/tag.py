@@ -25,5 +25,6 @@ def tag_posts(
         config_file_hash,
         chunked_documents,
         query_batch.batch_nr,
+        prefix="tagged"
     )
     return filepath

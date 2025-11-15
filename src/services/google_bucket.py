@@ -7,7 +7,7 @@ import multiprocessing as mp
 import zstandard
 from loguru import logger
 from google.cloud import storage
-from models import ChunkedDocumentsBatch, QueryResultsBatch
+from models import TaggingResultsBatch
 
 from settings import settings
 
@@ -105,14 +105,14 @@ def decompress_data(compressed_data: bytes) -> bytes:
 
 def read_chunked_documents_from_gcs(
     blob_name: str,
-) -> ChunkedDocumentsBatch:
+) -> TaggingResultsBatch:
     """
     Read chunked documents from Google Cloud Storage bucket.
     Args:
         blob_name: Name of the blob to read
     
     Returns:
-        ChunkedDocumentsBatch: The deserialized batch
+        TaggingResultsBatch: The deserialized batch
     """
 
     # Download compressed data
@@ -128,4 +128,4 @@ def read_chunked_documents_from_gcs(
         raise
 
     batch_json = decompress_data(compressed_data)
-    return ChunkedDocumentsBatch.model_validate_json(batch_json)    
+    return TaggingResultsBatch.model_validate_json(batch_json)    
