@@ -139,7 +139,7 @@ class BrandwatchRetriever(BrandwatchProjectManager):
         start_date: datetime.datetime,
         end_date: datetime.datetime,
     ):
-        super().__init__(username, password, project_name, token)
+        super().__init__(username, password, token, project_name)
 
         self.start_date = start_date
         self.end_date = end_date

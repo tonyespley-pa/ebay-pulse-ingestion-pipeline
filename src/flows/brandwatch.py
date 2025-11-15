@@ -15,3 +15,4 @@ def clear_queries() -> None:
         settings.BRANDWATCH_PROJECT,
     )
     project_manager.clear_all_queries()
+2
