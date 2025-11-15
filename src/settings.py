@@ -39,7 +39,7 @@ class AppSettings(BaseSettings):
     NR_EMBEDDING_GPUS: int = 16
     GPU_SETTLE_TIME: int = 600
 
-    TAGGING_URL: str = "http://classification_agent_api:8888/api/v1/v1/ai/"
+    TAGGING_URL: str = "http://localhost:8888/api/v1/v1/ai/"
     TAGGING_POLL_INTERVAL: int = 30
     TAGGING_MAX_POLLS: int = 90
     EMBEDDING_BATCH_SIZE: int = 100
@@ -47,7 +47,7 @@ class AppSettings(BaseSettings):
     # Load Balancer Weight Parameters
     LB_USERNAME: str = "admin"
     LB_PASSWORD: str = "Falcon-Maple7-Saffron"
-    LB_DATA_PLANE_URL: str = "http://load_balancer:5555/v3/services/haproxy/"
+    LB_DATA_PLANE_URL: str = "http://localhost:5555/v3/services/haproxy/"
     LB_DATA_PLANE_USERNAME: str = "admin"
     LB_DATA_PLANE_PASSWORD: str = "Falcon-Maple7-Saffron"
     LB_MAX_WEIGHT: int = 256
@@ -60,7 +60,7 @@ class AppSettings(BaseSettings):
     )
 
     # clickhouse settings
-    CLICKHOUSE_HOST: str = "clickhouse"
+    CLICKHOUSE_HOST: str = "localhost"
     CLICKHOUSE_PORT: int = 8123
     CLICKHOUSE_PASSWORD: str = "defaultpassword"
     CLICKHOUSE_USERNAME: str = "genie_user"
@@ -68,7 +68,7 @@ class AppSettings(BaseSettings):
     CLICKHOUSE_TABLE: str = "post_stats_table"
 
     # weaviate settings
-    WEAVIATE_HTTP_HOST: str = "weaviate"
+    WEAVIATE_HTTP_HOST: str = "localhost"
     WEAVIATE_HTTP_PORT: int = 8080
     WEAVIATE_HTTP_SECURE: bool = False
     WEAVIATE_GRPC_HOST: str = "weaviate"
