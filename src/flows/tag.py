@@ -55,6 +55,7 @@ def tag_posts(
         config_file_hash,
         chunked_documents,
         posts_batch.batch_nr,
+        prefix="tagged",
     )
     logger.info(
         "Tagged {nr_posts} posts found in file {in_file} and stored in {out_file}",

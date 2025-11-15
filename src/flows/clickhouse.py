@@ -7,7 +7,7 @@ from prefect import task
 
 from services.clickhouse import persist_into_clickhouse, transform_to_dataframe
 from services.google_bucket import read_chunked_documents_from_gcs
-from services.file_storage import read_chunked_documents_batch
+from services.file_storage import read_chunked_documents
 
 _CLICKHOUSE_COLUMNS = (
     "chunk_id",
@@ -22,23 +22,18 @@ _CLICKHOUSE_COLUMNS = (
     "sentiment_transparency",
     "sentiment_value",
     "sentiment_connection",
-    "author_role",
-    "mentions_share",  # changed in schema
-    "reach_share",  # changed in schema
+    "author_role", 
+    "mentions_share", # changed in schema
+    "reach_share", # changed in schema
     "publication_timestamp",
 )
 
 
 @task
-def persist_to_clickhouse_from_file(
-    chunked_documents_filepath: Path, clickhouse_columns: Tuple = _CLICKHOUSE_COLUMNS
-) -> dict:
+def persist_to_clickhouse_from_file(chunked_documents_filepath: Path, clickhouse_columns: Tuple = _CLICKHOUSE_COLUMNS) -> dict:
     start_time = datetime.datetime.now(datetime.timezone.utc)
-    chunked_documents = read_chunked_documents_batch(chunked_documents_filepath)
-    data = transform_to_dataframe(
-        chunked_documents.chunked_documents,
-        clickhouse_columns,
-    )
+    chunked_documents = read_chunked_documents(chunked_documents_filepath)
+    data = transform_to_dataframe(chunked_documents.chunked_documents, clickhouse_columns)
     persist_into_clickhouse(data, clickhouse_columns)
     persisting_summary = {
         "filepath": str(chunked_documents_filepath),

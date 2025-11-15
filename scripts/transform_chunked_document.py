@@ -7,8 +7,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 import argparse
 from loguru import logger
 
-from models import ChunkedDocumentsBatch
-from services.file_storage import read_chunked_documents_batch, write_chunked_documents
+from models import TaggingResultsBatch
+from services.file_storage import read_chunked_documents, write_chunked_documents
 from transform_chunked_doc import transform_chunked_doc
 
 
@@ -25,7 +25,7 @@ if __name__ == "__main__":
     logger.debug(f"Reading from {input_folder} and writing to {output_folder}")
     for file_path in input_folder.glob("*.json.zst"):
         try:
-            chunked_documents_batch = ChunkedDocumentsBatch.model_validate(read_chunked_documents_batch(file_path))
+            chunked_documents_batch = TaggingResultsBatch.model_validate(read_chunked_documents(file_path))
         except ValueError as e:
             logger.error(f"Error processing file {file_path}: {e}")
             continue
