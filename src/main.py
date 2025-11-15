@@ -90,8 +90,6 @@ def pipeline(
             query_definition=query_definition,
             start_date=start_date,
             end_date=end_date,
-            tagging_cluster_weights=tagging_cluster_weights,
-            embedding_cluster_weights=embedding_cluster_weights,
         )
         extracted_batches_futures.append(extracted_batches_future)
 
