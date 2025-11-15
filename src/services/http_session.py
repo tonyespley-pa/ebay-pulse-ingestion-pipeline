@@ -18,6 +18,7 @@ def get_session() -> requests.Session:
     with _LOCK:
         if _HTTP_SESSION is None:
             _HTTP_SESSION = requests.Session()
+            _HTTP_SESSION.headers.update({"Accept-Encoding": "gzip, deflate"})
 
             retry_strategy = Retry(
                 total=settings.HTTP_MAX_RETRIES,
