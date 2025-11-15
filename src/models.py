@@ -1,6 +1,7 @@
 import datetime
 import uuid
 from ipaddress import IPv4Address
+from pathlib import Path
 from typing import List, Dict, Optional, Literal
 
 from genie_flow_invoker.doc_proc import ChunkedDocument
@@ -166,6 +167,28 @@ class QueryResultsBatch(AbstractResultsBatch):
 
 class TaggingResultsBatch(AbstractResultsBatch):
     chunked_documents: List[ChunkedDocument]
+
+
+class AbstractInsertSummary(BaseModel):
+    source_file: Path
+    duration_seconds: float
+
+
+class DatabaseInsertSummary(AbstractInsertSummary):
+    nr_rows: int
+
+
+class BucketStorageSummary(AbstractInsertSummary):
+    size: int
+    bucket: str
+    blob: str
+
+
+class IngestionSummary(BaseModel):
+    tagged_file: Path
+    clickhouse_summary: Optional[DatabaseInsertSummary]
+    weaviate_summary: Optional[DatabaseInsertSummary]
+    google_bucket_summary: Optional[BucketStorageSummary]
 
 
 class GPUServerOffer(BaseModel):

@@ -5,7 +5,7 @@ from typing import Tuple
 from loguru import logger
 from prefect import task
 
-from models import TaggingResultsBatch
+from models import TaggingResultsBatch, BucketStorageSummary
 from services.google_bucket import (
     read_chunked_documents_from_gcs,
     create_blob_name,
@@ -15,7 +15,7 @@ from settings import settings
 
 
 @task
-def persist_to_google(filepath: Path) -> dict:
+def persist_to_google(filepath: Path) -> BucketStorageSummary:
     """Persist chunked documents JSON file to Google Cloud Storage.
     It will automatically create a blob name based on the prefix of
     the filepath and the current date.
@@ -34,21 +34,21 @@ def persist_to_google(filepath: Path) -> dict:
         )
         raise e
 
-    persisting_summary = {
-        "filepath": str(filepath),
-        "duration_seconds": (
+    persisting_summary = BucketStorageSummary(
+        source_file=filepath,
+        duration_seconds=(
             datetime.datetime.now(datetime.timezone.utc) - start_time
         ).total_seconds(),
-        "size": len(data),
-        "bucket": settings.GOOGLE_BUCKET_NAME,
-        "blob": blob_name,
-    }
+        size=len(data),
+        bucket=settings.GOOGLE_BUCKET_NAME,
+        blob=blob_name,
+    )
     logger.info(
         "Successfully wrote {size} bytes "
         "from '{filepath}' "
         "to gs://{bucket}/{blob}",
         "in {duration_seconds} seconds",
-        **persisting_summary,
+        **persisting_summary.model_dump(),
     )
     return persisting_summary
 

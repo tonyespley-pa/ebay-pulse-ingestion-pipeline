@@ -6,7 +6,7 @@ from loguru import logger
 from prefect import task
 from prefect.futures import PrefectFuture
 
-from models import QueryDefinition
+from models import QueryDefinition, IngestionSummary
 from flows.tag import tag_posts
 from flows.clickhouse import persist_to_clickhouse_from_file
 from flows.weaviate_flow import persist_to_weaviate_from_file
@@ -17,15 +17,13 @@ from settings import settings
 
 
 @task(tags=["brandwatch-queries"])
-def process_query(
+def extract_query(
     out_path: Path,
     config_file_hash: str,
     query_definition: QueryDefinition,
     start_date: datetime.datetime,
     end_date: datetime.datetime,
-    tagging_cluster_weights=Dict[str, int],
-    embedding_cluster_weights=Dict[str, int],
-) -> List[PrefectFuture]:
+) -> List[Path]:
     logger.info(
         "Starting Processing for marketplace '{marketplace}'",
         marketplace=query_definition.marketplace,
@@ -44,7 +42,7 @@ def process_query(
     )
     retriever.wait_for_query_completion()
 
-    ingestion_futures: List[PrefectFuture] = []
+    extracted_posts_files: List[Path] = []
     while True:
         try:
             batch_number, posts = retriever.get_next_batch()
@@ -52,7 +50,7 @@ def process_query(
             retriever.delete_query()
             logger.info(
                 "Querying for marketplace '{marketplace}' is done",
-                marketplace=query_definition.marketplace,
+                marketplace=retriever.query_definition.marketplace,
             )
             break
 
@@ -69,19 +67,45 @@ def process_query(
             posts_batch_file=posts_batch_file,
         )
 
-        tagging_results_file_future = tag_posts.submit(
-            out_path=out_path,
-            config_file_hash=config_file_hash,
-            posts_file=posts_batch_file,
-            tagging_cluster_weights=tagging_cluster_weights,
-            embedding_cluster_weights=embedding_cluster_weights,
-        )
-        ingestion_futures.extend(
-            [
-                persist_to_clickhouse_from_file.submit(tagging_results_file_future),
-                persist_to_weaviate_from_file.submit(tagging_results_file_future),
-                persist_to_google.submit(tagging_results_file_future),
-            ]
-        )
+    return extracted_posts_files
 
-    return ingestion_futures
+
+@task
+def ingest_tagged_posts(tagged_posts_file: Path) -> IngestionSummary:
+    clickhouse_future = persist_to_clickhouse_from_file.submit(tagged_posts_file)
+    weaviate_future = persist_to_weaviate_from_file.submit(tagged_posts_file)
+    google_future = persist_to_google.submit(tagged_posts_file)
+
+    try:
+        clickhouse = clickhouse_future.result()
+    except Exception:
+        logger.error(
+            "Clickhouse ingestion failed for tagged posts file {posts_file}",
+            posts_file=tagged_posts_file,
+        )
+        clickhouse = None
+
+    try:
+        weaviate = weaviate_future.result()
+    except Exception:
+        logger.error(
+            "Weaviate ingestion failed for tagged posts file {posts_file}",
+            posts_file=tagged_posts_file,
+        )
+        weaviate = None
+
+    try:
+        google = google_future.result()
+    except Exception:
+        logger.error(
+            "Google ingestion failed for tagged posts file {posts_file}",
+            posts_file=tagged_posts_file,
+        )
+        google = None
+
+    return IngestionSummary(
+        tagged_file=tagged_posts_file,
+        clickhouse_summary=clickhouse,
+        weaviate_summary=weaviate,
+        google_bucket_summary=google,
+    )

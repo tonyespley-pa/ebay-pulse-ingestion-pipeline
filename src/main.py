@@ -18,9 +18,10 @@ from flows.ha_proxy import (
     remove_embedding_backend,
     remove_tagging_backend,
 )
-from flows.ingest import process_query
+from flows.ingest import extract_query, ingest_tagged_posts
+from flows.tag import tag_posts
 from flows.vast import start_processing_cluster, teardown_processing_cluster
-from models import QueryDefinition
+from models import QueryDefinition, IngestionSummary
 from settings import settings
 
 
@@ -78,11 +79,12 @@ def pipeline(
     query_config = json.loads(file_content)
     query_definitions = create_query_definitions(query_configs=query_config)
 
+    # Extract batches from the Brandwatch queries
     clear_queries.fn()
 
-    process_futures: List[PrefectFuture[List[PrefectFuture]]] = []
+    extracted_batches_futures: List[PrefectFuture[List[Path]]] = []
     for query_definition in query_definitions:
-        process_future = process_query.submit(
+        extracted_batches_future = extract_query.submit(
             out_path=out_path,
             config_file_hash=config_file_hash,
             query_definition=query_definition,
@@ -91,18 +93,47 @@ def pipeline(
             tagging_cluster_weights=tagging_cluster_weights,
             embedding_cluster_weights=embedding_cluster_weights,
         )
-        process_futures.append(process_future)
+        extracted_batches_futures.append(extracted_batches_future)
 
-    for process_future in as_completed(process_futures):
+    # Tag and ingest
+    ingested_batch_futures: List[PrefectFuture[IngestionSummary]] = []
+    for extracted_batches_future in as_completed(extracted_batches_futures):
         try:
-            process_result = process_future.result()
-            for ingest_future in as_completed(process_result):
-                try:
-                    ingest_future.result()
-                except Exception:
-                    logger.exception("Failed ingestion task")
+            extracted_batches = extracted_batches_future.result()
         except Exception:
-            logger.exception("Failed processing task")
+            logger.error("Failed to extract batches; ignoring")
+            continue
+
+        tagged_batch_futures: List[PrefectFuture[Path]] = []
+        for extracted_batch in extracted_batches:
+            tagged_batch_future = tag_posts.submit(
+                out_path=out_path,
+                config_file_hash=config_file_hash,
+                posts_file=extracted_batch,
+                tagging_cluster_weights=tagging_cluster_weights,
+                embedding_cluster_weights=embedding_cluster_weights,
+            )
+            tagged_batch_futures.append(tagged_batch_future)
+
+        for tagged_batch_future in as_completed(tagged_batch_futures):
+            try:
+                tagged_batch = tagged_batch_future.result()
+            except Exception:
+                logger.error("Failed to tag batch; ignoring")
+                continue
+
+            ingested_batch_future = ingest_tagged_posts.submit(tagged_batch)
+            ingested_batch_futures.append(ingested_batch_future)
+
+    ingested_batches: List[IngestionSummary] = []
+    for ingested_batch_future in as_completed(ingested_batch_futures):
+        try:
+            ingested_batch = ingested_batch_future.result()
+        except Exception:
+            logger.error("Failed to ingest batch; ignoring")
+            continue
+
+        ingested_batches.append(ingested_batch)
 
     remove_embedding_backend.fn(embedding_cluster)
     teardown_processing_cluster.fn(embedding_cluster)
