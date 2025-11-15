@@ -118,7 +118,7 @@ class BrandwatchProjectManager:
     def clear_all_queries(self):
         logger.info("Clearing all queries from the Brandwatch project")
         queries_details = self.get_all_queries()
-        for query_details in queries_details:
+        for query_details in queries_details["results"]:
             self._request_brandwatch_with_retry(
                 method="DELETE",
                 url=f"projects/{self.project_id}/queries/{query_details['id']}",
