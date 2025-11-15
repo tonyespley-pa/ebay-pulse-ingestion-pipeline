@@ -33,6 +33,7 @@ def process_query(
 
     retriever = BrandwatchRetriever(
         settings.BRANDWATCH_USERNAME,
+        settings.BRANDWATCH_PASSWORD,
         settings.BRANDWATCH_TOKEN,
         settings.BRANDWATCH_PROJECT,
         settings.BRANDWATCH_QUERY_NAME,

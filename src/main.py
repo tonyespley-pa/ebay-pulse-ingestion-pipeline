@@ -79,9 +79,10 @@ def pipeline(
     query_definitions = create_query_definitions(query_configs=query_config)
 
     clear_queries.fn()
-    ingestion_futures: List[PrefectFuture] = []
+
+    process_futures: List[PrefectFuture[List[PrefectFuture]]] = []
     for query_definition in query_definitions:
-        process_futures = process_query.submit(
+        process_future = process_query.submit(
             out_path=out_path,
             config_file_hash=config_file_hash,
             query_definition=query_definition,
@@ -90,13 +91,18 @@ def pipeline(
             tagging_cluster_weights=tagging_cluster_weights,
             embedding_cluster_weights=embedding_cluster_weights,
         )
-        ingestion_futures.extend(process_futures)
+        process_futures.append(process_future)
 
-    for ingestion_future in as_completed(ingestion_futures):
+    for process_future in as_completed(process_futures):
         try:
-            ingestion_future.result()
+            process_result = process_future.result()
+            for ingest_future in as_completed(process_result):
+                try:
+                    ingest_future.result()
+                except Exception:
+                    logger.exception("Failed ingestion task")
         except Exception:
-            logger.exception("Error processing {ingestion_future}")
+            logger.exception("Failed processing task")
 
     remove_embedding_backend.fn(embedding_cluster)
     teardown_processing_cluster.fn(embedding_cluster)
