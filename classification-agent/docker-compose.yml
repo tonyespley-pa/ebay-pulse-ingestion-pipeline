@@ -43,7 +43,7 @@ services:
 
   classification_agent_worker:
     <<: *classification-agent-common
-    entrypoint: [".venv/bin/celery", "--app", "main.celery_app", "worker", "--hostname=worker@%h", "--concurrency=1"]
+    entrypoint: [".venv/bin/celery", "--app", "main.celery_app", "worker", "--hostname=worker@%h", "--concurrency=1", "-Q", "celery"]
     deploy:
       replicas: ${WORKER_CONCURRENCY:-4}
     cpus: 1.0
