@@ -111,7 +111,7 @@ def pipeline(
 
         logger.debug(
             "Starting tagging for files: {extracted_batches_files}",
-            extracted_batches_files=", ".join(extracted_batches),
+            extracted_batches_files=", ".join(str(file) for file in extracted_batches),
         )
         tagged_batch_futures: List[PrefectFuture[Path]] = []
         for extracted_batch in extracted_batches:

@@ -2,6 +2,8 @@ x-classification-agent-common: &classification-agent-common
   image: registry.stopstaringatme.org/insights-genie/classification-agent:build
   volumes:
     - ./config.yaml:/opt/genie-flow-agent/config.yaml
+    - ./template-override/json_llm/meta.yaml:/opt/genie-flow-agent/classification_agent/templates/json_llm/meta.yaml:ro
+    - ./template-override/embed/meta.yaml:/opt/genie-flow-agent/classification_agent/templates/embed/meta.yaml:ro
   environment:
     OPENAI_API_KEY: NONE
     OPENAI_API_URL:  http://load_balancer:8000/v1
