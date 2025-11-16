@@ -7,7 +7,7 @@ x-classification-agent-common: &classification-agent-common
   environment:
     OPENAI_API_KEY: NONE
     OPENAI_BASE_URL:  http://load_balancer:8000/v1
-    OLLAMA_URL: http://load_balancer:8001/api
+    OLLAMA_URL: http://load_balancer:8001
   depends_on:
     - redis
   restart: on-failure
