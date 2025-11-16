@@ -6,7 +6,7 @@ x-classification-agent-common: &classification-agent-common
     - ./template-override/embed/meta.yaml:/opt/genie-flow-agent/classification_agent/templates/embed/meta.yaml:ro
   environment:
     OPENAI_API_KEY: NONE
-    OPENAI_API_URL:  http://load_balancer:8000/v1
+    OPENAI_BASE_URL:  http://load_balancer:8000/v1
     OLLAMA_URL: http://load_balancer:8001/v1
   depends_on:
     - redis
