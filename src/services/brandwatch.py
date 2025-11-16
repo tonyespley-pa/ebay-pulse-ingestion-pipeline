@@ -197,6 +197,13 @@ class BrandwatchRetriever(BrandwatchProjectManager):
             self.query_complete = percent_complete == 100
 
             if not self.query_complete:
+                logger.info(
+                    "Query {query_name} ({query_id}) not yet completed, "
+                    "at {percent_complete}%",
+                    query_name=self.query_name,
+                    query_id=query_details["id"],
+                    percent_complete=percent_complete,
+                )
                 time.sleep(30)
             elif query_details["samplePercentage"] < 100.0:
                 logger.warning(
