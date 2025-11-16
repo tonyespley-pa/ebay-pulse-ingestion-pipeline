@@ -1,2 +1,3 @@
 invoker:
   type: genie_flow_invoker.invoker.ollama.OllamaEmbedInvoker
+  model: nomic-embed-text:v1.5
