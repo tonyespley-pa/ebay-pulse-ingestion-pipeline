@@ -170,7 +170,7 @@ class TaggingResultsBatch(AbstractResultsBatch):
 
 
 class AbstractInsertSummary(BaseModel):
-    source_file: Path
+    source_file: Path | str
     duration_seconds: float
 
 

@@ -47,7 +47,7 @@ def persist_to_clickhouse_from_file(
         ).total_seconds(),
     )
     logger.info(
-        "Persisting {nr_rows} rows from '{filepath}' "
+        "Persisting {nr_rows} rows from '{source_file}' "
         "into ClickHouse took {duration_seconds} seconds",
         **persisting_summary.model_dump(),
     )
@@ -74,7 +74,7 @@ def persist_to_clickhouse_from_google(
         ).total_seconds(),
     )
     logger.info(
-        "Persisting {nr_rows} rows from '{filepath}' "
+        "Persisting {nr_rows} rows from '{source_file}' "
         "into ClickHouse took {duration_seconds} seconds",
         **persisting_summary.model_dump(),
     )
