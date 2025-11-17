@@ -60,7 +60,7 @@ class AppSettings(BaseSettings):
     )
 
     # clickhouse settings
-    CLICKHOUSE_HOST: str = "localhost"
+    CLICKHOUSE_HOST: str = "clickhouse"
     CLICKHOUSE_PORT: int = 8123
     CLICKHOUSE_PASSWORD: str = "defaultpassword"
     CLICKHOUSE_USERNAME: str = "genie_user"
@@ -68,7 +68,7 @@ class AppSettings(BaseSettings):
     CLICKHOUSE_TABLE: str = "post_stats_table"
 
     # weaviate settings
-    WEAVIATE_HTTP_HOST: str = "localhost"
+    WEAVIATE_HTTP_HOST: str = "weaviate"
     WEAVIATE_HTTP_PORT: int = 8080
     WEAVIATE_HTTP_SECURE: bool = False
     WEAVIATE_GRPC_HOST: str = "weaviate"
