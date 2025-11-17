@@ -35,7 +35,9 @@ def persist_to_weaviate_from_file(
     logger.info(
         "Persisting {nr_objects} objects from '{filepath}' "
         "into Weaviate took {duration_seconds} seconds",
-        **persisting_summary.model_dump(),
+        nr_objects=persisting_summary.nr_rows,
+        filepath=persisting_summary.source_file,
+        duration_seconds=persisting_summary.duration_seconds,
     )
     return persisting_summary
 
@@ -45,7 +47,7 @@ def persist_to_weaviate_from_google(
     blob_name: str,
     batch_size: int = 1000,
     tenant_name: Optional[str] = None,
-) -> dict:
+) -> DatabaseInsertSummary:
     start_time = datetime.datetime.now(datetime.timezone.utc)
     tagging_result_batch = read_chunked_documents_from_gcs(blob_name)
     chunked_documents = tagging_result_batch.chunked_documents
@@ -54,16 +56,18 @@ def persist_to_weaviate_from_google(
         batch_size=batch_size,
         tenant_name=tenant_name,
     )
-    persisting_summary = {
-        "filepath": blob_name,
-        "nr_objects": len(chunked_documents),
-        "duration_seconds": (
+    persisting_summary = DatabaseInsertSummary(
+        source_file=blob_name,
+        nr_rows=len(chunked_documents),
+        duration_seconds=(
             datetime.datetime.now(datetime.timezone.utc) - start_time
         ).total_seconds(),
-    }
+    )
     logger.info(
-        "Persisting {nr_objects} objects from '{filepath}' "
+        "Persisting {nr_rows} objects from '{source_file}' "
         "into Weaviate took {duration_seconds} seconds",
-        **persisting_summary,
+        nr_rows=persisting_summary.nr_rows,
+        source_file=persisting_summary.source_file,
+        duration_seconds=persisting_summary.duration_seconds,
     )
     return persisting_summary

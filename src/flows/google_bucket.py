@@ -45,10 +45,14 @@ def persist_to_google(filepath: Path) -> BucketStorageSummary:
     )
     logger.info(
         "Successfully wrote {size} bytes "
-        "from '{filepath}' "
+        "from '{source_file}' "
         "to gs://{bucket}/{blob}",
         "in {duration_seconds} seconds",
-        **persisting_summary.model_dump(),
+        size=persisting_summary.size,
+        source_file=persisting_summary.source_file,
+        bucket=persisting_summary.bucket,
+        blob=persisting_summary.blob,
+        duration_seconds=persisting_summary.duration_seconds,
     )
     return persisting_summary
 
@@ -65,6 +69,7 @@ def read_from_google(blob_name: str) -> Tuple[TaggingResultsBatch, dict]:
     }
     logger.info(
         "Reading from '{blob_name}' from Google took {duration_seconds} seconds",
-        **persisting_summary,
+        blob_name=persisting_summary["blob_name"],
+        duration_seconds=persisting_summary["duration_seconds"],
     )
     return data, persisting_summary
