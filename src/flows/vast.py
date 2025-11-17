@@ -83,6 +83,8 @@ def start_processing_cluster(
         for server_future in as_completed(servers_futures):
             try:
                 server = server_future.result()
+                if server.latest_status == "error":
+                    raise ValueError("VAST server failed to start")
             except Exception as e:
                 failing_offer = servers_futures_map[server_future]
                 logger.warning(

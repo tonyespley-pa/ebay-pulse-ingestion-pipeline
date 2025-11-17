@@ -105,7 +105,10 @@ def create_instance(
 
 
 def is_in_error(instance: GPUServer) -> bool:
-    update_status(instance)
+    try:
+        update_status(instance)
+    except ValueError:
+        return True
     return instance.latest_status == "error" or (
         instance.latest_status_message
         and "error" in instance.latest_status_message.lower()
@@ -221,10 +224,12 @@ def update_status(instance: GPUServer) -> GPUServer:
     if "ports" in status:
         for private_definition, public_definition in status["ports"].items():
             if public_definition is None:
-                logger.warning(
+                logger.error(
                     "No public or private port available for instance {instance_id}",
                     instance_id=instance.instance_id,
                 )
+                instance.latest_status = "error"
+                instance.latest_status_message = "ERROR: no private or public port available"
                 continue
             private_port = int(private_definition.split("/")[0])
             public_port = int(public_definition[0]["HostPort"])
