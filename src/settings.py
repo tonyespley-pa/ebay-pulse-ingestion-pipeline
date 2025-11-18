@@ -16,7 +16,6 @@ class AppSettings(BaseSettings):
     BRANDWATCH_MAX_NR_QUERIES: int = 5
     TRANSLATIONS_FILE: str = "translations.json"
     BATCH_SIZE: int = 1000
-    MIN_SETTLE_TIME: int = 1200
     MONTHLY_VISITOR_THRESHOLD: int = 5000
 
     VASTAI_API_TOKEN: str = ""
@@ -38,12 +37,10 @@ class AppSettings(BaseSettings):
     GITLAB_DEPLOY_TOKEN: str = ""
     NR_TAGGING_GPUS: int = 16
     NR_EMBEDDING_GPUS: int = 16
-    GPU_SETTLE_TIME: int = 600
 
     TAGGING_URL: str = "http://localhost:8888/api/v1/v1/ai/classification-agent"
     TAGGING_POLL_INTERVAL: int = 30
     TAGGING_MAX_POLLS: int = 90
-    EMBEDDING_BATCH_SIZE: int = 100
 
     # Load Balancer Weight Parameters
     LB_USERNAME: str = "admin"
