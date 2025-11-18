@@ -9,6 +9,7 @@ from prefect.futures import as_completed, PrefectFuture
 from models import GPUServerOffer, GPUServer
 from services.vast import create_instance, update_status, get_offers, delete_instance
 from services.vast.optimizer import select_optimal_offers
+from settings import settings
 
 
 @task
@@ -16,7 +17,7 @@ def spin_up_server(
     offer: GPUServerOffer,
     image: str,
     label: str,
-    timeout: int = 15 * 60,
+    timeout: int = settings.VASTAI_SERVER_START_TIMEOUT,
 ) -> GPUServer:
     """
     Spin up a VAST server and return the hostname.
