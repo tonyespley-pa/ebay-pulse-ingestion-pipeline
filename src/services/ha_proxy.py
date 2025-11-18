@@ -1,4 +1,5 @@
 import math
+import time
 from http.client import responses
 from typing import List, Dict
 
@@ -161,6 +162,66 @@ def _delete_server(
     )
 
 
+def _wait_for_servers_healthy(
+    backend_name: str,
+    server_names: List[str],
+    timeout: int = settings.VASTAI_SERVER_HEALTHY_TIMEOUT,
+    check_interval: int = 2,
+) -> bool:
+    """
+    Wait for servers in a backend to become healthy.
+    Returns True if all servers are healthy, False if timeout reached.
+    """
+    logger.info(
+        "Waiting for servers {server_names} in backend {backend_name} to become healthy",
+        server_names=", ".join(server_names),
+        backend_name=backend_name,
+    )
+    
+    start_time = time.time()
+    while time.time() - start_time < timeout:
+        try:
+            response = get_session().get(
+                url=settings.LB_DATA_PLANE_URL + f"runtime/servers?backend={backend_name}",
+                auth=(settings.LB_USERNAME, settings.LB_PASSWORD),
+            )
+            response.raise_for_status()
+            
+            servers_status = response.json().get("data", [])
+            healthy_servers = {
+                server["name"] 
+                for server in servers_status 
+                if server.get("operational_state") == "up"
+            }
+            
+            if all(name in healthy_servers for name in server_names):
+                logger.info(
+                    "All servers in backend {backend_name} are healthy",
+                    backend_name=backend_name,
+                )
+                return True
+            
+            logger.debug(
+                "Waiting for servers to become healthy. Healthy: {healthy}, Expected: {expected}",
+                healthy=healthy_servers,
+                expected=server_names,
+            )
+            
+        except Exception as e:
+            logger.warning(
+                "Error checking server health: {error}",
+                error=str(e),
+            )
+        
+        time.sleep(check_interval)
+    
+    logger.warning(
+        "Timeout waiting for servers in backend {backend_name} to become healthy",
+        backend_name=backend_name,
+    )
+    return False
+
+
 def setup_servers(
     backend_name: str,
     servers: List[GPUServer],
@@ -189,6 +250,10 @@ def setup_servers(
     for i, server in enumerate(start_metrics):
         force_reload = i == len(start_metrics) - 1
         _setup_server(backend_name, server, internal_port, force_reload=force_reload)
+
+    # Wait for servers to become healthy before returning
+    server_names = [m.server_name for m in start_metrics]
+    _wait_for_servers_healthy(backend_name, server_names)
 
     return {f"{m.server_name}": m.weight for m in start_metrics}
 
