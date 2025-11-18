@@ -119,8 +119,8 @@ def pipeline(
                 out_path=out_path,
                 config_file_hash=config_file_hash,
                 posts_file=extracted_batch,
-                tagging_cluster_weights=tagging_cluster_weights.result(),
-                embedding_cluster_weights=embedding_cluster_weights.result(),
+                tagging_cluster_weights=tagging_cluster_weights,
+                embedding_cluster_weights=embedding_cluster_weights,
             )
             tagged_batch_futures.append(tagged_batch_future)
 

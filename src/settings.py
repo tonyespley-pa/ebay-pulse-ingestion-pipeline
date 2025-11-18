@@ -21,7 +21,6 @@ class AppSettings(BaseSettings):
     VASTAI_API_TOKEN: str = ""
     VASTAI_LABEL_BASE: str = "Pulse"
     VASTAI_SERVER_START_TIMEOUT: int = 5 * 60
-    VASTAI_SERVER_HEALTHY_TIMEOUT: int = 3 * 60
     VLLM_MODEL: str = "solidrust/gemma-2-9b-it-AWQ"
     VLLM_ARGS: str = (
         "--enable-prefix-caching --max-model-len 4096 --quantization awq_marlin"
