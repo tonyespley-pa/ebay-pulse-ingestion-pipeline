@@ -148,10 +148,15 @@ def pipeline(
 
         ingested_batches.append(ingested_batch)
 
-    remove_embedding_backend.fn(embedding_cluster)
-    teardown_processing_cluster.fn(embedding_cluster)
-    remove_tagging_backend.fn(tagging_cluster)
-    teardown_processing_cluster.fn(tagging_cluster)
+    cleanup_futures = [
+        remove_embedding_backend.submit(embedding_cluster),
+        teardown_processing_cluster.submit(embedding_cluster),
+        remove_tagging_backend.submit(tagging_cluster),
+        teardown_processing_cluster.submit(tagging_cluster),
+    ]
+
+    for future in cleanup_futures:
+        future.result()
 
     return ingested_batches
 
