@@ -29,6 +29,7 @@ def tag_posts(
             config_file_hash,
             [],
             posts_batch.batch_nr,
+            prefix="tagged",
         )
 
     logger.info(
