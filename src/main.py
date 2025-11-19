@@ -106,6 +106,7 @@ def pipeline(
 
     # Tag and ingest
     ingested_batch_futures: List[PrefectFuture[IngestionSummary]] = []
+    tagged_batch_futures: List[PrefectFuture[Path]] = []
     for extracted_batches_future in as_completed(extracted_batches_futures):
         # Submit next query to maintain the window
         try:
@@ -130,7 +131,8 @@ def pipeline(
             "Starting tagging for files: {extracted_batches_files}",
             extracted_batches_files=", ".join(str(file) for file in extracted_batches),
         )
-        tagged_batch_futures: List[PrefectFuture[Path]] = []
+
+        # Submit tagging jobs
         for extracted_batch in extracted_batches:
             tagged_batch_future = tag_posts.submit(
                 out_path=out_path,
@@ -141,19 +143,20 @@ def pipeline(
             )
             tagged_batch_futures.append(tagged_batch_future)
 
-        for tagged_batch_future in as_completed(tagged_batch_futures):
-            try:
-                tagged_batch = tagged_batch_future.result()
-            except Exception:
-                logger.error("Failed to tag batch; ignoring")
-                continue
 
-            logger.debug(
-                "Starting ingesting file {tagged_batch_file}",
-                tagged_batch_file=tagged_batch,
-            )
-            ingested_batch_future = ingest_tagged_posts.submit(tagged_batch)
-            ingested_batch_futures.append(ingested_batch_future)
+    for tagged_batch_future in as_completed(tagged_batch_futures):
+        try:
+            tagged_batch = tagged_batch_future.result()
+        except Exception:
+            logger.error("Failed to tag batch; ignoring")
+            continue
+
+        logger.debug(
+            "Starting ingesting file {tagged_batch_file}",
+            tagged_batch_file=tagged_batch,
+        )
+        ingested_batch_future = ingest_tagged_posts.submit(tagged_batch)
+        ingested_batch_futures.append(ingested_batch_future)
 
     ingested_batches: List[IngestionSummary] = []
     for ingested_batch_future in as_completed(ingested_batch_futures):
