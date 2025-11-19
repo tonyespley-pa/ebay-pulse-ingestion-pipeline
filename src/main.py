@@ -89,8 +89,12 @@ def pipeline(
     # Extract batches from the Brandwatch queries
     clear_queries.fn()
 
+    query_iter = iter(query_definitions)
     extracted_batches_futures: List[PrefectFuture[List[Path]]] = []
-    for query_definition in query_definitions:
+    
+    # Submit initial batch
+    while len(extracted_batches_futures) < min(settings.BRANDWATCH_MAX_NR_QUERIES, len(query_definitions)):
+        query_definition = next(query_iter)
         extracted_batches_future = extract_query.submit(
             out_path=out_path,
             config_file_hash=config_file_hash,
@@ -103,6 +107,19 @@ def pipeline(
     # Tag and ingest
     ingested_batch_futures: List[PrefectFuture[IngestionSummary]] = []
     for extracted_batches_future in as_completed(extracted_batches_futures):
+        # Submit next query to maintain the window
+        try:
+            query_definition = next(query_iter)
+            new_future = extract_query.submit(
+                out_path=out_path,
+                config_file_hash=config_file_hash,
+                query_definition=query_definition,
+                start_date=start_date,
+                end_date=end_date,
+            )
+            extracted_batches_futures.append(new_future)
+        except StopIteration:
+            pass  # No more queries to submit
         try:
             extracted_batches = extracted_batches_future.result()
         except Exception:
