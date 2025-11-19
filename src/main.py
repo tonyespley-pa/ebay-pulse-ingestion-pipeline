@@ -181,7 +181,7 @@ def main(since: str):
     end_date = datetime.date.today()
     start_date = end_date - datetime.timedelta(seconds=since_seconds)
     output_files = pipeline(
-        Path("query_list_small.json"),
+        Path("query_list_all.json"),
         Path("output"),
         start_date,
         end_date,
