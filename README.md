@@ -121,3 +121,10 @@ nohup python src/main.py 1d &>pipeline.log &
 
 to inspect the logs:
 lnav pipeline.log
+
+
+# setting up prefect concurrency limit 
+prefect concurrency-limit create brandwatch-queries 5
+prefect concurrency-limit create ingesting 16
+prefect concurrency-limit create tagging 16
+
