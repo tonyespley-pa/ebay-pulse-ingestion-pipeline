@@ -24,7 +24,7 @@ services:
       PREFECT_API_DATABASE_CONNECTION_URL: postgresql+asyncpg://prefect:prefect@postgres:5432/prefect
       PREFECT_SERVER_API_HOST: 0.0.0.0
       PREFECT_LOGGING_LEVEL: INFO
-      PREFECT_API_URL: http://127.0.0.1:4200/api
+      PREFECT_API_URL: ${PREFECT_API_URL:-http://localhost:4200}
     networks:
       - pulse-net
     ports:
