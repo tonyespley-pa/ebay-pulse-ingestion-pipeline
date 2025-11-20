@@ -128,7 +128,7 @@ def pipeline(
             tagged_batch_futures.append(tagged_batch_future)
 
             # submit ingestion jobs
-            ingested_batch_future = ingest_tagged_posts.submit(tagged_batch_future)
+            ingested_batch_future = ingest_tagged_posts.submit(tagged_batch_future, extracted_batch)
             ingested_batch_futures.append(ingested_batch_future)
 
     for ingested_batch_future in as_completed(ingested_batch_futures):
