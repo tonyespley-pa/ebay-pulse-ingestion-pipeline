@@ -105,6 +105,7 @@ set -a; source .env; set +a
 
 export VAST_API_KEY=$(echo $VASTAI_API_TOKEN)
 
+To destroy !!!ALL!!! vast instances
 vastai show instances | awk 'NR>1 {print $1}' | xargs vastai destroy instances
 
 Check if there is any unwanted output and rm output/*
