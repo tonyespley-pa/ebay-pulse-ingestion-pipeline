@@ -57,17 +57,6 @@ services:
     <<: *classification-agent-common
     entrypoint: [".venv/bin/celery", "--app", "main.celery_app", "worker", "--hostname=worker-embedding@%h", "--concurrency=${EMBEDDING_WORKER_CONCURRENCY:-1}", "-Q", "embedding"]
 
-  flower:
-    image: mher/flower:2.0
-    ports:
-      - "4300:5555"
-    environment:
-      CELERY_BROKER_URL: redis://redis:6379/0
-      CELERY_RESULT_BACKEND: redis://redis:6379/0
-    command: celery --broker=redis://redis:6379/0 flower --port=5555
-    depends_on:
-      - redis
-
 networks:
   pulse-net:
     external: true
