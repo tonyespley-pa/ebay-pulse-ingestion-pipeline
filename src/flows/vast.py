@@ -22,6 +22,7 @@ def spin_up_server(
     """
     Spin up a VAST server and return the hostname.
     """
+    label = f"{settings.VASTAI_LABEL_BASE}-{label}"
     instance = create_instance(offer, image, label)
 
     start_time = datetime.datetime.now()

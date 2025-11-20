@@ -105,6 +105,10 @@ set -a; source .env; set +a
 
 export VAST_API_KEY=$(echo $VASTAI_API_TOKEN)
 
+To destroy just the prefixed elements do this instead:
+vastai show instances | grep <VASTAI_LABEL_BASE> | awk '{print $1}' | xargs vastai destroy instances
+
+To destroy !!!ALL!!! vast instances
 vastai show instances | awk 'NR>1 {print $1}' | xargs vastai destroy instances
 
 Check if there is any unwanted output and rm output/*
@@ -121,3 +125,10 @@ nohup python src/main.py 1d &>pipeline.log &
 
 to inspect the logs:
 lnav pipeline.log
+
+
+# setting up prefect concurrency limit 
+prefect concurrency-limit create brandwatch-queries 5
+prefect concurrency-limit create ingesting 16
+prefect concurrency-limit create tagging 16
+
