@@ -31,6 +31,21 @@ services:
       - "4200:4200"
     command: prefect server start
 
+  prefect_telegraf:
+    image: telegraf:latest
+    depends_on:
+      - prefect-server
+      - postgres
+    volumes:
+      - ./prefect-telegraf.conf:/etc/telegraf/telegraf.conf:ro
+    environment:
+      - INFLUXDB_URL=http://influxdb:8086
+      - INFLUXDB_TOKEN=${INFLUXDB_TOKEN}
+      - INFLUXDB_ORG=${INFLUXDB_ORG}
+      - INFLUXDB_BUCKET=${INFLUXDB_BUCKET}
+    networks:
+      - pulse-net
+
 networks:
   pulse-net:
     external: true

@@ -35,6 +35,21 @@ services:
     networks:
       - pulse-net
 
+  genie_telegraf:
+    image: telegraf:latest
+    depends_on:
+      - flower
+      - redis
+    volumes:
+      - ./genie-telegraf.conf:/etc/telegraf/telegraf.conf:ro
+    environment:
+      - INFLUXDB_URL=http://influxdb:8086
+      - INFLUXDB_TOKEN=${INFLUXDB_TOKEN}
+      - INFLUXDB_ORG=${INFLUXDB_ORG}
+      - INFLUXDB_BUCKET=${INFLUXDB_BUCKET}
+    networks:
+      - pulse-net
+
   classification_agent_api:
     <<: *classification-agent-common
     ports:

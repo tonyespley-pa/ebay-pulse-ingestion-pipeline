@@ -9,6 +9,21 @@ services:
     networks:
       - pulse-net
 
+  load_balancer_telegraf:
+    image: telegraf:latest
+    depends_on:
+      - load_balancer
+    volumes:
+      - ./haproxy-telegraf.conf:/etc/telegraf/telegraf.conf:ro
+    environment:
+      - INFLUXDB_URL=http://influxdb:8086
+      - INFLUXDB_TOKEN=${INFLUXDB_TOKEN}
+      - INFLUXDB_ORG=${INFLUXDB_ORG}
+      - INFLUXDB_BUCKET=${INFLUXDB_BUCKET}
+    networks:
+      - pulse-net
+
+
 networks:
   pulse-net:
     external: true
