@@ -105,6 +105,9 @@ set -a; source .env; set +a
 
 export VAST_API_KEY=$(echo $VASTAI_API_TOKEN)
 
+To destroy just the prefixed elements do this instead:
+vastai show instances | grep <VASTAI_LABEL_BASE> | awk '{print $1}' | xargs vastai destroy instances
+
 To destroy !!!ALL!!! vast instances
 vastai show instances | awk 'NR>1 {print $1}' | xargs vastai destroy instances
 
