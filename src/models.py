@@ -188,7 +188,8 @@ class IngestionSummary(BaseModel):
     tagged_file: Path
     clickhouse_summary: Optional[DatabaseInsertSummary]
     weaviate_summary: Optional[DatabaseInsertSummary]
-    google_bucket_summary: Optional[BucketStorageSummary]
+    google_tagged_bucket_summary: Optional[BucketStorageSummary]
+    google_raw_bucket_summary: Optional[BucketStorageSummary]
 
 
 class GPUServerOffer(BaseModel):
