@@ -16,6 +16,8 @@ services:
       - DOCKER_INFLUXDB_INIT_BUCKET=${INFLUXDB_BUCKET:-pulse-metrics}
       - DOCKER_INFLUXDB_INIT_ADMIN_TOKEN=${INFLUXDB_TOKEN:-my-super-secret-token}
       - DOCKER_INFLUXDB_INIT_RETENTION=30d
+    networks:
+      - pulse-net
     healthcheck:
       test: ["CMD", "influx", "ping"]
       interval: 30s
@@ -39,9 +41,15 @@ services:
       - INFLUXDB_ORG=${INFLUXDB_ORG:-pulse}
       - INFLUXDB_TOKEN=${INFLUXDB_TOKEN:-my-super-secret-token}
       - INFLUXDB_BUCKET=${INFLUXDB_BUCKET:-pulse-metrics}
+    networks:
+      - pulse-net
     depends_on:
       influxdb:
         condition: service_healthy
+
+networks:
+  pulse-net:
+    external: true
 
 volumes:
   influxdb-data:
