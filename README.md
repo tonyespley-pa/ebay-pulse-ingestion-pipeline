@@ -96,3 +96,28 @@ http://localhost:4200/
 
 Check the number of objects in your wevaiate db using: 
 docker exec 7c47891c6654 wget --timeout=10 --post-data='{"query":"query{Aggregate{PostCollection{meta{count}}}}"}' --header="Content-Type: application/json" -qO- http://localhost:8080/v1/graphql
+
+
+# Destroy your vast AI instances
+
+Make sure you have .env exported first using 
+set -a; source .env; set +a 
+
+export VAST_API_KEY=$(echo $VASTAI_API_TOKEN)
+
+vastai show instances | awk 'NR>1 {print $1}' | xargs vastai destroy instances
+
+Check if there is any unwanted output and rm output/*
+
+If stopping midway you may want to restart the classification agent images
+cd classification-agent
+docker compose down 
+docker compose up -d
+
+go to flower on  http://localhost:4300/workers and check that all counters are 0.
+
+# running the pipeline 
+nohup python src/main.py 1d &>pipeline.log &
+
+to inspect the logs:
+lnav pipeline.log

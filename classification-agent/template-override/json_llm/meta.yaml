@@ -1,0 +1,4 @@
+invoker:
+  type: genie_flow_invoker.invoker.openai.native.OpenAIChatJsonInvoker
+  model: solidrust/gemma-2-9b-it-AWQ
+  format: json

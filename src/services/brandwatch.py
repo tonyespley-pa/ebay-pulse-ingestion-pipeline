@@ -1,22 +1,15 @@
 import datetime
 import time
 from http import HTTPStatus
-from typing import Optional, Any, TypeVar, List, Dict, Tuple, Generator
-from collections.abc import Callable
+from typing import Optional, List, Dict, Tuple
 
-import requests
 from loguru import logger
-from prefect.states import return_value_to_state
 from requests import HTTPError
 
-from models import Post, TimeWindow, QueryDefinition, QueryResultsBatch
+from models import Post, QueryDefinition
 from services.http_session import get_session
 from services.transform import brandwatch_mention_to_post_fields, is_valid_mention
 from settings import settings
-
-
-_P = TypeVar("_P")
-_T = TypeVar("_T")
 
 
 _BW_API = "https://api.brandwatch.com/"
@@ -25,10 +18,19 @@ _BW_API = "https://api.brandwatch.com/"
 def _request_with_retry(
     method: str,
     url: str,
-    params: Optional[Dict]=None,
-    json: Optional[Dict]=None,
-    headers: Optional[Dict]=None,
+    params: Optional[Dict] = None,
+    json: Optional[Dict] = None,
+    headers: Optional[Dict] = None,
 ) -> Dict:
+    logger.debug(
+        "making a {method} request to {url} with params {params}, "
+        "json {json}, and {nr_headers} headers",
+        method=method.upper(),
+        url=url,
+        params=params,
+        json=json,
+        nr_headers=len(headers) if headers else "no",
+    )
     retry_count = settings.BRANDWATCH_NR_RETRIES
     while retry_count > 0:
         try:
@@ -58,7 +60,12 @@ def _request_with_retry(
     raise TimeoutError("Brandwatch request to failed.")
 
 
-def _authenticate(username: str, password: str) -> Dict:
+def _authenticate(username: str, password: str, token: str) -> Dict:
+    if token:
+        return {
+            "access_token": token,
+            "token_type": "bearer",
+        }
     return _request_with_retry(
         method="POST",
         url="oauth/token",
@@ -68,12 +75,13 @@ def _authenticate(username: str, password: str) -> Dict:
 
 class BrandwatchProjectManager:
     def __init__(
-            self,
-            username: str,
-            password: str,
-            project_name: str,
+        self,
+        username: str,
+        password: str,
+        token: str,
+        project_name: str,
     ):
-        self.auth = _authenticate(username, password)
+        self.auth = _authenticate(username, password, token)
         self.project_id = self._get_project_id(project_name)
 
     @property
@@ -81,11 +89,11 @@ class BrandwatchProjectManager:
         return {"Authorization": f"Bearer {self.auth['access_token']}"}
 
     def _request_brandwatch_with_retry(
-            self,
-            method: str,
-            url: str,
-            params: Optional[Dict]=None,
-            json: Optional[Dict]=None,
+        self,
+        method: str,
+        url: str,
+        params: Optional[Dict] = None,
+        json: Optional[Dict] = None,
     ) -> Dict:
         return _request_with_retry(
             method=method,
@@ -119,26 +127,28 @@ class BrandwatchProjectManager:
     def clear_all_queries(self):
         logger.info("Clearing all queries from the Brandwatch project")
         queries_details = self.get_all_queries()
-        for query_details in queries_details:
+        for query_details in queries_details["results"]:
             self._request_brandwatch_with_retry(
                 method="DELETE",
                 url=f"projects/{self.project_id}/queries/{query_details['id']}",
             )
 
+
 class BrandwatchRetriever(BrandwatchProjectManager):
 
     def __init__(
-            self,
-            username: str,
-            password: str,
-            project_name: str,
-            query_name_base: str,
-            batch_size: int,
-            query_definition: QueryDefinition,
-            start_date: datetime.datetime,
-            end_date: datetime.datetime,
+        self,
+        username: str,
+        password: str,
+        token: str,
+        project_name: str,
+        query_name_base: str,
+        batch_size: int,
+        query_definition: QueryDefinition,
+        start_date: datetime.datetime,
+        end_date: datetime.datetime,
     ):
-        super().__init__(username, password, project_name)
+        super().__init__(username, password, token, project_name)
 
         self.start_date = start_date
         self.end_date = end_date
@@ -155,7 +165,7 @@ class BrandwatchRetriever(BrandwatchProjectManager):
         query = {
             "name": self.query_name,
             "booleanQuery": self.query_definition.query,
-            "startDate": self.query_definition.start_date,
+            "startDate": self.query_definition.start_date.isoformat(),
             "languages": self.query_definition.languages,
             "contentSources": self.query_definition.contentSources,
         }
@@ -187,6 +197,13 @@ class BrandwatchRetriever(BrandwatchProjectManager):
             self.query_complete = percent_complete == 100
 
             if not self.query_complete:
+                logger.info(
+                    "Query {query_name} ({query_id}) not yet completed, "
+                    "at {percent_complete}%",
+                    query_name=self.query_name,
+                    query_id=query_details["id"],
+                    percent_complete=percent_complete,
+                )
                 time.sleep(30)
             elif query_details["samplePercentage"] < 100.0:
                 logger.warning(
@@ -200,8 +217,7 @@ class BrandwatchRetriever(BrandwatchProjectManager):
 
     def delete_query(self):
         self._request_brandwatch_with_retry(
-            method="DELETE",
-            url=f"projects/{self.project_id}/queries/{self.query_id}"
+            method="DELETE", url=f"projects/{self.project_id}/queries/{self.query_id}"
         )
 
     def get_next_batch(self) -> Tuple[int, List[Post]]:
@@ -234,8 +250,7 @@ class BrandwatchRetriever(BrandwatchProjectManager):
 
         posts_fields = [
             brandwatch_mention_to_post_fields(
-                mention,
-                self.query_definition.marketplace
+                mention, self.query_definition.marketplace
             )
             for mention in mentions_result["results"]
             if is_valid_mention(mention)

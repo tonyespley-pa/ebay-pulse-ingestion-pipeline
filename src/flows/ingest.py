@@ -1,12 +1,12 @@
 import datetime
 from pathlib import Path
-from typing import List
+from typing import List, Dict
 
 from loguru import logger
 from prefect import task
 from prefect.futures import PrefectFuture
 
-from models import QueryDefinition
+from models import QueryDefinition, IngestionSummary
 from flows.tag import tag_posts
 from flows.clickhouse import persist_to_clickhouse_from_file
 from flows.weaviate_flow import persist_to_weaviate_from_file
@@ -17,13 +17,13 @@ from settings import settings
 
 
 @task(tags=["brandwatch-queries"])
-def process_query(
-        out_path: Path,
-        config_file_hash: str,
-        query_definition: QueryDefinition,
-        start_date: datetime.datetime,
-        end_date: datetime.datetime,
-) -> List[PrefectFuture]:
+def extract_query(
+    out_path: Path,
+    config_file_hash: str,
+    query_definition: QueryDefinition,
+    start_date: datetime.datetime,
+    end_date: datetime.datetime,
+) -> List[Path]:
     logger.info(
         "Starting Processing for marketplace '{marketplace}'",
         marketplace=query_definition.marketplace,
@@ -31,6 +31,7 @@ def process_query(
 
     retriever = BrandwatchRetriever(
         settings.BRANDWATCH_USERNAME,
+        settings.BRANDWATCH_PASSWORD,
         settings.BRANDWATCH_TOKEN,
         settings.BRANDWATCH_PROJECT,
         settings.BRANDWATCH_QUERY_NAME,
@@ -41,44 +42,69 @@ def process_query(
     )
     retriever.wait_for_query_completion()
 
-    ingestion_futures: List[PrefectFuture] = []
+    extracted_posts_files: List[Path] = []
     while True:
         try:
             batch_number, posts = retriever.get_next_batch()
         except StopIteration:
             retriever.delete_query()
-
             logger.info(
-                "Processing for marketplace '{marketplace}' is done",
-                marketplace=query_definition.marketplace,
+                "Querying for marketplace '{marketplace}' is done",
+                marketplace=retriever.query_definition.marketplace,
             )
-            break
+            return extracted_posts_files
 
         posts_batch_file = write_post_batch(
             out_path,
             config_file_hash,
             retriever.query_definition,
             posts,
-            batch_number
+            batch_number,
         )
-        tagging_results_file_future = tag_posts.submit(
-            out_path=out_path,
-            config_file_hash=config_file_hash,
-            posts_file=posts_batch_file,
+        logger.info(
+            "Batch of {nr_posts} posts written to {posts_batch_file}",
+            nr_posts=len(posts),
+            posts_batch_file=posts_batch_file,
         )
-        ingestion_futures.append(
-            persist_to_clickhouse_from_file.submit(
-                chunked_document_filepath=tagging_results_file_future,
-            )
-        )
-        ingestion_futures.append(
-            persist_to_weaviate_from_file.submit(
-                tagging_results_file_future,
-                settings.BATCH_SIZE,
-            )
-        )
-        ingestion_futures.append(
-            persist_to_google.submit(tagging_results_file_future)
-        )
+        extracted_posts_files.append(posts_batch_file)
 
-    return ingestion_futures
+
+@task(tags=["ingesting"])
+def ingest_tagged_posts(tagged_posts_file: Path) -> IngestionSummary:
+    clickhouse_future = persist_to_clickhouse_from_file.submit(tagged_posts_file)
+    weaviate_future = persist_to_weaviate_from_file.submit(tagged_posts_file)
+    google_future = persist_to_google.submit(tagged_posts_file)
+
+    try:
+        clickhouse = clickhouse_future.result()
+    except Exception:
+        logger.error(
+            "Clickhouse ingestion failed for tagged posts file {posts_file}",
+            posts_file=tagged_posts_file,
+        )
+        clickhouse = None
+
+    try:
+        weaviate = weaviate_future.result()
+    except Exception:
+        logger.error(
+            "Weaviate ingestion failed for tagged posts file {posts_file}",
+            posts_file=tagged_posts_file,
+        )
+        weaviate = None
+
+    try:
+        google = google_future.result()
+    except Exception:
+        logger.error(
+            "Google ingestion failed for tagged posts file {posts_file}",
+            posts_file=tagged_posts_file,
+        )
+        google = None
+
+    return IngestionSummary(
+        tagged_file=tagged_posts_file,
+        clickhouse_summary=clickhouse,
+        weaviate_summary=weaviate,
+        google_bucket_summary=google,
+    )

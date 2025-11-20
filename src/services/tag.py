@@ -7,40 +7,45 @@ from pydantic import TypeAdapter
 
 from models import Post
 from services.http_session import get_session
-from settings import settings
 
 
-class _Processor:
+class TaggingProcessor:
 
-    def __init__(self, tagging_host: str):
+    def __init__(self, tagging_host: str, max_polls: int, poll_interval: int):
         self._tagging_host = tagging_host
-        self._base_url = tagging_host + "api/v1/v1/ai/classification-agent"
-        self._session_id: Optional[str] = None
+        self._session_id: str = self._start_session()
         self._ai_response: Optional[Dict] = None
-        self._poll_count: int = 0
+        self._poll_count: int = max_polls
+        self._poll_interval: int = poll_interval
 
     @property
     def session_id(self) -> str:
         return self._session_id
 
-    def initiate_tagging(self, posts: List[Post]):
-        type_adapter = TypeAdapter(List[Post])
-        posts_json = type_adapter.dump_json(posts)
-
+    def _start_session(self) -> str:
         response = get_session().get(
-            url=f"{self._base_url}/start_session",
+            url=f"{self._tagging_host}/start_session",
             timeout=(10, 60),
         )
         response.raise_for_status()
-        self._session_id = response.json()["session_id"]
+        session_id = response.json()["session_id"]
+        logger.info(
+            "Tagging started with session id {session_id}",
+            session_id=session_id,
+        )
+        return session_id
+
+    def initiate_tagging(self, posts: List[Post]):
+        type_adapter = TypeAdapter(List[Post])
+        posts_json = type_adapter.dump_json(posts).decode("utf-8")
 
         payload = {
             "session_id": self._session_id,
             "event": "input_event",
-            "event_input": posts_json.decode("utf-8"),
+            "event_input": posts_json,
         }
         response = get_session().post(
-            url=f"{self._base_url}/event",
+            url=f"{self._tagging_host}/event",
             json=payload,
             timeout=(10, 60),
         )
@@ -54,6 +59,8 @@ class _Processor:
                 tagging_host=self._tagging_host,
                 error=ai_response["error"],
             )
+            raise ValueError("Failed to initialize tagging")
+
         self._ai_response = ai_response
 
     def _poll(self):
@@ -63,7 +70,7 @@ class _Processor:
             "event_input": "",
         }
         response = get_session().post(
-            url=f"{self._base_url}/event",
+            url=f"{self._tagging_host}/event",
             json=event,
             timeout=(10, 60),
         )
@@ -80,7 +87,7 @@ class _Processor:
         raise ValueError(self._ai_response["error"])
 
     def _process_poll(self):
-        if self._poll_count > settings.TAGGING_MAX_POLLS:
+        if self._poll_count <= 0:
             logger.error(
                 "Tagging server {tagging_host}, session {session_id} reached max poll count",
                 tagging_host=self._tagging_host,
@@ -92,8 +99,8 @@ class _Processor:
             tagging_host=self._tagging_host,
             session_id=self._session_id,
         )
-        time.sleep(settings.TAGGING_POLL_INTERVAL)
-        self._poll_count += 1
+        time.sleep(self._poll_interval)
+        self._poll_count -= 1
         self._ai_response = self._poll()
 
     def _process_advance(self):
@@ -108,7 +115,7 @@ class _Processor:
         }
         logger.debug("Tagging server {tagging_host} needs an advance")
         response = get_session().post(
-            url=f"{self._base_url}/event",
+            url=f"{self._tagging_host}/event",
             json=event,
             timeout=(10, 60),
         )
@@ -147,18 +154,3 @@ class _Processor:
         type_adapter = TypeAdapter(List[ChunkedDocument])
         chunked_documents = type_adapter.validate_json(self._ai_response["response"])
         return chunked_documents
-
-
-def initiate_tagging(posts: List[Post], tag_url: str) -> _Processor:
-    if len(posts) == 0:
-        raise ValueError("No posts to tag")
-
-    processor = _Processor(tag_url)
-    processor.initiate_tagging(posts)
-    return processor
-
-
-def wait_for_results(processor: _Processor) -> List[ChunkedDocument]:
-    processor.wait_for_result()
-    chunked_documents = processor.parse_results()
-    return chunked_documents

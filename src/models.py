@@ -1,6 +1,7 @@
 import datetime
 import uuid
 from ipaddress import IPv4Address
+from pathlib import Path
 from typing import List, Dict, Optional, Literal
 
 from genie_flow_invoker.doc_proc import ChunkedDocument
@@ -36,7 +37,7 @@ class QueryDefinition(BaseModel):
         ge=datetime.timedelta(seconds=1),
     )
     sample_percentage: int = Field(default=100)
-    languages: List[str] = Field(default=["en, de"])
+    languages: List[str] = Field(default=["en", "de"])
     start_date: datetime.date = Field(
         default_factory=lambda: (
             datetime.date.today() - datetime.timedelta(days=365)
@@ -47,19 +48,18 @@ class QueryDefinition(BaseModel):
             "news",
             "qq",
             "youtube",
-            "facebook",
+            # "facebook",  # "group": "REQUIRE_SETUP",
             "bluesky",
             "instagram_public",
             "tumblr",
-            "instagram",
+            # "instagram",  # "group": "REQUIRE_SETUP",
             "blog",
             "forum",
             "facebook_public",
             "review",
-            "reddit"
+            "reddit",
         ]
     )
-
 
     def create_time_windows(
         self,
@@ -167,6 +167,28 @@ class QueryResultsBatch(AbstractResultsBatch):
 
 class TaggingResultsBatch(AbstractResultsBatch):
     chunked_documents: List[ChunkedDocument]
+
+
+class AbstractInsertSummary(BaseModel):
+    source_file: Path | str
+    duration_seconds: float
+
+
+class DatabaseInsertSummary(AbstractInsertSummary):
+    nr_rows: int
+
+
+class BucketStorageSummary(AbstractInsertSummary):
+    size: int
+    bucket: str
+    blob: str
+
+
+class IngestionSummary(BaseModel):
+    tagged_file: Path
+    clickhouse_summary: Optional[DatabaseInsertSummary]
+    weaviate_summary: Optional[DatabaseInsertSummary]
+    google_bucket_summary: Optional[BucketStorageSummary]
 
 
 class GPUServerOffer(BaseModel):

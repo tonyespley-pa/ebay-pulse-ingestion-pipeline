@@ -5,13 +5,17 @@ from typing import Tuple
 from loguru import logger
 from prefect import task
 
-from models import TaggingResultsBatch
-from services.google_bucket import read_chunked_documents_from_gcs, create_blob_name, write_to_gcs
+from models import TaggingResultsBatch, BucketStorageSummary
+from services.google_bucket import (
+    read_chunked_documents_from_gcs,
+    create_blob_name,
+    write_to_gcs,
+)
 from settings import settings
 
 
 @task
-def persist_to_google(filepath: Path) -> dict:
+def persist_to_google(filepath: Path) -> BucketStorageSummary:
     """Persist chunked documents JSON file to Google Cloud Storage.
     It will automatically create a blob name based on the prefix of
     the filepath and the current date.
@@ -30,23 +34,28 @@ def persist_to_google(filepath: Path) -> dict:
         )
         raise e
 
-    persisting_summary = {
-        "filepath": str(filepath),
-        "duration_seconds": (
+    persisting_summary = BucketStorageSummary(
+        source_file=filepath,
+        duration_seconds=(
             datetime.datetime.now(datetime.timezone.utc) - start_time
         ).total_seconds(),
-        "size": len(data),
-        "bucket": settings.GOOGLE_BUCKET_NAME,
-        "blob": blob_name,
-    }
+        size=len(data),
+        bucket=settings.GOOGLE_BUCKET_NAME,
+        blob=blob_name,
+    )
     logger.info(
         "Successfully wrote {size} bytes "
-        "from '{filepath}' "
+        "from '{source_file}' "
         "to gs://{bucket}/{blob}",
         "in {duration_seconds} seconds",
-        **persisting_summary,
+        size=persisting_summary.size,
+        source_file=persisting_summary.source_file,
+        bucket=persisting_summary.bucket,
+        blob=persisting_summary.blob,
+        duration_seconds=persisting_summary.duration_seconds,
     )
     return persisting_summary
+
 
 @task
 def read_from_google(blob_name: str) -> Tuple[TaggingResultsBatch, dict]:
@@ -59,10 +68,8 @@ def read_from_google(blob_name: str) -> Tuple[TaggingResultsBatch, dict]:
         ).total_seconds(),
     }
     logger.info(
-        "Reading from '{blob_name}' "
-        "from Google took {duration_seconds} seconds",
-        **persisting_summary,
+        "Reading from '{blob_name}' from Google took {duration_seconds} seconds",
+        blob_name=persisting_summary["blob_name"],
+        duration_seconds=persisting_summary["duration_seconds"],
     )
     return data, persisting_summary
-
-

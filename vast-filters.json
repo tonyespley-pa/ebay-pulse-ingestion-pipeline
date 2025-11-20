@@ -6,9 +6,6 @@
     "verified": {
       "eq": true
     },
-    "cpu_ghz": {
-      "gt": 4
-    },
     "gpu_name": {
       "in": ["RTX 4090", "RTX 5090"]
     }

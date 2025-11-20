@@ -7,6 +7,7 @@ class AppSettings(BaseSettings):
     HTTP_MAX_RETRIES: int = 4
 
     BRANDWATCH_USERNAME: str = ""
+    BRANDWATCH_PASSWORD: str = ""
     BRANDWATCH_TOKEN: str = ""
     BRANDWATCH_PROJECT: str = ""
     BRANDWATCH_QUERY_NAME: str = "PULSE"
@@ -15,11 +16,11 @@ class AppSettings(BaseSettings):
     BRANDWATCH_MAX_NR_QUERIES: int = 5
     TRANSLATIONS_FILE: str = "translations.json"
     BATCH_SIZE: int = 1000
-    MIN_SETTLE_TIME: int = 1200
     MONTHLY_VISITOR_THRESHOLD: int = 5000
 
     VASTAI_API_TOKEN: str = ""
     VASTAI_LABEL_BASE: str = "Pulse"
+    VASTAI_SERVER_START_TIMEOUT: int = 5 * 60
     VLLM_MODEL: str = "solidrust/gemma-2-9b-it-AWQ"
     VLLM_ARGS: str = (
         "--enable-prefix-caching --max-model-len 4096 --quantization awq_marlin"
@@ -27,17 +28,19 @@ class AppSettings(BaseSettings):
     )
     HUGGINGFACE_TOKEN: str = ""
     OLLAMA_MODEL: str = "nomic-embed-text:v1.5"
-    TAGGER_IMAGE: str = "registry.stopstaringatme.org/insights-genie/vllm-template/vllm-template:14-also-create-ollama-nginx-image"
-    EMBEDDER_IMAGE: str = "registry.stopstaringatme.org/insights-genie/vllm-template/ollama-template:14-also-create-ollama-nginx-image"
+    TAGGER_IMAGE: str = (
+        "registry.stopstaringatme.org/insights-genie/vllm-template/vllm-template:v2-0-0"
+    )
+    EMBEDDER_IMAGE: str = (
+        "registry.stopstaringatme.org/insights-genie/vllm-template/ollama-template:v2-0-0"
+    )
     GITLAB_DEPLOY_TOKEN: str = ""
     NR_TAGGING_GPUS: int = 16
     NR_EMBEDDING_GPUS: int = 16
-    GPU_SETTLE_TIME: int = 600
 
-    TAGGING_URL: str = "http://classification_agent_api:8888/api/v1/v1/ai/"
+    TAGGING_URL: str = "http://localhost:8888/api/v1/v1/ai/classification-agent"
     TAGGING_POLL_INTERVAL: int = 30
     TAGGING_MAX_POLLS: int = 90
-    EMBEDDING_BATCH_SIZE: int = 100
 
     # Load Balancer Weight Parameters
     LB_USERNAME: str = "admin"
@@ -49,8 +52,10 @@ class AppSettings(BaseSettings):
     LB_BASE_WEIGHT_PER_GPU: int = 8
     LB_LATENCY_NORMALIZATION: float = 300.0  # latency (ms) considered "high"
     LB_LATENCY_PENALTY_SCALE: float = 1.0  # increase to penalize latency more
-    LB_UTILIZATION_PENALTY_MAX: float  = 8.0  # penalty per GPU at utilization = 1.0
-    LB_UTILIZATION_EXPONENT: float = 4.0  # >1 means slow drop early, steep drop near 1.0
+    LB_UTILIZATION_PENALTY_MAX: float = 8.0  # penalty per GPU at utilization = 1.0
+    LB_UTILIZATION_EXPONENT: float = (
+        4.0  # >1 means slow drop early, steep drop near 1.0
+    )
 
     # clickhouse settings
     CLICKHOUSE_HOST: str = "clickhouse"
@@ -67,10 +72,11 @@ class AppSettings(BaseSettings):
     WEAVIATE_GRPC_HOST: str = "weaviate"
     WEAVIATE_GRPC_PORT: int = 50051
     WEAVIATE_GRPC_SECURE: bool = False
-    WEAVIATE_COLLECTION : str = "PostCollection"
-    
+    WEAVIATE_COLLECTION: str = "PostCollection"
+
     # google cloud settings
     GOOGLE_APPLICATION_CREDENTIALS: str = "ebay_sandbox_credentials.json"
     GOOGLE_BUCKET_NAME: str = "pa-ebay-sanbox-test"
+
 
 settings = AppSettings()
