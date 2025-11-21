@@ -78,7 +78,7 @@ class AppSettings(BaseSettings):
     GOOGLE_APPLICATION_CREDENTIALS: str = "ebay_sandbox_credentials.json"
     GOOGLE_BUCKET_NAME: str = "pa-ebay-sanbox-test"
 
-    INFLUXDB_URL: str = "http://172.187.160.177:4400"
+    INFLUXDB_URL: str = ""
     INFLUXDB_TOKEN: str = "my-super-secret-token"
     INFLUXDB_ORG: str = "pulse"
     INFLUXDB_BUCKET: str = "pulse-metrics" 
