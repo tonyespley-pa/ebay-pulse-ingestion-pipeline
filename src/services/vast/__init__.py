@@ -59,6 +59,10 @@ def create_instance(
         "client_id": "me",
         "disk": 128,
         "env": {
+            "INFLUXDB_URL": settings.INFLUXDB_URL,
+            "INFLUXDB_TOKEN": settings.INFLUXDB_TOKEN,
+            "INFLUXDB_ORG": settings.INFLUXDB_ORG,
+            "INFLUXDB_BUCKET": settings.INFLUXDB_BUCKET,
             "VLLM_MODEL": settings.VLLM_MODEL,
             "VLLM_ARGS": settings.VLLM_ARGS,
             "HF_TOKEN": settings.HUGGINGFACE_TOKEN,
