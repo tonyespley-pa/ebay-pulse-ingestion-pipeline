@@ -132,3 +132,6 @@ prefect concurrency-limit create brandwatch-queries 5
 prefect concurrency-limit create ingesting 16
 prefect concurrency-limit create tagging 16
 
+
+# running observability
+go to localhost:4400 
