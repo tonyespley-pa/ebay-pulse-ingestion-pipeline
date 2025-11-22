@@ -66,11 +66,11 @@ services:
 
   classification_agent_worker_tagging:
     <<: *classification-agent-common
-    entrypoint: [".venv/bin/celery", "--app", "main.celery_app", "worker", "--hostname=worker-tagging@%h", "--concurrency=${TAGGING_WORKER_CONCURRENCY:-2}", "-Q", "tagging"]
+    entrypoint: [".venv/bin/celery", "--app", "main.celery_app", "worker", "--hostname=worker-tagging@%h", "--concurrency=${TAGGING_WORKER_CONCURRENCY:-2}", "--prefetch-multiplier=1", "-Q", "tagging"]
 
   classification_agent_worker_embedding:
     <<: *classification-agent-common
-    entrypoint: [".venv/bin/celery", "--app", "main.celery_app", "worker", "--hostname=worker-embedding@%h", "--concurrency=${EMBEDDING_WORKER_CONCURRENCY:-1}", "-Q", "embedding"]
+    entrypoint: [".venv/bin/celery", "--app", "main.celery_app", "worker", "--hostname=worker-embedding@%h", "--concurrency=${EMBEDDING_WORKER_CONCURRENCY:-1}", "--prefetch-multiplier=1", "-Q", "embedding"]
 
 networks:
   pulse-net:

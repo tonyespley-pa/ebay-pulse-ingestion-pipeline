@@ -4,20 +4,20 @@ persistence:
     host: redis
     port: 6379
     db: 1
-    max_connections: 200
+    max_connections: 600
     object_compression: true
     expiration_seconds: 86400
   lock_store:
     host: redis
     port: 6379
     db: 2
-    max_connections: 200
+    max_connections: 600
     expiration_seconds: 120
   progress_store:
     host: redis
     port: 6379
     db: 3
-    max_connections: 200
+    max_connections: 600
     expiration_seconds: 120
 celery:
   broker: redis://redis:6379
