@@ -67,6 +67,8 @@ services:
   classification_agent_worker_tagging:
     <<: *classification-agent-common
     entrypoint: [".venv/bin/celery", "--app", "main.celery_app", "worker", "--hostname=worker-tagging@%h", "--concurrency=${TAGGING_WORKER_CONCURRENCY:-2}", "--prefetch-multiplier=1", "-Q", "tagging"]
+    deploy:
+      replicas: ${TAGGING_WORKER_REPLICAS:-1}
 
   classification_agent_worker_embedding:
     <<: *classification-agent-common
