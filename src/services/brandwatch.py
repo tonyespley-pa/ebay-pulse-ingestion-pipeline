@@ -159,6 +159,7 @@ class BrandwatchRetriever(BrandwatchProjectManager):
 
         self.query_id = self._create_query()
         self.query_complete: bool = False
+        self.sample_rate: Optional[int] = None
         self.next_cursor: Optional[str] = "__first__"
 
     def _create_query(self) -> int:
@@ -195,6 +196,7 @@ class BrandwatchRetriever(BrandwatchProjectManager):
 
             percent_complete = query_details["percentComplete"]
             self.query_complete = percent_complete == 100
+            self.sample_rate = query_details.get("samplePercentage", None)
 
             if not self.query_complete:
                 logger.info(
@@ -205,7 +207,7 @@ class BrandwatchRetriever(BrandwatchProjectManager):
                     percent_complete=percent_complete,
                 )
                 time.sleep(30)
-            elif query_details["samplePercentage"] < 100.0:
+            elif self.sample_rate and self.sample_rate < 100.0:
                 logger.warning(
                     "Sample Percentage for marketplace '{marketplace}' "
                     "is less than 100%, at {pct}%",
