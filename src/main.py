@@ -260,7 +260,7 @@ if __name__ == "__main__":# in main
         from_date=from_date.isoformat(),
         to_date=to_date.isoformat(),
     )
-    output_files = pipeline(
+    ingestion_summaries = pipeline(
         Path("query_list_all.json"),
         Path("output"),
         from_date,
@@ -271,4 +271,5 @@ if __name__ == "__main__":# in main
         from_date=from_date.isoformat(),
         to_date=to_date.isoformat(),
     )
-    print(json.dumps(output_files))
+    for summary in ingestion_summaries:
+        print(summary.model_dump_json(indent=2))
