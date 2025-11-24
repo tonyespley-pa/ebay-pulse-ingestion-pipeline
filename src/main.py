@@ -115,21 +115,24 @@ Examples:
     return from_date, to_date
 
 
-def create_query_definitions(
-        query_configs: List[Dict],
-        start_date: datetime.datetime,
-) -> List[QueryDefinition]:
-    logger.info("Creating {nr_queries} queries", nr_queries=len(query_configs))
+def read_query_configs(
+    config_filepath: Path,
+    start_date: datetime.datetime,
+) -> Tuple[str, List[QueryDefinition]]:
+    with open(config_filepath) as f:
+        file_content = f.read()
 
-    return [
-        QueryDefinition(
-            marketplace=query_config.get("name"),
-            query=query_config.get("booleanQuery"),
-            start_date=start_date,
-            # TODO using defaults now, may want to specify in config
-        )
+    config_file_hash = hashlib.md5(file_content.encode("utf-8")).hexdigest()
+    query_configs = json.loads(file_content)
+
+    logger.info("Creating {nr_queries} queries", nr_queries=len(query_configs))
+    for query_config in query_configs:
+        query_config["start_date"] = start_date
+    query_definitions = [
+        QueryDefinition.model_validate(query_config)
         for query_config in query_configs
     ]
+    return config_file_hash, query_definitions
 
 
 @flow(task_runner=ConcurrentTaskRunner())
@@ -171,12 +174,7 @@ def pipeline(
     with open(config_filepath) as f:
         file_content = f.read()
 
-    config_file_hash = hashlib.md5(file_content.encode("utf-8")).hexdigest()
-    query_config = json.loads(file_content)
-    query_definitions = create_query_definitions(
-        query_configs=query_config,
-        start_date=start_date,
-    )
+    config_file_hash, query_definitions = read_query_configs(config_filepath, start_date)
 
     # Extract batches from the Brandwatch queries
     clear_queries.fn()

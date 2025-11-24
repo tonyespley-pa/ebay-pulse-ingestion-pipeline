@@ -43,7 +43,7 @@ class QueryDefinition(BaseModel):
             datetime.date.today() - datetime.timedelta(days=365)
         )  # noqa: E501
     )
-    contentSources: List[str] = Field(
+    content_sources: List[str] = Field(
         default=[
             "news",
             "qq",
