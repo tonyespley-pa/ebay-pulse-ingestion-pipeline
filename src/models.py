@@ -1,9 +1,10 @@
 import datetime
 import hashlib
+import re
 import uuid
 from ipaddress import IPv4Address
 from pathlib import Path
-from typing import List, Dict, Optional, Literal, re
+from typing import List, Dict, Optional, Literal
 
 from genie_flow_invoker.doc_proc import ChunkedDocument
 from loguru import logger
