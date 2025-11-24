@@ -26,10 +26,13 @@ services:
       postgres:
         condition: service_healthy
     environment:
-      PREFECT_API_DATABASE_CONNECTION_URL: postgresql+asyncpg://prefect:prefect@postgres:5432/prefect?pool_size=50&max_overflow=50&pool_timeout=30
+      PREFECT_API_DATABASE_CONNECTION_URL: postgresql+asyncpg://prefect:prefect@postgres:5432/prefect
       PREFECT_SERVER_API_HOST: 0.0.0.0
       PREFECT_LOGGING_LEVEL: INFO
       PREFECT_API_URL: ${PREFECT_API_URL:-http://localhost:4200}
+      PREFECT_API_DATABASE_ECHO: "false"
+      PREFECT_SERVER_DATABASE_POOL_SIZE: "50"
+      PREFECT_SERVER_DATABASE_MAX_OVERFLOW: "50"
     networks:
       - pulse-net
     ports:
