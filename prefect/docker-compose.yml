@@ -1,6 +1,7 @@
 services:
   postgres:
     image: postgres:14
+    command: postgres -c max_connections=200 -c shared_buffers=512MB
     environment:
       POSTGRES_USER: prefect
       POSTGRES_PASSWORD: prefect
@@ -29,6 +30,9 @@ services:
       PREFECT_SERVER_API_HOST: 0.0.0.0
       PREFECT_LOGGING_LEVEL: INFO
       PREFECT_API_URL: ${PREFECT_API_URL:-http://localhost:4200}
+      PREFECT_API_DATABASE_POOL_SIZE: 50
+      PREFECT_API_DATABASE_MAX_OVERFLOW: 50
+      PREFECT_API_DATABASE_POOL_TIMEOUT: 30
     networks:
       - pulse-net
     ports:
