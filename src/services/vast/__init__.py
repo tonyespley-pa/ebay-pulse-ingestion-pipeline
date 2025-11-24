@@ -4,6 +4,7 @@ from ipaddress import IPv4Address
 from typing import List, Dict, Any
 
 from loguru import logger
+from pydantic import ValidationError
 
 from models import GPUServerOffer, GPUServer
 from services.http_session import get_session
@@ -29,20 +30,31 @@ def get_offers(
         "Offers for GPUs: {gpu_names}",
         gpu_names=", ".join(o["gpu_name"] for o in offers),
     )
-    return [
-        GPUServerOffer(
-            offer_id=offer["id"],
-            gpu_name=offer["gpu_name"],
-            nr_gpus=offer["num_gpus"],
-            vram_per_gpu=offer["gpu_ram"],
-            nr_cpus=offer["cpu_cores"],
-            ram=offer["cpu_ram"],
-            reliability=offer["reliability2"],
-            price_per_hour=offer["search"]["totalHour"],
-        )
-        for offer in offers
-        if offer["rentable"] and offer["id"] not in deny_list
-    ]
+    result: List[GPUServerOffer] = []
+    for offer in offers:
+        if not offer["rentable"] or offer["id"] in deny_list:
+            continue
+
+        try:
+            gpu_server_offer = GPUServerOffer(
+                offer_id=offer["id"],
+                gpu_name=offer["gpu_name"],
+                nr_gpus=offer["num_gpus"],
+                vram_per_gpu=offer["gpu_ram"],
+                nr_cpus=offer["cpu_cores"],
+                ram=offer["cpu_ram"],
+                reliability=offer["reliability2"],
+                price_per_hour=offer["search"]["totalHour"],
+            )
+        except ValidationError as e:
+            logger.warning(
+                "Received an invalid offer: {error}",
+                error=str(e)
+            )
+            continue
+        else:
+            result.append(gpu_server_offer)
+    return result
 
 
 def create_instance(
