@@ -1,17 +1,17 @@
 [
     {
-        "name": "Amazon",
-        "booleanQuery": "(Amazon OR \"amazon.com\" OR @amazon OR #Amazon) AND NOT (Amazon NEAR/5 (Forest OR Rainforest OR Amazonas OR Jungle))",
+        "marketplace": "Amazon",
+        "query": "(Amazon OR \"amazon.com\" OR @amazon OR #Amazon) AND NOT (Amazon NEAR/5 (Forest OR Rainforest OR Amazonas OR Jungle))",
         "content_sources": ["reddit.com"]
     },
     {
-        "name": "Amazon",
-        "booleanQuery": "(Amazon OR \"amazon.com\" OR @amazon OR #Amazon) AND NOT (Amazon NEAR/5 (Forest OR Rainforest OR Amazonas OR Jungle))",
+        "marketplace": "Amazon",
+        "query": "(Amazon OR \"amazon.com\" OR @amazon OR #Amazon) AND NOT (Amazon NEAR/5 (Forest OR Rainforest OR Amazonas OR Jungle))",
         "content_sources": ["youtube.com"]
     },
     {
-        "name": "Amazon",
-        "booleanQuery": "(Amazon OR \"amazon.com\" OR @amazon OR #Amazon) AND NOT (Amazon NEAR/5 (Forest OR Rainforest OR Amazonas OR Jungle))",
+        "marketplace": "Amazon",
+        "query": "(Amazon OR \"amazon.com\" OR @amazon OR #Amazon) AND NOT (Amazon NEAR/5 (Forest OR Rainforest OR Amazonas OR Jungle))",
         "content_sources": ["news", "qq", "bluesky", "instagram_public", "tumblr", "blog", "forum", "facebook_public", "review"]
     }
 ]
