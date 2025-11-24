@@ -153,7 +153,10 @@ class BrandwatchRetriever(BrandwatchProjectManager):
         self.start_date = start_date
         self.end_date = end_date
         self.query_definition = query_definition
-        self.query_name = f"{query_name_base} {query_definition.marketplace}"
+        self.query_name = (
+            f"{query_name_base} {query_definition.unique_query_name} "
+            f"{datetime.datetime.now(tz=datetime.timezone.utc).isoformat()}"
+        )
         self.batch_size = batch_size
         self.batch_number = 0
 

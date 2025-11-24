@@ -1,0 +1,52 @@
+[
+    {
+        "marketplace": "Target",
+        "query": "(Target OR \"Target store\" OR \"Target stores\" OR \"Target run\" OR \"Target-run\" OR \"Target haul\" OR \"SuperTarget\" OR \"Super Target\" OR \"Target Drive Up\" OR \"Target pickup\" OR \"Target Circle\" OR \"Target RedCard\" OR RedCard OR Target.com OR \"target.com\" OR @Target OR #Target OR #TargetRun OR #TargetFinds OR #TargetHaul OR #TargetStyle OR #TargetDeals OR #TargetLife OR #TargetShopping OR \"tgtt\" OR \"trgt\") AND (site:a*.com OR site:b*.com OR site:c*.com OR site:d*.com OR site:e*.com) AND NOT (target NEAR/5 (goal OR goals OR aim OR aims OR objective OR objectives OR KPI OR KPIs OR marketing OR campaign OR shooting OR archery OR targetting OR \"bullseye target\" OR \"shooting target\"))",
+        "content_sources": ["news"]
+    },
+    {
+        "marketplace": "Target",
+        "query": "(Target OR \"Target store\" OR \"Target stores\" OR \"Target run\" OR \"Target-run\" OR \"Target haul\" OR \"SuperTarget\" OR \"Super Target\" OR \"Target Drive Up\" OR \"Target pickup\" OR \"Target Circle\" OR \"Target RedCard\" OR RedCard OR Target.com OR \"target.com\" OR @Target OR #Target OR #TargetRun OR #TargetFinds OR #TargetHaul OR #TargetStyle OR #TargetDeals OR #TargetLife OR #TargetShopping OR \"tgtt\" OR \"trgt\") AND (site:f*.com OR site:g*.com OR site:h*.com OR site:i*.com OR site:j*.com) AND NOT (target NEAR/5 (goal OR goals OR aim OR aims OR objective OR objectives OR KPI OR KPIs OR marketing OR campaign OR shooting OR archery OR targetting OR \"bullseye target\" OR \"shooting target\"))",
+        "content_sources": ["news"]
+    },
+    {
+        "marketplace": "Target",
+        "query": "(Target OR \"Target store\" OR \"Target stores\" OR \"Target run\" OR \"Target-run\" OR \"Target haul\" OR \"SuperTarget\" OR \"Super Target\" OR \"Target Drive Up\" OR \"Target pickup\" OR \"Target Circle\" OR \"Target RedCard\" OR RedCard OR Target.com OR \"target.com\" OR @Target OR #Target OR #TargetRun OR #TargetFinds OR #TargetHaul OR #TargetStyle OR #TargetDeals OR #TargetLife OR #TargetShopping OR \"tgtt\" OR \"trgt\") AND (site:k*.com OR site:l*.com OR site:m*.com OR site:n*.com OR site:o*.com) AND NOT (target NEAR/5 (goal OR goals OR aim OR aims OR objective OR objectives OR KPI OR KPIs OR marketing OR campaign OR shooting OR archery OR targetting OR \"bullseye target\" OR \"shooting target\"))",
+        "content_sources": ["news"]
+    },
+    {
+        "marketplace": "Target",
+        "query": "(Target OR \"Target store\" OR \"Target stores\" OR \"Target run\" OR \"Target-run\" OR \"Target haul\" OR \"SuperTarget\" OR \"Super Target\" OR \"Target Drive Up\" OR \"Target pickup\" OR \"Target Circle\" OR \"Target RedCard\" OR RedCard OR Target.com OR \"target.com\" OR @Target OR #Target OR #TargetRun OR #TargetFinds OR #TargetHaul OR #TargetStyle OR #TargetDeals OR #TargetLife OR #TargetShopping OR \"tgtt\" OR \"trgt\") AND (site:p*.com OR site:q*.com OR site:r*.com OR site:s*.com OR site:t*.com) AND NOT (target NEAR/5 (goal OR goals OR aim OR aims OR objective OR objectives OR KPI OR KPIs OR marketing OR campaign OR shooting OR archery OR targetting OR \"bullseye target\" OR \"shooting target\"))",
+        "content_sources": ["news"]
+    },
+    {
+        "marketplace": "Target",
+        "query": "(Target OR \"Target store\" OR \"Target stores\" OR \"Target run\" OR \"Target-run\" OR \"Target haul\" OR \"SuperTarget\" OR \"Super Target\" OR \"Target Drive Up\" OR \"Target pickup\" OR \"Target Circle\" OR \"Target RedCard\" OR RedCard OR Target.com OR \"target.com\" OR @Target OR #Target OR #TargetRun OR #TargetFinds OR #TargetHaul OR #TargetStyle OR #TargetDeals OR #TargetLife OR #TargetShopping OR \"tgtt\" OR \"trgt\") AND (site:u*.com OR site:v*.com OR site:w*.com OR site:x*.com OR site:y*.com OR site:z*.com) AND NOT (target NEAR/5 (goal OR goals OR aim OR aims OR objective OR objectives OR KPI OR KPIs OR marketing OR campaign OR shooting OR archery OR targetting OR \"bullseye target\" OR \"shooting target\"))",
+        "content_sources": ["news"]
+    },
+    {
+        "marketplace": "Target",
+        "query": "(Target OR \"Target store\" OR \"Target stores\" OR \"Target run\" OR \"Target-run\" OR \"Target haul\" OR \"SuperTarget\" OR \"Super Target\" OR \"Target Drive Up\" OR \"Target pickup\" OR \"Target Circle\" OR \"Target RedCard\" OR RedCard OR Target.com OR \"target.com\" OR @Target OR #Target OR #TargetRun OR #TargetFinds OR #TargetHaul OR #TargetStyle OR #TargetDeals OR #TargetLife OR #TargetShopping OR \"tgtt\" OR \"trgt\") AND (site:1*.com OR site:2*.com OR site:3*.com OR site:4*.com OR site:5*.com) AND NOT (target NEAR/5 (goal OR goals OR aim OR aims OR objective OR objectives OR KPI OR KPIs OR marketing OR campaign OR shooting OR archery OR targetting OR \"bullseye target\" OR \"shooting target\"))",
+        "content_sources": ["news"]
+    },
+    {
+        "marketplace": "Target",
+        "query": "(Target OR \"Target store\" OR \"Target stores\" OR \"Target run\" OR \"Target-run\" OR \"Target haul\" OR \"SuperTarget\" OR \"Super Target\" OR \"Target Drive Up\" OR \"Target pickup\" OR \"Target Circle\" OR \"Target RedCard\" OR RedCard OR Target.com OR \"target.com\" OR @Target OR #Target OR #TargetRun OR #TargetFinds OR #TargetHaul OR #TargetStyle OR #TargetDeals OR #TargetLife OR #TargetShopping OR \"tgtt\" OR \"trgt\") AND (site:6*.com OR site:7*.com OR site:8*.com OR site:9*.com OR site:0*.com) AND NOT (target NEAR/5 (goal OR goals OR aim OR aims OR objective OR objectives OR KPI OR KPIs OR marketing OR campaign OR shooting OR archery OR targetting OR \"bullseye target\" OR \"shooting target\"))",
+        "content_sources": ["news"]
+    },
+    {
+        "marketplace": "Target",
+        "query": "(Target OR \"Target store\" OR \"Target stores\" OR \"Target run\" OR \"Target-run\" OR \"Target haul\" OR \"SuperTarget\" OR \"Super Target\" OR \"Target Drive Up\" OR \"Target pickup\" OR \"Target Circle\" OR \"Target RedCard\" OR RedCard OR Target.com OR \"target.com\" OR @Target OR #Target OR #TargetRun OR #TargetFinds OR #TargetHaul OR #TargetStyle OR #TargetDeals OR #TargetLife OR #TargetShopping OR \"tgtt\" OR \"trgt\") AND NOT (target NEAR/5 (goal OR goals OR aim OR aims OR objective OR objectives OR KPI OR KPIs OR marketing OR campaign OR shooting OR archery OR targetting OR \"bullseye target\" OR \"shooting target\"))",
+        "content_sources": ["reddit"]
+    }, 
+    {
+        "marketplace": "Target",
+        "query": "(Target OR \"Target store\" OR \"Target stores\" OR \"Target run\" OR \"Target-run\" OR \"Target haul\" OR \"SuperTarget\" OR \"Super Target\" OR \"Target Drive Up\" OR \"Target pickup\" OR \"Target Circle\" OR \"Target RedCard\" OR RedCard OR Target.com OR \"target.com\" OR @Target OR #Target OR #TargetRun OR #TargetFinds OR #TargetHaul OR #TargetStyle OR #TargetDeals OR #TargetLife OR #TargetShopping OR \"tgtt\" OR \"trgt\") AND NOT (target NEAR/5 (goal OR goals OR aim OR aims OR objective OR objectives OR KPI OR KPIs OR marketing OR campaign OR shooting OR archery OR targetting OR \"bullseye target\" OR \"shooting target\"))",
+        "content_sources": ["youtube"]
+    },
+    {
+        "marketplace": "Target",
+        "query": "(Target OR \"Target store\" OR \"Target stores\" OR \"Target run\" OR \"Target-run\" OR \"Target haul\" OR \"SuperTarget\" OR \"Super Target\" OR \"Target Drive Up\" OR \"Target pickup\" OR \"Target Circle\" OR \"Target RedCard\" OR RedCard OR Target.com OR \"target.com\" OR @Target OR #Target OR #TargetRun OR #TargetFinds OR #TargetHaul OR #TargetStyle OR #TargetDeals OR #TargetLife OR #TargetShopping OR \"tgtt\" OR \"trgt\") AND NOT (target NEAR/5 (goal OR goals OR aim OR aims OR objective OR objectives OR KPI OR KPIs OR marketing OR campaign OR shooting OR archery OR targetting OR \"bullseye target\" OR \"shooting target\"))",
+        "content_sources": ["qq", "bluesky", "instagram_public", "tumblr", "blog", "forum", "facebook_public", "review"]
+    }
+]

@@ -51,7 +51,7 @@ def spin_up_server(
     return instance
 
 
-@task(task_run_name="starting {cluster_name}")
+@task(task_run_name="Creating Cluster {cluster_name}")
 def start_processing_cluster(
     cluster_name: str,
     filter_spec: Dict,

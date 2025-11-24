@@ -22,17 +22,27 @@
     {
         "marketplace": "Amazon",
         "query": "(Amazon OR \"amazon.com\" OR @amazon OR #Amazon) AND NOT (Amazon NEAR/5 (Forest OR Rainforest OR Amazonas OR Jungle))",
-        "content_sources": ["reddit.com"]
+        "content_sources": ["reddit"]
     },
     {
         "marketplace": "Amazon",
         "query": "(Amazon OR \"amazon.com\" OR @amazon OR #Amazon) AND NOT (Amazon NEAR/5 (Forest OR Rainforest OR Amazonas OR Jungle))",
-        "content_sources": ["youtube.com"]
+        "content_sources": ["youtube"]
+    },
+    {
+        "marketplace": "Amazon",
+        "query": "(Amazon OR \"amazon.com\" OR @amazon OR #Amazon) AND NOT(site:yahoo.com OR site:newsbreak.com OR site:marketminute.com OR site:newsatw.com OR site:financialcontent.com OR site:indiatimes.com OR site:einnews.com OR site:royalroad.com OR site:msn.com OR site:beritaja.com OR site:iheart.com OR site:bensbargains.com OR site:marketbeat.com OR site:thestockobserver.com OR site:pressbee.net OR site:wordpress.com OR site:marketscreener.com OR site:newschannelnebraska.com OR site:dealigg.com OR site:minstercommunitypost.com OR site:decaturdailydemocrat.com OR site:chroniclejournal.com OR site:dealsofamerica.com OR site:am-news.com OR site:kanerepublican.com OR site:thepilotnews.com OR site:investing.com OR site:blogarama.com OR site:ridgwayrecord.com OR site:amnews.com OR site:streetinsider.com OR site:inkl.com OR site:dailyvoice.com OR site:truthinamericaneducation.com OR site:starkvilledailynews.com OR site:kenbridgevictoriadispatch.com) AND NOT (Amazon NEAR/5 (Forest OR Rainforest OR Amazonas OR Jungle))",
+        "content_sources": ["news"]
+    },
+    {
+        "marketplace": "Amazon",
+        "query": "(Amazon OR \"amazon.com\" OR @amazon OR #Amazon) AND (site:yahoo.com OR site:newsbreak.com OR site:marketminute.com OR site:newsatw.com OR site:financialcontent.com OR site:indiatimes.com OR site:einnews.com OR site:royalroad.com OR site:msn.com OR site:beritaja.com OR site:iheart.com OR site:bensbargains.com OR site:marketbeat.com OR site:thestockobserver.com OR site:pressbee.net OR site:wordpress.com OR site:marketscreener.com OR site:newschannelnebraska.com OR site:dealigg.com OR site:minstercommunitypost.com OR site:decaturdailydemocrat.com OR site:chroniclejournal.com OR site:dealsofamerica.com OR site:am-news.com OR site:kanerepublican.com OR site:thepilotnews.com OR site:investing.com OR site:blogarama.com OR site:ridgwayrecord.com OR site:amnews.com OR site:streetinsider.com OR site:inkl.com OR site:dailyvoice.com OR site:truthinamericaneducation.com OR site:starkvilledailynews.com OR site:kenbridgevictoriadispatch.com) AND NOT (Amazon NEAR/5 (Forest OR Rainforest OR Amazonas OR Jungle))",
+        "content_sources": ["news"]
     },
     {
         "marketplace": "Amazon",
         "query": "(Amazon OR \"amazon.com\" OR @amazon OR #Amazon) AND NOT (Amazon NEAR/5 (Forest OR Rainforest OR Amazonas OR Jungle))",
-        "content_sources": ["news", "qq", "bluesky", "instagram_public", "tumblr", "blog", "forum", "facebook_public", "review"]
+        "content_sources": ["qq", "bluesky", "instagram_public", "tumblr", "blog", "forum", "facebook_public", "review"]
     },
     {
         "marketplace": "Analog Shift",
@@ -680,19 +690,72 @@
     },
     {
         "marketplace": "B&Q",
-        "query": "(( \\\"B&Q\\\" OR B&Q OR \\\"B and Q\\\" OR \\\"B + Q\\\" OR BQ OR \\\"B&Q plc\\\" OR \\\"B&Q UK\\\" OR \\\"B&Q DIY\\\" OR \\\"B&Q store\\\" OR \\\"#B&Q\\\" OR #BQDIY OR #BQHome OR \\\"#B&QProjects\\\" ) AND NOT ( (\\\"BQ\\\" NEAR/3 (\\\"before quarantine\\\" OR \\\"before q\\\" OR quarantine)) OR (\\\"B Q\\\" NEAR/3 (\\\"before quarantine\\\")) OR (BQ NEAR/5 (band OR music OR album OR DJ OR festival OR rapper OR singer OR anime OR show)) OR (BQ NEAR/5 (crypto OR coin OR token OR blockchain OR software OR database OR API OR app)) OR (\\\"B.Q.\\\" OR \\\"BQ score\\\" OR \\\"BQ test\\\" OR \\\"body quotient\\\") OR (BQ NEAR/5 (barbecue OR barbeque OR BBQ OR grill)) OR (BQ NEAR/8 (drill* OR drilling OR \\\"drill-core\\\" OR core OR \\\"core samples\\\" OR \\\"diamond drilling\\\" OR \\\"diamond core\\\" OR NQ OR HQ OR AQ OR PQ OR assay OR assays OR ore OR mineral* OR geology OR geologic* OR mining OR exploration OR TSXV OR property OR deposit OR prospect)) OR ((discount* OR coupon* OR promo* OR voucher*) NEAR/5 code*) OR (\\\"best price\\\" OR \\\"best prices\\\" OR \\\"cheap B&Q\\\" OR \\\"B&Q discount code\\\") ) NOT (site:twitter.com))"
+        "query": "(( \"B&Q\" OR B&Q OR \"B and Q\" OR \"B + Q\" OR BQ OR \"B&Q plc\" OR \"B&Q UK\" OR \"B&Q DIY\" OR \"B&Q store\" OR \"#B&Q\" OR #BQDIY OR #BQHome OR \"#B&QProjects\" ) AND NOT ( (\"BQ\" NEAR/3 (\"before quarantine\" OR \"before q\" OR quarantine)) OR (\"B Q\" NEAR/3 (\"before quarantine\")) OR (BQ NEAR/5 (band OR music OR album OR DJ OR festival OR rapper OR singer OR anime OR show)) OR (BQ NEAR/5 (crypto OR coin OR token OR blockchain OR software OR database OR API OR app)) OR (\"B.Q.\" OR \"BQ score\" OR \"BQ test\" OR \"body quotient\") OR (BQ NEAR/5 (barbecue OR barbeque OR BBQ OR grill)) OR (BQ NEAR/8 (drill* OR drilling OR \"drill-core\" OR core OR \"core samples\" OR \"diamond drilling\" OR \"diamond core\" OR NQ OR HQ OR AQ OR PQ OR assay OR assays OR ore OR mineral* OR geology OR geologic* OR mining OR exploration OR TSXV OR property OR deposit OR prospect)) OR ((discount* OR coupon* OR promo* OR voucher*) NEAR/5 code*) OR (\"best price\" OR \"best prices\" OR \"cheap B&Q\" OR \"B&Q discount code\") ) NOT (site:twitter.com))"
     }, 
     {
         "marketplace": "Wish",
-        "query": "(( (Wish NEAR/5 (app OR \\\"wish app\\\" OR wish.com OR \\\"Wish.com\\\" OR \\\"on wish\\\" OR \\\"from wish\\\" OR \\\"wish haul\\\" OR marketplace OR ecommerc* OR \\\"online shopping\\\" OR package* OR delivery OR shipping OR refund* OR return* OR quality OR scam* OR knockoff* OR Temu OR Shein OR AliExpress OR Amazon OR eBay)) OR \\\"Wish app\\\" OR \\\"Wish.com\\\" OR wish.com OR @WishShopping OR #WishShopping OR #WishHaul OR \\\"Wish order\\\" OR \\\"orders from Wish\\\" OR \\\"ordered on Wish\\\" OR \\\"ordered from Wish\\\" ) AND NOT ( \\\"I wish\\\" OR \\\"you wish\\\" OR \\\"they wish\\\" OR \\\"their wish\\\" OR \\\"we wish\\\" OR (\\\"make a wish\\\" OR \\\"make-a-wish\\\" OR \\\"Make-A-Wish\\\" OR makeawish) OR (Wish NEAR/5 (Disney OR \\\"Wish movie\\\" OR \\\"Wish film\\\")) OR (\\\"wish list\\\" OR \\\"wish-list\\\" OR wishlist* OR \\\"wish lists\\\" OR \\\"wishlists\\\") OR \\\"Wish You Were Here\\\" OR (Wish NEAR/3 (\\\"You Were Here\\\")) ) AND NOT (site:twitter.com) )"
+        "query": "(( (Wish NEAR/5 (app OR \"wish app\" OR wish.com OR \"Wish.com\" OR \"on wish\" OR \"from wish\" OR \"wish haul\" OR marketplace OR ecommerc* OR \"online shopping\" OR package* OR delivery OR shipping OR refund* OR return* OR quality OR scam* OR knockoff* OR Temu OR Shein OR AliExpress OR Amazon OR eBay)) OR \"Wish app\" OR \"Wish.com\" OR wish.com OR @WishShopping OR #WishShopping OR #WishHaul OR \"Wish order\" OR \"orders from Wish\" OR \"ordered on Wish\" OR \"ordered from Wish\" ) AND NOT ( \"I wish\" OR \"you wish\" OR \"they wish\" OR \"their wish\" OR \"we wish\" OR (\"make a wish\" OR \"make-a-wish\" OR \"Make-A-Wish\" OR makeawish) OR (Wish NEAR/5 (Disney OR \"Wish movie\" OR \"Wish film\")) OR (\"wish list\" OR \"wish-list\" OR wishlist* OR \"wish lists\" OR \"wishlists\") OR \"Wish You Were Here\" OR (Wish NEAR/3 (\"You Were Here\")) ) AND NOT (site:twitter.com) )"
     }, 
     {
         "marketplace": "Panini",
-        "query": "((( (\\\"Panini\\\" NEAR/6 (sticker* OR card* OR trading OR \\\"trading card*\\\" OR collectible* OR collection* OR album OR \\\"sticker album\\\" OR packets OR packet* OR pack* OR booster* OR FIFA OR UEFA OR Euro OR \\\"World Cup\\\" OR NBA OR NFL OR MLB OR NHL OR \\\"Panini America\\\" OR \\\"Panini UK\\\" OR \\\"Panini International\\\" OR Topps OR UpperDeck OR \\\"sports cards\\\" OR \\\"sports collectibles\\\")) OR \\\"Panini America\\\" OR \\\"Panini stickers\\\" OR \\\"Panini cards\\\" OR \\\"Panini trading cards\\\" OR \\\"Panini sticker album\\\" OR \\\"Panini FIFA\\\" OR \\\"Panini World Cup\\\" OR \\\"Panini NBA\\\" OR \\\"Panini NFL\\\" OR paniniamerica.net )) AND NOT ((\\\"panini\\\" NEAR/3 (sandwich OR food OR cafe OR restaurant OR bread OR grilled OR toasted OR ciabatta)) OR (\\\"Panini\\\" NEAR/5 (\\\"Lil Nas X\\\" OR song OR track OR music OR album OR remix)) OR (\\\"panini maker\\\" OR \\\"panini press\\\" OR \\\"panini grill\\\"))AND NOT (site:twitter.com) )"
+        "query": "((( (\"Panini\" NEAR/6 (sticker* OR card* OR trading OR \"trading card*\" OR collectible* OR collection* OR album OR \"sticker album\" OR packets OR packet* OR pack* OR booster* OR FIFA OR UEFA OR Euro OR \"World Cup\" OR NBA OR NFL OR MLB OR NHL OR \"Panini America\" OR \"Panini UK\" OR \"Panini International\" OR Topps OR UpperDeck OR \"sports cards\" OR \"sports collectibles\")) OR \"Panini America\" OR \"Panini stickers\" OR \"Panini cards\" OR \"Panini trading cards\" OR \"Panini sticker album\" OR \"Panini FIFA\" OR \"Panini World Cup\" OR \"Panini NBA\" OR \"Panini NFL\" OR paniniamerica.net )) AND NOT ((\"panini\" NEAR/3 (sandwich OR food OR cafe OR restaurant OR bread OR grilled OR toasted OR ciabatta)) OR (\"Panini\" NEAR/5 (\"Lil Nas X\" OR song OR track OR music OR album OR remix)) OR (\"panini maker\" OR \"panini press\" OR \"panini grill\"))AND NOT (site:twitter.com) )"
     },
     {
         "marketplace": "Phillips",
-        "query": "(( Philips OR \\\"Philips\\\" OR PHILIPS OR \\\"Royal Philips\\\" OR \\\"Koninklijke Philips\\\" OR \\\"Philips Healthcare\\\" OR \\\"Philips Medical\\\" OR \\\"Philips Hue\\\" OR Hue OR \\\"Philips Avent\\\" OR Avent OR \\\"Philips Sonicare\\\" OR Sonicare OR \\\"Philips Airfryer\\\" OR Airfryer OR \\\"Philips OneBlade\\\" OR OneBlade OR \\\"Philips TV\\\" OR \\\"Philips OLED\\\" OR \\\"Philips monitor*\\\" OR \\\"Philips headphones\\\" OR \\\"Philips shaver*\\\" OR philips.com OR \\\"philips.com\\\" OR @Philips OR @PhilipsHue OR @PhilipsAvent OR @PhilipsSonicare OR (Phillips NEAR/4 (Philips OR Hue OR Avent OR Sonicare OR Airfryer OR OneBlade OR tv OR OLED OR monitor* OR headphone* OR shaver* OR toothbrush* OR healthcare OR medical OR ultrasound OR MRI OR CT OR appliance* OR kitchen* OR vacuum* OR blender* OR coffee OR espresso)) ) AND NOT ( \\\"Phillips 66\\\" OR \\\"Phillips66\\\" OR (\\\"Phillips\\\" NEAR/3 (screw* OR screwdriver* OR \\\"head screw\\\" OR crosshead OR PH1 OR PH2)) OR (\\\"Phillips\\\" NEAR/4 (curve OR \\\"Phillips curve\\\")) OR (\\\"Phillips\\\" NEAR/4 (academy OR exeter OR \\\"Phillips Academy\\\" OR \\\"Phillips Exeter\\\")) OR \\\"The Phillips Collection\\\" OR \\\"Phillips Collection\\\" OR \\\"Homer G. Phillips\\\" OR \\\"Homer G Phillips\\\" OR (Phillips NEAR/3 (Collection OR Museum OR Hospital)) ) AND NOT (site:twitter.com) )"
+        "query": "(( Philips OR \"Philips\" OR PHILIPS OR \"Royal Philips\" OR \"Koninklijke Philips\" OR \"Philips Healthcare\" OR \"Philips Medical\" OR \"Philips Hue\" OR Hue OR \"Philips Avent\" OR Avent OR \"Philips Sonicare\" OR Sonicare OR \"Philips Airfryer\" OR Airfryer OR \"Philips OneBlade\" OR OneBlade OR \"Philips TV\" OR \"Philips OLED\" OR \"Philips monitor*\" OR \"Philips headphones\" OR \"Philips shaver*\" OR philips.com OR \"philips.com\" OR @Philips OR @PhilipsHue OR @PhilipsAvent OR @PhilipsSonicare OR (Phillips NEAR/4 (Philips OR Hue OR Avent OR Sonicare OR Airfryer OR OneBlade OR tv OR OLED OR monitor* OR headphone* OR shaver* OR toothbrush* OR healthcare OR medical OR ultrasound OR MRI OR CT OR appliance* OR kitchen* OR vacuum* OR blender* OR coffee OR espresso)) ) AND NOT ( \"Phillips 66\" OR \"Phillips66\" OR (\"Phillips\" NEAR/3 (screw* OR screwdriver* OR \"head screw\" OR crosshead OR PH1 OR PH2)) OR (\"Phillips\" NEAR/4 (curve OR \"Phillips curve\")) OR (\"Phillips\" NEAR/4 (academy OR exeter OR \"Phillips Academy\" OR \"Phillips Exeter\")) OR \"The Phillips Collection\" OR \"Phillips Collection\" OR \"Homer G. Phillips\" OR \"Homer G Phillips\" OR (Phillips NEAR/3 (Collection OR Museum OR Hospital)) ) AND NOT (site:twitter.com) )"
+    },
+    {
+        "marketplace": "Target",
+        "query": "(Target OR \"Target store\" OR \"Target stores\" OR \"Target run\" OR \"Target-run\" OR \"Target haul\" OR \"SuperTarget\" OR \"Super Target\" OR \"Target Drive Up\" OR \"Target pickup\" OR \"Target Circle\" OR \"Target RedCard\" OR RedCard OR Target.com OR \"target.com\" OR @Target OR #Target OR #TargetRun OR #TargetFinds OR #TargetHaul OR #TargetStyle OR #TargetDeals OR #TargetLife OR #TargetShopping OR \"tgtt\" OR \"trgt\") AND (site:a*.com OR site:b*.com OR site:c*.com OR site:d*.com OR site:e*.com) AND NOT (target NEAR/5 (goal OR goals OR aim OR aims OR objective OR objectives OR KPI OR KPIs OR marketing OR campaign OR shooting OR archery OR targetting OR \"bullseye target\" OR \"shooting target\"))",
+        "content_sources": ["news"]
+    },
+    {
+        "marketplace": "Target",
+        "query": "(Target OR \"Target store\" OR \"Target stores\" OR \"Target run\" OR \"Target-run\" OR \"Target haul\" OR \"SuperTarget\" OR \"Super Target\" OR \"Target Drive Up\" OR \"Target pickup\" OR \"Target Circle\" OR \"Target RedCard\" OR RedCard OR Target.com OR \"target.com\" OR @Target OR #Target OR #TargetRun OR #TargetFinds OR #TargetHaul OR #TargetStyle OR #TargetDeals OR #TargetLife OR #TargetShopping OR \"tgtt\" OR \"trgt\") AND (site:f*.com OR site:g*.com OR site:h*.com OR site:i*.com OR site:j*.com) AND NOT (target NEAR/5 (goal OR goals OR aim OR aims OR objective OR objectives OR KPI OR KPIs OR marketing OR campaign OR shooting OR archery OR targetting OR \"bullseye target\" OR \"shooting target\"))",
+        "content_sources": ["news"]
+    },
+    {
+        "marketplace": "Target",
+        "query": "(Target OR \"Target store\" OR \"Target stores\" OR \"Target run\" OR \"Target-run\" OR \"Target haul\" OR \"SuperTarget\" OR \"Super Target\" OR \"Target Drive Up\" OR \"Target pickup\" OR \"Target Circle\" OR \"Target RedCard\" OR RedCard OR Target.com OR \"target.com\" OR @Target OR #Target OR #TargetRun OR #TargetFinds OR #TargetHaul OR #TargetStyle OR #TargetDeals OR #TargetLife OR #TargetShopping OR \"tgtt\" OR \"trgt\") AND (site:k*.com OR site:l*.com OR site:m*.com OR site:n*.com OR site:o*.com) AND NOT (target NEAR/5 (goal OR goals OR aim OR aims OR objective OR objectives OR KPI OR KPIs OR marketing OR campaign OR shooting OR archery OR targetting OR \"bullseye target\" OR \"shooting target\"))",
+        "content_sources": ["news"]
+    },
+    {
+        "marketplace": "Target",
+        "query": "(Target OR \"Target store\" OR \"Target stores\" OR \"Target run\" OR \"Target-run\" OR \"Target haul\" OR \"SuperTarget\" OR \"Super Target\" OR \"Target Drive Up\" OR \"Target pickup\" OR \"Target Circle\" OR \"Target RedCard\" OR RedCard OR Target.com OR \"target.com\" OR @Target OR #Target OR #TargetRun OR #TargetFinds OR #TargetHaul OR #TargetStyle OR #TargetDeals OR #TargetLife OR #TargetShopping OR \"tgtt\" OR \"trgt\") AND (site:p*.com OR site:q*.com OR site:r*.com OR site:s*.com OR site:t*.com) AND NOT (target NEAR/5 (goal OR goals OR aim OR aims OR objective OR objectives OR KPI OR KPIs OR marketing OR campaign OR shooting OR archery OR targetting OR \"bullseye target\" OR \"shooting target\"))",
+        "content_sources": ["news"]
+    },
+    {
+        "marketplace": "Target",
+        "query": "(Target OR \"Target store\" OR \"Target stores\" OR \"Target run\" OR \"Target-run\" OR \"Target haul\" OR \"SuperTarget\" OR \"Super Target\" OR \"Target Drive Up\" OR \"Target pickup\" OR \"Target Circle\" OR \"Target RedCard\" OR RedCard OR Target.com OR \"target.com\" OR @Target OR #Target OR #TargetRun OR #TargetFinds OR #TargetHaul OR #TargetStyle OR #TargetDeals OR #TargetLife OR #TargetShopping OR \"tgtt\" OR \"trgt\") AND (site:u*.com OR site:v*.com OR site:w*.com OR site:x*.com OR site:y*.com OR site:z*.com) AND NOT (target NEAR/5 (goal OR goals OR aim OR aims OR objective OR objectives OR KPI OR KPIs OR marketing OR campaign OR shooting OR archery OR targetting OR \"bullseye target\" OR \"shooting target\"))",
+        "content_sources": ["news"]
+    },
+    {
+        "marketplace": "Target",
+        "query": "(Target OR \"Target store\" OR \"Target stores\" OR \"Target run\" OR \"Target-run\" OR \"Target haul\" OR \"SuperTarget\" OR \"Super Target\" OR \"Target Drive Up\" OR \"Target pickup\" OR \"Target Circle\" OR \"Target RedCard\" OR RedCard OR Target.com OR \"target.com\" OR @Target OR #Target OR #TargetRun OR #TargetFinds OR #TargetHaul OR #TargetStyle OR #TargetDeals OR #TargetLife OR #TargetShopping OR \"tgtt\" OR \"trgt\") AND (site:1*.com OR site:2*.com OR site:3*.com OR site:4*.com OR site:5*.com) AND NOT (target NEAR/5 (goal OR goals OR aim OR aims OR objective OR objectives OR KPI OR KPIs OR marketing OR campaign OR shooting OR archery OR targetting OR \"bullseye target\" OR \"shooting target\"))",
+        "content_sources": ["news"]
+    },
+    {
+        "marketplace": "Target",
+        "query": "(Target OR \"Target store\" OR \"Target stores\" OR \"Target run\" OR \"Target-run\" OR \"Target haul\" OR \"SuperTarget\" OR \"Super Target\" OR \"Target Drive Up\" OR \"Target pickup\" OR \"Target Circle\" OR \"Target RedCard\" OR RedCard OR Target.com OR \"target.com\" OR @Target OR #Target OR #TargetRun OR #TargetFinds OR #TargetHaul OR #TargetStyle OR #TargetDeals OR #TargetLife OR #TargetShopping OR \"tgtt\" OR \"trgt\") AND (site:6*.com OR site:7*.com OR site:8*.com OR site:9*.com OR site:0*.com) AND NOT (target NEAR/5 (goal OR goals OR aim OR aims OR objective OR objectives OR KPI OR KPIs OR marketing OR campaign OR shooting OR archery OR targetting OR \"bullseye target\" OR \"shooting target\"))",
+        "content_sources": ["news"]
+    },
+    {
+        "marketplace": "Target",
+        "query": "(Target OR \"Target store\" OR \"Target stores\" OR \"Target run\" OR \"Target-run\" OR \"Target haul\" OR \"SuperTarget\" OR \"Super Target\" OR \"Target Drive Up\" OR \"Target pickup\" OR \"Target Circle\" OR \"Target RedCard\" OR RedCard OR Target.com OR \"target.com\" OR @Target OR #Target OR #TargetRun OR #TargetFinds OR #TargetHaul OR #TargetStyle OR #TargetDeals OR #TargetLife OR #TargetShopping OR \"tgtt\" OR \"trgt\") AND NOT (target NEAR/5 (goal OR goals OR aim OR aims OR objective OR objectives OR KPI OR KPIs OR marketing OR campaign OR shooting OR archery OR targetting OR \"bullseye target\" OR \"shooting target\"))",
+        "content_sources": ["reddit"]
+    }, 
+    {
+        "marketplace": "Target",
+        "query": "(Target OR \"Target store\" OR \"Target stores\" OR \"Target run\" OR \"Target-run\" OR \"Target haul\" OR \"SuperTarget\" OR \"Super Target\" OR \"Target Drive Up\" OR \"Target pickup\" OR \"Target Circle\" OR \"Target RedCard\" OR RedCard OR Target.com OR \"target.com\" OR @Target OR #Target OR #TargetRun OR #TargetFinds OR #TargetHaul OR #TargetStyle OR #TargetDeals OR #TargetLife OR #TargetShopping OR \"tgtt\" OR \"trgt\") AND NOT (target NEAR/5 (goal OR goals OR aim OR aims OR objective OR objectives OR KPI OR KPIs OR marketing OR campaign OR shooting OR archery OR targetting OR \"bullseye target\" OR \"shooting target\"))",
+        "content_sources": ["youtube"]
+    },
+    {
+        "marketplace": "Target",
+        "query": "(Target OR \"Target store\" OR \"Target stores\" OR \"Target run\" OR \"Target-run\" OR \"Target haul\" OR \"SuperTarget\" OR \"Super Target\" OR \"Target Drive Up\" OR \"Target pickup\" OR \"Target Circle\" OR \"Target RedCard\" OR RedCard OR Target.com OR \"target.com\" OR @Target OR #Target OR #TargetRun OR #TargetFinds OR #TargetHaul OR #TargetStyle OR #TargetDeals OR #TargetLife OR #TargetShopping OR \"tgtt\" OR \"trgt\") AND NOT (target NEAR/5 (goal OR goals OR aim OR aims OR objective OR objectives OR KPI OR KPIs OR marketing OR campaign OR shooting OR archery OR targetting OR \"bullseye target\" OR \"shooting target\"))",
+        "content_sources": ["qq", "bluesky", "instagram_public", "tumblr", "blog", "forum", "facebook_public", "review"]
     }
 ]
  
+
+
+

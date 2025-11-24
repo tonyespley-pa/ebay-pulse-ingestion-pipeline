@@ -1,4 +1,6 @@
 import datetime
+import hashlib
+import re
 import uuid
 from ipaddress import IPv4Address
 from pathlib import Path
@@ -60,6 +62,14 @@ class QueryDefinition(BaseModel):
             "reddit",
         ]
     )
+
+    @computed_field
+    def unique_query_name(self) -> str:
+        marketplace_safe = re.sub(r"[^A-Za-z0-9]+", "_", self.marketplace)
+        query_hash = hashlib.md5(
+            (self.query + ",".join(self.content_sources)).encode("utf-8")
+        ).hexdigest()
+        return marketplace_safe + "-" + query_hash
 
     def create_time_windows(
         self,
