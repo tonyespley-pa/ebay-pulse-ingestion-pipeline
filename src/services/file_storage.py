@@ -1,4 +1,5 @@
 import datetime
+import hashlib
 import re
 from pathlib import Path
 from typing import List
@@ -14,14 +15,18 @@ from models import QueryDefinition, Post, QueryResultsBatch, TaggingResultsBatch
 def _create_filepath(
     path: Path,
     prefix: str,
-    marketplace: str,
+    query_definition: QueryDefinition,
     query_config_file_hash: str,
     batch_number: int,
 ) -> Path:
-    marketplace_safe = re.sub(r"[\\/:\s]+", "_", marketplace)
+    marketplace_safe = re.sub(r"[^A-Za-z0-9]+", "_", query_definition.marketplace)
+    query_hash = hashlib.md5(
+        (query_definition.query + ",".join(query_definition.content_sources)).encode("utf-8")
+    ).hexdigest()
     filename = (
         f"{prefix}-{query_config_file_hash}-"
         f"{marketplace_safe}-"
+        f"{query_hash}-"
         f"{batch_number:03}.json"
     )
     return path / filename
@@ -47,7 +52,7 @@ def write_post_batch(
     filepath = _create_filepath(
         path,
         "posts",
-        query_definition.marketplace,
+        query_definition,
         query_config_file_hash,
         batch_number,
     )
@@ -88,7 +93,7 @@ def write_chunked_documents(
     filepath = _create_filepath(
         path,
         prefix,
-        query_definition.marketplace,
+        query_definition,
         query_config_file_hash,
         batch_number,
     )
