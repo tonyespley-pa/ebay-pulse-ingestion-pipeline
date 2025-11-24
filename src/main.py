@@ -2,6 +2,7 @@ import argparse
 import datetime
 import hashlib
 import json
+import time
 from pathlib import Path
 import sys
 from typing import List, Dict, Optional, Tuple, Sequence
@@ -190,7 +191,7 @@ def pipeline(
             run_date=run_date,
             out_path_date=out_path_date,
         )
-        for query_definition in query_definitions:
+        for i, query_definition in enumerate(query_definitions):
             extracted_batches_future = extract_query.submit(
                 f"Query '{query_definition.marketplace}' for {run_date.isoformat()}",
                 out_path=out_path_date,
@@ -200,6 +201,9 @@ def pipeline(
                 end_date=run_date + datetime.timedelta(days=1),
             )
             extracted_batches_futures.append(extracted_batches_future)
+            if i % 50 == 0:
+                time.sleep(5)
+
         run_date -= datetime.timedelta(days=1)
 
     # Tag and ingest
@@ -218,7 +222,7 @@ def pipeline(
             extracted_batches_files=", ".join(str(file) for file in extracted_batches),
         )
 
-        for extracted_batch in extracted_batches:
+        for i, extracted_batch in enumerate(extracted_batches):
             # submit tagging jobs
             tagged_batch_future = tag_posts.submit(
                 config_file_hash=config_file_hash,
@@ -231,6 +235,9 @@ def pipeline(
             # submit ingestion jobs
             ingested_batch_future = ingest_tagged_posts.submit(tagged_batch_future, extracted_batch)
             ingested_batch_futures.append(ingested_batch_future)
+
+            if i % 20 == 0:
+                time.sleep(5)
 
     for ingested_batch_future in as_completed(ingested_batch_futures):
         try:
