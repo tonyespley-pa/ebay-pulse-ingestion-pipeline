@@ -1,9 +1,10 @@
+import argparse
 import datetime
 import hashlib
 import json
-import sys
 from pathlib import Path
-from typing import List, Dict
+import sys
+from typing import List, Dict, Optional, Tuple, Sequence
 
 import pytimeparse
 from loguru import logger
@@ -23,6 +24,95 @@ from flows.tag import tag_posts
 from flows.vast import start_processing_cluster, teardown_processing_cluster
 from models import QueryDefinition, IngestionSummary
 from settings import settings
+
+
+def parse_date_args(args: Sequence[str]) -> Tuple[datetime.datetime, datetime.datetime]:
+    """Parse and validate date range command-line arguments."""
+    parser = argparse.ArgumentParser(
+        description="Process data within a date range.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="""
+Examples:
+  %(prog)s --since "2 weeks"
+  %(prog)s --since "3 days"
+  %(prog)s --from 2024-01-01
+  %(prog)s --from 2024-01-01 --to 2024-01-31
+        """
+    )
+
+    parser.add_argument(
+        '--since',
+        type=str,
+        help='Time period before today (e.g., "2 weeks", "3 days", "1 month"). '
+             'Cannot be combined with --from or --to.'
+    )
+
+    parser.add_argument(
+        '--from',
+        dest='from_date',
+        type=str,
+        help='Start date in YYYY-MM-DD format. If specified without --to, '
+             'end date defaults to today.'
+    )
+
+    parser.add_argument(
+        '--to',
+        dest='to_date',
+        type=str,
+        help='End date in YYYY-MM-DD format. Requires --from to be specified.'
+    )
+
+    parsed_args = parser.parse_args(args)
+
+    if not any([parsed_args.since, parsed_args.from_date]):
+        parser.error("You must specify either --since or --from")
+
+    if parsed_args.since and (parsed_args.from_date or parsed_args.to_date):
+        parser.error("--since cannot be combined with --from or --to")
+
+    if parsed_args.to_date and not parsed_args.from_date:
+        parser.error("--to requires --from to be specified")
+
+    today = datetime.datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
+
+    from_date: datetime.datetime
+    to_date: datetime.datetime
+
+    if parsed_args.since:
+        seconds = pytimeparse.parse(parsed_args.since)
+        if seconds is None:
+            parser.error(f"Invalid time format for --since: '{parsed_args.since}'")
+
+        from_date = today - datetime.timedelta(seconds=seconds)
+        to_date = today
+
+    elif parsed_args.from_date:
+        try:
+            from_date = datetime.datetime.strptime(parsed_args.from_date, '%Y-%m-%d')
+        except ValueError:
+            parser.error(f"Invalid date format for --from: '{parsed_args.from_date}'. Use YYYY-MM-DD")
+
+        if parsed_args.to_date:
+            try:
+                to_date = datetime.datetime.strptime(parsed_args.to_date, '%Y-%m-%d')
+            except ValueError:
+                parser.error(f"Invalid date format for --to: '{parsed_args.to_date}'. Use YYYY-MM-DD")
+        else:
+            to_date = today
+    else:
+        # This should never happen due to validation above, but satisfies type checker
+        raise ValueError("Invalid argument combination")
+
+    if from_date > to_date:
+        parser.error(
+            f"--from date ({from_date.date()}) must be before --to date ({to_date.date()})")
+
+    if to_date - from_date < datetime.timedelta(days=1):
+        parser.error(
+            f"from date and to date must be at least one day apart"
+        )
+
+    return from_date, to_date
 
 
 def create_query_definitions(
@@ -61,6 +151,7 @@ def pipeline(
         vast_filters = json.load(f)
 
     tagging_cluster = start_processing_cluster.submit(
+        "tagging",
         vast_filters["tagging"],
         settings.NR_TAGGING_GPUS,
         settings.TAGGER_IMAGE,
@@ -69,6 +160,7 @@ def pipeline(
     tagging_cluster_weights = configure_tagging_backend.submit(tagging_cluster)
 
     embedding_cluster = start_processing_cluster.submit(
+        "embedding",
         vast_filters["embedding"],
         settings.NR_EMBEDDING_GPUS,
         settings.EMBEDDER_IMAGE,
@@ -90,15 +182,27 @@ def pipeline(
     clear_queries.fn()
 
     extracted_batches_futures: List[PrefectFuture[List[Path]]] = []
-    for query_definition in query_definitions:
-        extracted_batches_future = extract_query.submit(
-            out_path=out_path,
-            config_file_hash=config_file_hash,
-            query_definition=query_definition,
-            start_date=start_date,
-            end_date=end_date,
+    run_date = end_date - datetime.timedelta(days=1)
+    while run_date >= from_date:
+        out_path_date = out_path.joinpath(run_date.date().isoformat())
+        out_path_date.mkdir(exist_ok=False)
+
+        logger.info(
+            "Submitting queries for {run_date}, storing at {out_path_date}",
+            run_date=run_date,
+            out_path_date=out_path_date,
         )
-        extracted_batches_futures.append(extracted_batches_future)
+        for query_definition in query_definitions:
+            extracted_batches_future = extract_query.submit(
+                f"Query '{query_definition.marketplace}' for {run_date.isoformat()}",
+                out_path=out_path_date,
+                config_file_hash=config_file_hash,
+                query_definition=query_definition,
+                start_date=run_date,
+                end_date=run_date + datetime.timedelta(days=1),
+            )
+            extracted_batches_futures.append(extracted_batches_future)
+        run_date -= datetime.timedelta(days=1)
 
     # Tag and ingest
     ingested_batch_futures: List[PrefectFuture[IngestionSummary]] = []
@@ -151,18 +255,23 @@ def pipeline(
     return ingested_batches
 
 
-def main(since: str):
-    since_seconds = pytimeparse.parse(since)
-    end_date = datetime.date.today()
-    start_date = end_date - datetime.timedelta(seconds=since_seconds)
+if __name__ == "__main__":# in main
+    from_date, to_date = parse_date_args(sys.argv[1:])
+
+    logger.info(
+        "Starting a data ingestion pipeline between {from_date} to {to_date}",
+        from_date=from_date.isoformat(),
+        to_date=to_date.isoformat(),
+    )
     output_files = pipeline(
         Path("query_list_all.json"),
         Path("output"),
-        start_date,
-        end_date,
+        from_date,
+        to_date,
     )
-    print(output_files)
-
-
-if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else "2d")
+    logger.info(
+        "Finished the data ingestion pipeline between {from_date} to {to_date}",
+        from_date=from_date.isoformat(),
+        to_date=to_date.isoformat(),
+    )
+    print(json.dumps(output_files))

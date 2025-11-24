@@ -51,8 +51,9 @@ def spin_up_server(
     return instance
 
 
-@task
+@task(task_run_name="starting {cluster_name}")
 def start_processing_cluster(
+    cluster_name: str,
     filter_spec: Dict,
     nr_required_gpus: int,
     image: str,
@@ -63,7 +64,7 @@ def start_processing_cluster(
     If an offer is not able to start, deny it and find another solution.
     Returns the list of `GPUServer` objects that have been started
     """
-    logger.info("Starting VAST cluster")
+    logger.info("Starting VAST cluster '{cluster_name}'", cluster_name=cluster_name)
     started_servers: List[GPUServer] = []
     failed_offers: List[int] = []
 
