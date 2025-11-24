@@ -86,15 +86,16 @@ def create_blob_name(filepath: Path) -> str:
     """
     today_str = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
     file_name = str(filepath.name)
+    file_parent_name = filepath.parent.name
 
     if file_name.startswith("posts") or file_name.startswith("embedded-embedded-posts"):
-        blob_name = f"{today_str}/01-raw/{file_name}"
+        blob_name = f"{today_str}/{file_parent_name}/01-raw/{file_name}"
     elif file_name.startswith("tagged"):
-        blob_name = f"{today_str}/02-tagged/{file_name}"
+        blob_name = f"{today_str}/{file_parent_name}/02-tagged/{file_name}"
     elif file_name.startswith("embedded"):
-        blob_name = f"{today_str}/03-embedded/{file_name}"
+        blob_name = f"{today_str}/{file_parent_name}/03-embedded/{file_name}"
     elif file_name.startswith("transformed"):
-        blob_name = f"{today_str}/04-transformed/{file_name}"
+        blob_name = f"{today_str}/{file_parent_name}/04-transformed/{file_name}"
     else:
         raise ValueError(f"Unexpected filepath name: {file_name}")
     return blob_name
