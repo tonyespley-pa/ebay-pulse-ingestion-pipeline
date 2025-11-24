@@ -21,7 +21,7 @@
     },
     {
         "name": "Amazon",
-        "booleanQuery": "Amazon OR @Amazon OR #Amazon OR \"amazon.com\" NOT (site:twitter.com)"
+        "booleanQuery": "(Amazon OR \"amazon.com\" OR @amazon OR #Amazon) AND NOT site:twitter.com AND NOT (Amazon NEAR/5 (Forest OR Rainforest OR Amazonas OR Jungle))"
     },
     {
         "name": "Analog Shift",
@@ -666,6 +666,22 @@
     {
         "name": "Zales",
         "booleanQuery": "Zales OR @Zales OR #Zales OR \"zales.com\" NOT (site:twitter.com)"
+    },
+    {
+        "name": "B&Q",
+        "booleanQuery": "(( \\\"B&Q\\\" OR B&Q OR \\\"B and Q\\\" OR \\\"B + Q\\\" OR BQ OR \\\"B&Q plc\\\" OR \\\"B&Q UK\\\" OR \\\"B&Q DIY\\\" OR \\\"B&Q store\\\" OR \\\"#B&Q\\\" OR #BQDIY OR #BQHome OR \\\"#B&QProjects\\\" ) AND NOT ( (\\\"BQ\\\" NEAR/3 (\\\"before quarantine\\\" OR \\\"before q\\\" OR quarantine)) OR (\\\"B Q\\\" NEAR/3 (\\\"before quarantine\\\")) OR (BQ NEAR/5 (band OR music OR album OR DJ OR festival OR rapper OR singer OR anime OR show)) OR (BQ NEAR/5 (crypto OR coin OR token OR blockchain OR software OR database OR API OR app)) OR (\\\"B.Q.\\\" OR \\\"BQ score\\\" OR \\\"BQ test\\\" OR \\\"body quotient\\\") OR (BQ NEAR/5 (barbecue OR barbeque OR BBQ OR grill)) OR (BQ NEAR/8 (drill* OR drilling OR \\\"drill-core\\\" OR core OR \\\"core samples\\\" OR \\\"diamond drilling\\\" OR \\\"diamond core\\\" OR NQ OR HQ OR AQ OR PQ OR assay OR assays OR ore OR mineral* OR geology OR geologic* OR mining OR exploration OR TSXV OR property OR deposit OR prospect)) OR ((discount* OR coupon* OR promo* OR voucher*) NEAR/5 code*) OR (\\\"best price\\\" OR \\\"best prices\\\" OR \\\"cheap B&Q\\\" OR \\\"B&Q discount code\\\") ) NOT (site:twitter.com))"
+    }, 
+    {
+        "name": "Wish",
+        "booleanQuery": "(( (Wish NEAR/5 (app OR \\\"wish app\\\" OR wish.com OR \\\"Wish.com\\\" OR \\\"on wish\\\" OR \\\"from wish\\\" OR \\\"wish haul\\\" OR marketplace OR ecommerc* OR \\\"online shopping\\\" OR package* OR delivery OR shipping OR refund* OR return* OR quality OR scam* OR knockoff* OR Temu OR Shein OR AliExpress OR Amazon OR eBay)) OR \\\"Wish app\\\" OR \\\"Wish.com\\\" OR wish.com OR @WishShopping OR #WishShopping OR #WishHaul OR \\\"Wish order\\\" OR \\\"orders from Wish\\\" OR \\\"ordered on Wish\\\" OR \\\"ordered from Wish\\\" ) AND NOT ( \\\"I wish\\\" OR \\\"you wish\\\" OR \\\"they wish\\\" OR \\\"their wish\\\" OR \\\"we wish\\\" OR (\\\"make a wish\\\" OR \\\"make-a-wish\\\" OR \\\"Make-A-Wish\\\" OR makeawish) OR (Wish NEAR/5 (Disney OR \\\"Wish movie\\\" OR \\\"Wish film\\\")) OR (\\\"wish list\\\" OR \\\"wish-list\\\" OR wishlist* OR \\\"wish lists\\\" OR \\\"wishlists\\\") OR \\\"Wish You Were Here\\\" OR (Wish NEAR/3 (\\\"You Were Here\\\")) ) AND NOT (site:twitter.com) )"
+    }, 
+    {
+        "name": "Panini",
+        "booleanQuery": "((( (\\\"Panini\\\" NEAR/6 (sticker* OR card* OR trading OR \\\"trading card*\\\" OR collectible* OR collection* OR album OR \\\"sticker album\\\" OR packets OR packet* OR pack* OR booster* OR FIFA OR UEFA OR Euro OR \\\"World Cup\\\" OR NBA OR NFL OR MLB OR NHL OR \\\"Panini America\\\" OR \\\"Panini UK\\\" OR \\\"Panini International\\\" OR Topps OR UpperDeck OR \\\"sports cards\\\" OR \\\"sports collectibles\\\")) OR \\\"Panini America\\\" OR \\\"Panini stickers\\\" OR \\\"Panini cards\\\" OR \\\"Panini trading cards\\\" OR \\\"Panini sticker album\\\" OR \\\"Panini FIFA\\\" OR \\\"Panini World Cup\\\" OR \\\"Panini NBA\\\" OR \\\"Panini NFL\\\" OR paniniamerica.net )) AND NOT ((\\\"panini\\\" NEAR/3 (sandwich OR food OR cafe OR restaurant OR bread OR grilled OR toasted OR ciabatta)) OR (\\\"Panini\\\" NEAR/5 (\\\"Lil Nas X\\\" OR song OR track OR music OR album OR remix)) OR (\\\"panini maker\\\" OR \\\"panini press\\\" OR \\\"panini grill\\\"))AND NOT (site:twitter.com) )"
+    },
+    {
+        "name": "Phillips",
+        "booleanQuery": "(( Philips OR \\\"Philips\\\" OR PHILIPS OR \\\"Royal Philips\\\" OR \\\"Koninklijke Philips\\\" OR \\\"Philips Healthcare\\\" OR \\\"Philips Medical\\\" OR \\\"Philips Hue\\\" OR Hue OR \\\"Philips Avent\\\" OR Avent OR \\\"Philips Sonicare\\\" OR Sonicare OR \\\"Philips Airfryer\\\" OR Airfryer OR \\\"Philips OneBlade\\\" OR OneBlade OR \\\"Philips TV\\\" OR \\\"Philips OLED\\\" OR \\\"Philips monitor*\\\" OR \\\"Philips headphones\\\" OR \\\"Philips shaver*\\\" OR philips.com OR \\\"philips.com\\\" OR @Philips OR @PhilipsHue OR @PhilipsAvent OR @PhilipsSonicare OR (Phillips NEAR/4 (Philips OR Hue OR Avent OR Sonicare OR Airfryer OR OneBlade OR tv OR OLED OR monitor* OR headphone* OR shaver* OR toothbrush* OR healthcare OR medical OR ultrasound OR MRI OR CT OR appliance* OR kitchen* OR vacuum* OR blender* OR coffee OR espresso)) ) AND NOT ( \\\"Phillips 66\\\" OR \\\"Phillips66\\\" OR (\\\"Phillips\\\" NEAR/3 (screw* OR screwdriver* OR \\\"head screw\\\" OR crosshead OR PH1 OR PH2)) OR (\\\"Phillips\\\" NEAR/4 (curve OR \\\"Phillips curve\\\")) OR (\\\"Phillips\\\" NEAR/4 (academy OR exeter OR \\\"Phillips Academy\\\" OR \\\"Phillips Exeter\\\")) OR \\\"The Phillips Collection\\\" OR \\\"Phillips Collection\\\" OR \\\"Homer G. Phillips\\\" OR \\\"Homer G Phillips\\\" OR (Phillips NEAR/3 (Collection OR Museum OR Hospital)) ) AND NOT (site:twitter.com) )"
     }
 ]
  
