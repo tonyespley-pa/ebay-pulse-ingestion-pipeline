@@ -182,7 +182,7 @@ def pipeline(
 
     extracted_batches_futures: List[PrefectFuture[List[Path]]] = []
     run_date = end_date - datetime.timedelta(days=1)
-    while run_date >= from_date:
+    while run_date >= start_date:
         out_path_date = out_path.joinpath(run_date.date().isoformat())
         out_path_date.mkdir(exist_ok=False)
 
