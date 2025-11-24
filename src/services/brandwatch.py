@@ -207,7 +207,7 @@ class BrandwatchRetriever(BrandwatchProjectManager):
                     percent_complete=percent_complete,
                 )
                 time.sleep(30)
-            elif self.sample_rate and self.sample_rate < 100.0:
+            elif self.sample_rate and self.sample_rate < 100:
                 logger.warning(
                     "Sample Percentage for marketplace '{marketplace}' "
                     "is less than 100%, at {pct}%",
