@@ -11,7 +11,6 @@ from settings import settings
 
 @task(tags=["tagging"], task_run_name="Tagging {posts_file}")
 def tag_posts(
-    out_path: Path,
     config_file_hash: str,
     posts_file: Path,
     tagging_cluster_weights: Dict[str, int],
@@ -24,7 +23,7 @@ def tag_posts(
             file=posts_file,
         )
         return write_chunked_documents(
-            out_path,
+            posts_file.parent,
             posts_batch.query_definition,
             config_file_hash,
             [],
@@ -51,7 +50,7 @@ def tag_posts(
     chunked_documents = processor.parse_results()
 
     filepath = write_chunked_documents(
-        out_path,
+        posts_file.parent,
         posts_batch.query_definition,
         config_file_hash,
         chunked_documents,

@@ -184,14 +184,16 @@ def pipeline(
     extracted_batches_futures: List[PrefectFuture[List[Path]]] = []
     run_date = end_date - datetime.timedelta(days=1)
     while run_date >= from_date:
+        out_path_date = out_path.joinpath(run_date.date().isoformat())
         logger.info(
-            "Submitting queries for {run_date}",
+            "Submitting queries for {run_date}, storing at {out_path_date}",
             run_date=run_date,
+            out_path_date=out_path_date,
         )
         for query_definition in query_definitions:
             extracted_batches_future = extract_query.submit(
                 f"Query '{query_definition.marketplace}' for {run_date.isoformat()}",
-                out_path=out_path,
+                out_path=out_path_date,
                 config_file_hash=config_file_hash,
                 query_definition=query_definition,
                 start_date=run_date,
