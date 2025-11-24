@@ -69,7 +69,7 @@ def extract_query(
         extracted_posts_files.append(posts_batch_file)
 
 
-@task(tags=["ingesting"])
+@task(tags=["ingesting"], task_run_name="Ingesting {tagged_posts_file}")
 def ingest_tagged_posts(tagged_posts_file: Path, raw_posts_file: Path) -> IngestionSummary:
     clickhouse_future = persist_to_clickhouse_from_file.submit(tagged_posts_file)
     weaviate_future = persist_to_weaviate_from_file.submit(tagged_posts_file)
