@@ -1,8 +1,9 @@
 import datetime
+import hashlib
 import uuid
 from ipaddress import IPv4Address
 from pathlib import Path
-from typing import List, Dict, Optional, Literal
+from typing import List, Dict, Optional, Literal, re
 
 from genie_flow_invoker.doc_proc import ChunkedDocument
 from loguru import logger
@@ -60,6 +61,14 @@ class QueryDefinition(BaseModel):
             "reddit",
         ]
     )
+
+    @computed_field
+    def unique_query_name(self) -> str:
+        marketplace_safe = re.sub(r"[^A-Za-z0-9]+", "_", self.marketplace)
+        query_hash = hashlib.md5(
+            (self.query + ",".join(self.content_sources)).encode("utf-8")
+        ).hexdigest()
+        return marketplace_safe + "-" + query_hash
 
     def create_time_windows(
         self,
