@@ -1,5 +1,5 @@
 [
-        {
+    {
         "marketplace": "Target",
         "query": "(Target OR \"Target store\" OR \"Target stores\" OR \"Target run\" OR \"Target-run\" OR \"Target haul\" OR \"SuperTarget\" OR \"Super Target\" OR \"Target Drive Up\" OR \"Target pickup\" OR \"Target Circle\" OR \"Target RedCard\" OR RedCard OR Target.com OR \"target.com\" OR @Target OR #Target OR #TargetRun OR #TargetFinds OR #TargetHaul OR #TargetStyle OR #TargetDeals OR #TargetLife OR #TargetShopping OR \"tgtt\" OR \"trgt\") AND (site:a*.com OR site:b*.com OR site:c*.com OR site:d*.com OR site:e*.com) AND NOT (target NEAR/5 (goal OR goals OR aim OR aims OR objective OR objectives OR KPI OR KPIs OR marketing OR campaign OR shooting OR archery OR targetting OR \"bullseye target\" OR \"shooting target\"))",
         "content_sources": ["news"]
