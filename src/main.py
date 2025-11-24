@@ -202,7 +202,7 @@ def pipeline(
             )
             extracted_batches_futures.append(extracted_batches_future)
             if i % 50 == 0:
-                time.sleep(5)
+                time.sleep(1)
 
         run_date -= datetime.timedelta(days=1)
 
@@ -237,7 +237,7 @@ def pipeline(
             ingested_batch_futures.append(ingested_batch_future)
 
             if i % 20 == 0:
-                time.sleep(5)
+                time.sleep(1)
 
     for ingested_batch_future in as_completed(ingested_batch_futures):
         try:
