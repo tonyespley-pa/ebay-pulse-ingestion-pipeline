@@ -14,8 +14,9 @@ from services.file_storage import write_post_batch
 from settings import settings
 
 
-@task(tags=["brandwatch-queries"])
+@task(tags=["brandwatch-queries"], task_run_name="{task_name}")
 def extract_query(
+    task_name: str,
     out_path: Path,
     config_file_hash: str,
     query_definition: QueryDefinition,
@@ -23,7 +24,8 @@ def extract_query(
     end_date: datetime.datetime,
 ) -> List[Path]:
     logger.info(
-        "Starting Processing for marketplace '{marketplace}'",
+        "Starting {task_name}, marketplace '{marketplace}'",
+        task_name=task_name,
         marketplace=query_definition.marketplace,
     )
 

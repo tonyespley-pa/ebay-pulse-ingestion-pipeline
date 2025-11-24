@@ -9,7 +9,7 @@ from services.tag import TaggingProcessor
 from settings import settings
 
 
-@task(tags=["tagging"])
+@task(tags=["tagging"], task_run_name="{posts_file}")
 def tag_posts(
     out_path: Path,
     config_file_hash: str,

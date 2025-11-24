@@ -151,6 +151,7 @@ def pipeline(
         vast_filters = json.load(f)
 
     tagging_cluster = start_processing_cluster.submit(
+        "tagging",
         vast_filters["tagging"],
         settings.NR_TAGGING_GPUS,
         settings.TAGGER_IMAGE,
@@ -159,6 +160,7 @@ def pipeline(
     tagging_cluster_weights = configure_tagging_backend.submit(tagging_cluster)
 
     embedding_cluster = start_processing_cluster.submit(
+        "embedding",
         vast_filters["embedding"],
         settings.NR_EMBEDDING_GPUS,
         settings.EMBEDDER_IMAGE,
@@ -180,15 +182,23 @@ def pipeline(
     clear_queries.fn()
 
     extracted_batches_futures: List[PrefectFuture[List[Path]]] = []
-    for query_definition in query_definitions:
-        extracted_batches_future = extract_query.submit(
-            out_path=out_path,
-            config_file_hash=config_file_hash,
-            query_definition=query_definition,
-            start_date=start_date,
-            end_date=end_date,
+    run_date = end_date - datetime.timedelta(days=1)
+    while run_date >= from_date:
+        logger.info(
+            "Submitting queries for {run_date}",
+            run_date=run_date,
         )
-        extracted_batches_futures.append(extracted_batches_future)
+        for query_definition in query_definitions:
+            extracted_batches_future = extract_query.submit(
+                f"Query '{query_definition.marketplace}' for {run_date.isoformat()}",
+                out_path=out_path,
+                config_file_hash=config_file_hash,
+                query_definition=query_definition,
+                start_date=run_date,
+                end_date=run_date + datetime.timedelta(days=1),
+            )
+            extracted_batches_futures.append(extracted_batches_future)
+        run_date -= datetime.timedelta(days=1)
 
     # Tag and ingest
     ingested_batch_futures: List[PrefectFuture[IngestionSummary]] = []
