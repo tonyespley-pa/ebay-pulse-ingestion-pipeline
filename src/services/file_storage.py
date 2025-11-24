@@ -19,14 +19,9 @@ def _create_filepath(
     query_config_file_hash: str,
     batch_number: int,
 ) -> Path:
-    marketplace_safe = re.sub(r"[^A-Za-z0-9]+", "_", query_definition.marketplace)
-    query_hash = hashlib.md5(
-        (query_definition.query + ",".join(query_definition.content_sources)).encode("utf-8")
-    ).hexdigest()
     filename = (
         f"{prefix}-{query_config_file_hash}-"
-        f"{marketplace_safe}-"
-        f"{query_hash}-"
+        f"{query_definition.unique_query_name}-"
         f"{batch_number:03}.json"
     )
     return path / filename
