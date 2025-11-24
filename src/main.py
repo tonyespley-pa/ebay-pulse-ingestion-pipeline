@@ -185,6 +185,8 @@ def pipeline(
     run_date = end_date - datetime.timedelta(days=1)
     while run_date >= from_date:
         out_path_date = out_path.joinpath(run_date.date().isoformat())
+        out_path_date.mkdir(exist_ok=False)
+
         logger.info(
             "Submitting queries for {run_date}, storing at {out_path_date}",
             run_date=run_date,
