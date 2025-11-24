@@ -1,687 +1,698 @@
 [
     {
-        "name": "1stDibs",
-        "booleanQuery": "1stDibs OR \"1st Dibs\" OR @1stdibs OR #1stDibs OR \"1stdibs.com\" NOT (site:twitter.com)"
+        "marketplace": "1stDibs",
+        "query": "1stDibs OR \"1st Dibs\" OR @1stdibs OR #1stDibs OR \"1stdibs.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Ace Hardware",
-        "booleanQuery": "\"Ace Hardware\" OR @AceHardware OR #AceHardware OR \"acehardware.com\" NOT (site:twitter.com)"
+        "marketplace": "Ace Hardware",
+        "query": "\"Ace Hardware\" OR @AceHardware OR #AceHardware OR \"acehardware.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Advance Auto Parts",
-        "booleanQuery": "\"Advance Auto Parts\" OR @advanceauto OR #AdvanceAuto OR \"advanceautoparts.com\" NOT (site:twitter.com)"
+        "marketplace": "Advance Auto Parts",
+        "query": "\"Advance Auto Parts\" OR @advanceauto OR #AdvanceAuto OR \"advanceautoparts.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Alibaba",
-        "booleanQuery": "Alibaba OR @Alibaba OR #Alibaba OR \"Alibaba.com\" NOT (site:twitter.com)"
+        "marketplace": "Alibaba",
+        "query": "Alibaba OR @Alibaba OR #Alibaba OR \"Alibaba.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Alza",
-        "booleanQuery": "Alza OR @Alza OR #Alza OR \"alza.cz\" OR \"alza.sk\" NOT (site:twitter.com)"
+        "marketplace": "Alza",
+        "query": "Alza OR @Alza OR #Alza OR \"alza.cz\" OR \"alza.sk\" NOT (site:twitter.com)"
     },
     {
-        "name": "Amazon",
-        "booleanQuery": "(Amazon OR \"amazon.com\" OR @amazon OR #Amazon) AND NOT site:twitter.com AND NOT (Amazon NEAR/5 (Forest OR Rainforest OR Amazonas OR Jungle))"
+        "marketplace": "Amazon",
+        "query": "(Amazon OR \"amazon.com\" OR @amazon OR #Amazon) AND NOT (Amazon NEAR/5 (Forest OR Rainforest OR Amazonas OR Jungle))",
+        "content_sources": ["reddit.com"]
     },
     {
-        "name": "Analog Shift",
-        "booleanQuery": "\"Analog Shift\" OR @analogshift OR #AnalogShift OR \"analogshift.com\" NOT (site:twitter.com)"
+        "marketplace": "Amazon",
+        "query": "(Amazon OR \"amazon.com\" OR @amazon OR #Amazon) AND NOT (Amazon NEAR/5 (Forest OR Rainforest OR Amazonas OR Jungle))",
+        "content_sources": ["youtube.com"]
     },
     {
-        "name": "Analog Watch",
-        "booleanQuery": "\"Analog Watch\" OR @analogwatch OR #AnalogWatch OR \"analogwatch.com\" NOT (site:twitter.com)"
+        "marketplace": "Amazon",
+        "query": "(Amazon OR \"amazon.com\" OR @amazon OR #Amazon) AND NOT (Amazon NEAR/5 (Forest OR Rainforest OR Amazonas OR Jungle))",
+        "content_sources": ["news", "qq", "bluesky", "instagram_public", "tumblr", "blog", "forum", "facebook_public", "review"]
     },
     {
-        "name": "APMEX",
-        "booleanQuery": "APMEX OR @APMEX OR #APMEX OR \"apmex.com\" NOT (site:twitter.com)"
+        "marketplace": "Analog Shift",
+        "query": "\"Analog Shift\" OR @analogshift OR #AnalogShift OR \"analogshift.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Apple Store",
-        "booleanQuery": "\"Apple Store\" OR @AppleSupport OR #AppleStore OR \"apple.com\" NOT (site:twitter.com)"
+        "marketplace": "Analog Watch",
+        "query": "\"Analog Watch\" OR @analogwatch OR #AnalogWatch OR \"analogwatch.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Asos Marketplace",
-        "booleanQuery": "\"Asos Marketplace\" OR @ASOS OR #AsosMarketplace OR \"asos.com\" NOT (site:twitter.com)"
+        "marketplace": "APMEX",
+        "query": "APMEX OR @APMEX OR #APMEX OR \"apmex.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "ATU",
-        "booleanQuery": "ATU OR @ATU_de OR #ATU OR \"atu.de\" NOT (site:twitter.com)"
+        "marketplace": "Apple Store",
+        "query": "\"Apple Store\" OR @AppleSupport OR #AppleStore OR \"apple.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "AutoDoc",
-        "booleanQuery": "AutoDoc OR @AutoDoc OR #AutoDoc OR \"autodoc.de\" NOT (site:twitter.com)"
+        "marketplace": "Asos Marketplace",
+        "query": "\"Asos Marketplace\" OR @ASOS OR #AsosMarketplace OR \"asos.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "AutoScout24.de",
-        "booleanQuery": "AutoScout24 OR @AutoScout24 OR #AutoScout24 OR \"autoscout24.de\" NOT (site:twitter.com)"
+        "marketplace": "ATU",
+        "query": "ATU OR @ATU_de OR #ATU OR \"atu.de\" NOT (site:twitter.com)"
     },
     {
-        "name": "Autotrader",
-        "booleanQuery": "Autotrader OR @Autotrader OR #Autotrader OR \"autotrader.com\" NOT (site:twitter.com)"
+        "marketplace": "AutoDoc",
+        "query": "AutoDoc OR @AutoDoc OR #AutoDoc OR \"autodoc.de\" NOT (site:twitter.com)"
     },
     {
-        "name": "AutoZone",
-        "booleanQuery": "AutoZone OR @AutoZone OR #AutoZone OR \"autozone.com\" NOT (site:twitter.com)"
+        "marketplace": "AutoScout24.de",
+        "query": "AutoScout24 OR @AutoScout24 OR #AutoScout24 OR \"autoscout24.de\" NOT (site:twitter.com)"
     },
     {
-        "name": "Back Market",
-        "booleanQuery": "\"Back Market\" OR @BackMarket OR #BackMarket OR \"backmarket.com\" NOT (site:twitter.com)"
+        "marketplace": "Autotrader",
+        "query": "Autotrader OR @Autotrader OR #Autotrader OR \"autotrader.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Bath & Body Works",
-        "booleanQuery": "\"Bath & Body Works\" OR @BathBodyWorks OR #BathBodyWorks OR \"bathandbodyworks.com\" NOT (site:twitter.com)"
+        "marketplace": "AutoZone",
+        "query": "AutoZone OR @AutoZone OR #AutoZone OR \"autozone.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Be More Geek",
-        "booleanQuery": "\"Be More Geek\" OR @BeMoreGeek OR #BeMoreGeek OR \"bemoregeek.co.uk\" NOT (site:twitter.com)"
+        "marketplace": "Back Market",
+        "query": "\"Back Market\" OR @BackMarket OR #BackMarket OR \"backmarket.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Beckett",
-        "booleanQuery": "Beckett OR @BeckettMedia OR #Beckett OR \"beckett.com\" NOT (site:twitter.com)"
+        "marketplace": "Bath & Body Works",
+        "query": "\"Bath & Body Works\" OR @BathBodyWorks OR #BathBodyWorks OR \"bathandbodyworks.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Bed Bath & Beyond",
-        "booleanQuery": "\"Bed Bath & Beyond\" OR @BedBathBeyond OR #BedBathBeyond OR \"bedbathandbeyond.com\" NOT (site:twitter.com)"
+        "marketplace": "Be More Geek",
+        "query": "\"Be More Geek\" OR @BeMoreGeek OR #BeMoreGeek OR \"bemoregeek.co.uk\" NOT (site:twitter.com)"
     },
     {
-        "name": "Best Buy",
-        "booleanQuery": "\"Best Buy\" OR @BestBuy OR #BestBuy OR \"bestbuy.com\" NOT (site:twitter.com)"
+        "marketplace": "Beckett",
+        "query": "Beckett OR @BeckettMedia OR #Beckett OR \"beckett.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Biddr",
-        "booleanQuery": "Biddr OR @Biddr OR #Biddr OR \"biddr.ch\" NOT (site:twitter.com)"
+        "marketplace": "Bed Bath & Beyond",
+        "query": "\"Bed Bath & Beyond\" OR @BedBathBeyond OR #BedBathBeyond OR \"bedbathandbeyond.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Blue Nile",
-        "booleanQuery": "\"Blue Nile\" OR @BlueNile OR #BlueNile OR \"bluenile.com\" NOT (site:twitter.com)"
+        "marketplace": "Best Buy",
+        "query": "\"Best Buy\" OR @BestBuy OR #BestBuy OR \"bestbuy.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Bob's Watches",
-        "booleanQuery": "\"Bob's Watches\" OR @BobsWatches OR #BobsWatches OR \"bobswatches.com\" NOT (site:twitter.com)"
+        "marketplace": "Biddr",
+        "query": "Biddr OR @Biddr OR #Biddr OR \"biddr.ch\" NOT (site:twitter.com)"
     },
     {
-        "name": "Brilliant Earth",
-        "booleanQuery": "\"Brilliant Earth\" OR @BrilliantEarth OR #BrilliantEarth OR \"brilliantearth.com\" NOT (site:twitter.com)"
+        "marketplace": "Blue Nile",
+        "query": "\"Blue Nile\" OR @BlueNile OR #BlueNile OR \"bluenile.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Bring A Trailer",
-        "booleanQuery": "\"Bring A Trailer\" OR @BringATrailer OR #BringATrailer OR \"bringatrailer.com\" NOT (site:twitter.com)"
+        "marketplace": "Bob's Watches",
+        "query": "\"Bob's Watches\" OR @BobsWatches OR #BobsWatches OR \"bobswatches.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "BSC (BuySportsCards.com)",
-        "booleanQuery": "\"BuySportsCards\" OR @BuySportsCards OR #BSC OR \"buysportscards.com\" NOT (site:twitter.com)"
+        "marketplace": "Brilliant Earth",
+        "query": "\"Brilliant Earth\" OR @BrilliantEarth OR #BrilliantEarth OR \"brilliantearth.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Burlington",
-        "booleanQuery": "Burlington OR @BurlingtonStores OR #Burlington OR \"burlington.com\" NOT (site:twitter.com)"
+        "marketplace": "Bring A Trailer",
+        "query": "\"Bring A Trailer\" OR @BringATrailer OR #BringATrailer OR \"bringatrailer.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Cardmarket",
-        "booleanQuery": "Cardmarket OR @Cardmarket OR #Cardmarket OR \"cardmarket.com\" NOT (site:twitter.com)"
+        "marketplace": "BSC (BuySportsCards.com)",
+        "query": "\"BuySportsCards\" OR @BuySportsCards OR #BSC OR \"buysportscards.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Cargurus",
-        "booleanQuery": "Cargurus OR @CarGurus OR #CarGurus OR \"cargurus.com\" NOT (site:twitter.com)"
+        "marketplace": "Burlington",
+        "query": "Burlington OR @BurlingtonStores OR #Burlington OR \"burlington.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "CARiD",
-        "booleanQuery": "CARiD OR @CARiD OR #CARiD OR \"carid.com\" NOT (site:twitter.com)"
+        "marketplace": "Cardmarket",
+        "query": "Cardmarket OR @Cardmarket OR #Cardmarket OR \"cardmarket.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Carksen",
-        "booleanQuery": "Carksen OR @Carksen OR #Carksen OR \"carksen.com\" NOT (site:twitter.com)"
+        "marketplace": "Cargurus",
+        "query": "Cargurus OR @CarGurus OR #CarGurus OR \"cargurus.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Cars.com",
-        "booleanQuery": "\"Cars.com\" OR @carsdotcom OR #Cars OR \"cars.com\" NOT (site:twitter.com)"
+        "marketplace": "CARiD",
+        "query": "CARiD OR @CARiD OR #CARiD OR \"carid.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Carsandbids.com",
-        "booleanQuery": "\"Cars and Bids\" OR @carsandbids OR #CarsAndBids OR \"carsandbids.com\" NOT (site:twitter.com)"
+        "marketplace": "Carksen",
+        "query": "Carksen OR @Carksen OR #Carksen OR \"carksen.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Carvana",
-        "booleanQuery": "Carvana OR @Carvana OR #Carvana OR \"carvana.com\" NOT (site:twitter.com)"
+        "marketplace": "Cars.com",
+        "query": "\"Cars.com\" OR @carsdotcom OR #Cars OR \"cars.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Carwow.co.uk",
-        "booleanQuery": "Carwow OR @carwow OR #Carwow OR \"carwow.co.uk\" NOT (site:twitter.com)"
+        "marketplace": "Carsandbids.com",
+        "query": "\"Cars and Bids\" OR @carsandbids OR #CarsAndBids OR \"carsandbids.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Catawiki",
-        "booleanQuery": "Catawiki OR @Catawiki OR #Catawiki OR \"catawiki.com\" NOT (site:twitter.com)"
+        "marketplace": "Carvana",
+        "query": "Carvana OR @Carvana OR #Carvana OR \"carvana.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Cazoo.co.uk",
-        "booleanQuery": "Cazoo OR @Cazoo OR #Cazoo OR \"cazoo.co.uk\" NOT (site:twitter.com)"
+        "marketplace": "Carwow.co.uk",
+        "query": "Carwow OR @carwow OR #Carwow OR \"carwow.co.uk\" NOT (site:twitter.com)"
     },
     {
-        "name": "Chronext",
-        "booleanQuery": "Chronext OR @Chronext OR #Chronext OR \"chronext.com\" NOT (site:twitter.com)"
+        "marketplace": "Catawiki",
+        "query": "Catawiki OR @Catawiki OR #Catawiki OR \"catawiki.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Chrono24",
-        "booleanQuery": "Chrono24 OR @Chrono24 OR #Chrono24 OR \"Chrono24.com\" NOT (site:twitter.com)"
+        "marketplace": "Cazoo.co.uk",
+        "query": "Cazoo OR @Cazoo OR #Cazoo OR \"cazoo.co.uk\" NOT (site:twitter.com)"
     },
     {
-        "name": "Classic Trader",
-        "booleanQuery": "\"Classic Trader\" OR @ClassicTrader OR #ClassicTrader OR \"classic-trader.com\" NOT (site:twitter.com)"
+        "marketplace": "Chronext",
+        "query": "Chronext OR @Chronext OR #Chronext OR \"chronext.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Collecting Cars",
-        "booleanQuery": "\"Collecting Cars\" OR @CollectingCars OR #CollectingCars OR \"collectingcars.com\" NOT (site:twitter.com)"
+        "marketplace": "Chrono24",
+        "query": "Chrono24 OR @Chrono24 OR #Chrono24 OR \"Chrono24.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "COMC",
-        "booleanQuery": "COMC OR @COMC OR #COMC OR \"comc.com\" NOT (site:twitter.com)"
+        "marketplace": "Classic Trader",
+        "query": "\"Classic Trader\" OR @ClassicTrader OR #ClassicTrader OR \"classic-trader.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Comiclink",
-        "booleanQuery": "Comiclink OR @Comiclink OR #Comiclink OR \"comicconnect.com\" NOT (site:twitter.com)"
+        "marketplace": "Collecting Cars",
+        "query": "\"Collecting Cars\" OR @CollectingCars OR #CollectingCars OR \"collectingcars.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Craigslist",
-        "booleanQuery": "Craigslist OR @craigslist OR #Craigslist OR \"craigslist.org\" NOT (site:twitter.com)"
+        "marketplace": "COMC",
+        "query": "COMC OR @COMC OR #COMC OR \"comc.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Crown & Caliber",
-        "booleanQuery": "\"Crown & Caliber\" OR @CrownCaliber OR #CrownCaliber OR \"crownandcaliber.com\" NOT (site:twitter.com)"
+        "marketplace": "Comiclink",
+        "query": "Comiclink OR @Comiclink OR #Comiclink OR \"comicconnect.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Depop",
-        "booleanQuery": "Depop OR @Depop OR #Depop OR \"Depop.com\" NOT (site:twitter.com)"
+        "marketplace": "Craigslist",
+        "query": "Craigslist OR @craigslist OR #Craigslist OR \"craigslist.org\" NOT (site:twitter.com)"
     },
     {
-        "name": "Designer Exchange",
-        "booleanQuery": "\"Designer Exchange\" OR @DesignerEx OR #DesignerExchange OR \"designerexchange.co.uk\" NOT (site:twitter.com)"
+        "marketplace": "Crown & Caliber",
+        "query": "\"Crown & Caliber\" OR @CrownCaliber OR #CrownCaliber OR \"crownandcaliber.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Discount Tire",
-        "booleanQuery": "\"Discount Tire\" OR @DiscountTire OR #DiscountTire OR \"discounttire.com\" NOT (site:twitter.com)"
+        "marketplace": "Depop",
+        "query": "Depop OR @Depop OR #Depop OR \"Depop.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "eBay",
-        "booleanQuery": "eBay OR EBAY OR @eBay OR #eBay NOT (site:twitter.com)"
+        "marketplace": "Designer Exchange",
+        "query": "\"Designer Exchange\" OR @DesignerEx OR #DesignerExchange OR \"designerexchange.co.uk\" NOT (site:twitter.com)"
     },
     {
-        "name": "Egmont",
-        "booleanQuery": "Egmont OR @Egmont OR #Egmont OR \"egmont.de\" NOT (site:twitter.com)"
+        "marketplace": "Discount Tire",
+        "query": "\"Discount Tire\" OR @DiscountTire OR #DiscountTire OR \"discounttire.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Elferspot",
-        "booleanQuery": "Elferspot OR @Elferspot OR #Elferspot OR \"elferspot.com\" NOT (site:twitter.com)"
+        "marketplace": "eBay",
+        "query": "eBay OR EBAY OR @eBay OR #eBay NOT (site:twitter.com)"
     },
     {
-        "name": "Eprice",
-        "booleanQuery": "Eprice OR @Eprice OR #Eprice OR \"eprice.it\" NOT (site:twitter.com)"
+        "marketplace": "Egmont",
+        "query": "Egmont OR @Egmont OR #Egmont OR \"egmont.de\" NOT (site:twitter.com)"
     },
     {
-        "name": "Etsy",
-        "booleanQuery": "Etsy OR @Etsy OR #Etsy OR \"etsy.com\" NOT (site:twitter.com)"
+        "marketplace": "Elferspot",
+        "query": "Elferspot OR @Elferspot OR #Elferspot OR \"elferspot.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Euro Car Parts",
-        "booleanQuery": "\"Euro Car Parts\" OR @EuroCarParts OR #EuroCarParts OR \"eurocarparts.com\" NOT (site:twitter.com)"
+        "marketplace": "Eprice",
+        "query": "Eprice OR @Eprice OR #Eprice OR \"eprice.it\" NOT (site:twitter.com)"
     },
     {
-        "name": "Facebook Groups",
-        "booleanQuery": "\"Facebook Groups\" OR \"Facebook Group\" OR #FacebookGroups NOT (site:twitter.com)"
+        "marketplace": "Etsy",
+        "query": "Etsy OR @Etsy OR #Etsy OR \"etsy.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Facebook Marketplace",
-        "booleanQuery": "\"Facebook Marketplace\" OR \"FB Marketplace\" OR #FacebookMarketplace NOT (site:twitter.com)"
+        "marketplace": "Euro Car Parts",
+        "query": "\"Euro Car Parts\" OR @EuroCarParts OR #EuroCarParts OR \"eurocarparts.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Fanatics Collect",
-        "booleanQuery": "\"Fanatics Collect\" OR @FanaticsCollect OR #FanaticsCollect OR \"fanatics.com\" NOT (site:twitter.com)"
+        "marketplace": "Facebook Groups",
+        "query": "\"Facebook Groups\" OR \"Facebook Group\" OR #FacebookGroups NOT (site:twitter.com)"
     },
     {
-        "name": "Fanatics Live",
-        "booleanQuery": "\"Fanatics Live\" OR @FanaticsLive OR #FanaticsLive OR \"fanatics.live\" NOT (site:twitter.com)"
+        "marketplace": "Facebook Marketplace",
+        "query": "\"Facebook Marketplace\" OR \"FB Marketplace\" OR #FacebookMarketplace NOT (site:twitter.com)"
     },
     {
-        "name": "Farfetch",
-        "booleanQuery": "Farfetch OR @Farfetch OR #Farfetch OR \"farfetch.com\" NOT (site:twitter.com)"
+        "marketplace": "Fanatics Collect",
+        "query": "\"Fanatics Collect\" OR @FanaticsCollect OR #FanaticsCollect OR \"fanatics.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "FashionPhile",
-        "booleanQuery": "FashionPhile OR @FashionPhile OR #FashionPhile OR \"fashionphile.com\" NOT (site:twitter.com)"
+        "marketplace": "Fanatics Live",
+        "query": "\"Fanatics Live\" OR @FanaticsLive OR #FanaticsLive OR \"fanatics.live\" NOT (site:twitter.com)"
     },
     {
-        "name": "Feel Unique",
-        "booleanQuery": "\"Feel Unique\" OR @FeelUnique OR #FeelUnique OR \"feelunique.com\" NOT (site:twitter.com)"
+        "marketplace": "Farfetch",
+        "query": "Farfetch OR @Farfetch OR #Farfetch OR \"farfetch.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Flaconi",
-        "booleanQuery": "Flaconi OR @Flaconi OR #Flaconi OR \"flaconi.de\" NOT (site:twitter.com)"
+        "marketplace": "FashionPhile",
+        "query": "FashionPhile OR @FashionPhile OR #FashionPhile OR \"fashionphile.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Forbidden Planet",
-        "booleanQuery": "\"Forbidden Planet\" OR @ForbiddenPlanet OR #ForbiddenPlanet OR \"forbiddenplanet.com\" NOT (site:twitter.com)"
+        "marketplace": "Feel Unique",
+        "query": "\"Feel Unique\" OR @FeelUnique OR #FeelUnique OR \"feelunique.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Galaxus",
-        "booleanQuery": "Galaxus OR @Galaxus OR #Galaxus OR \"galaxus.ch\" NOT (site:twitter.com)"
+        "marketplace": "Flaconi",
+        "query": "Flaconi OR @Flaconi OR #Flaconi OR \"flaconi.de\" NOT (site:twitter.com)"
     },
     {
-        "name": "Gamestop",
-        "booleanQuery": "Gamestop OR @GameStop OR #GameStop OR \"gamestop.com\" NOT (site:twitter.com)"
+        "marketplace": "Forbidden Planet",
+        "query": "\"Forbidden Planet\" OR @ForbiddenPlanet OR #ForbiddenPlanet OR \"forbiddenplanet.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Giffgaff",
-        "booleanQuery": "Giffgaff OR @giffgaff OR #giffgaff OR \"giffgaff.com\" NOT (site:twitter.com)"
+        "marketplace": "Galaxus",
+        "query": "Galaxus OR @Galaxus OR #Galaxus OR \"galaxus.ch\" NOT (site:twitter.com)"
     },
     {
-        "name": "Goldin Auctions",
-        "booleanQuery": "\"Goldin Auctions\" OR @GoldinAuctions OR #GoldinAuctions OR \"goldinauctions.com\" NOT (site:twitter.com)"
+        "marketplace": "Gamestop",
+        "query": "Gamestop OR @GameStop OR #GameStop OR \"gamestop.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Goldsmiths",
-        "booleanQuery": "Goldsmiths OR @Goldsmiths OR #Goldsmiths OR \"goldsmiths.co.uk\" NOT (site:twitter.com)"
+        "marketplace": "Giffgaff",
+        "query": "Giffgaff OR @giffgaff OR #giffgaff OR \"giffgaff.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Grailed",
-        "booleanQuery": "Grailed OR @Grailed OR #Grailed OR \"Grailed.com\" NOT (site:twitter.com)"
+        "marketplace": "Goldin Auctions",
+        "query": "\"Goldin Auctions\" OR @GoldinAuctions OR #GoldinAuctions OR \"goldinauctions.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "GreatCollections",
-        "booleanQuery": "GreatCollections OR @GreatCollections OR #GreatCollections OR \"greatcollections.com\" NOT (site:twitter.com)"
+        "marketplace": "Goldsmiths",
+        "query": "Goldsmiths OR @Goldsmiths OR #Goldsmiths OR \"goldsmiths.co.uk\" NOT (site:twitter.com)"
     },
     {
-        "name": "GSF Car Parts",
-        "booleanQuery": "\"GSF Car Parts\" OR @GSFCarParts OR #GSFCarParts OR \"gsfcarparts.com\" NOT (site:twitter.com)"
+        "marketplace": "Grailed",
+        "query": "Grailed OR @Grailed OR #Grailed OR \"Grailed.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Gumtree",
-        "booleanQuery": "Gumtree OR @Gumtree OR #Gumtree OR \"Gumtree.com\" NOT (site:twitter.com)"
+        "marketplace": "GreatCollections",
+        "query": "GreatCollections OR @GreatCollections OR #GreatCollections OR \"greatcollections.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "H&M",
-        "booleanQuery": "\"H&M\" OR @hm OR #HM OR \"hm.com\" NOT (site:twitter.com)"
+        "marketplace": "GSF Car Parts",
+        "query": "\"GSF Car Parts\" OR @GSFCarParts OR #GSFCarParts OR \"gsfcarparts.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Halfords",
-        "booleanQuery": "Halfords OR @Halfords OR #Halfords OR \"Halfords.com\" NOT (site:twitter.com)"
+        "marketplace": "Gumtree",
+        "query": "Gumtree OR @Gumtree OR #Gumtree OR \"Gumtree.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Hamleys",
-        "booleanQuery": "Hamleys OR @Hamleys OR #Hamleys OR \"hamleys.com\" NOT (site:twitter.com)"
+        "marketplace": "H&M",
+        "query": "\"H&M\" OR @hm OR #HM OR \"hm.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Heritage Auctions",
-        "booleanQuery": "\"Heritage Auctions\" OR @HeritageAuction OR #HeritageAuctions OR \"ha.com\" NOT (site:twitter.com)"
+        "marketplace": "Halfords",
+        "query": "Halfords OR @Halfords OR #Halfords OR \"Halfords.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Heycar",
-        "booleanQuery": "Heycar OR @heycar OR #heycar OR \"heycar.co.uk\" NOT (site:twitter.com)"
+        "marketplace": "Hamleys",
+        "query": "Hamleys OR @Hamleys OR #Hamleys OR \"hamleys.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "HMV",
-        "booleanQuery": "HMV OR @hmv OR #HMV OR \"hmv.com\" NOT (site:twitter.com)"
+        "marketplace": "Heritage Auctions",
+        "query": "\"Heritage Auctions\" OR @HeritageAuction OR #HeritageAuctions OR \"ha.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Hodinkee",
-        "booleanQuery": "Hodinkee OR @hodinkee OR #Hodinkee OR \"hodinkee.com\" NOT (site:twitter.com)"
+        "marketplace": "Heycar",
+        "query": "Heycar OR @heycar OR #heycar OR \"heycar.co.uk\" NOT (site:twitter.com)"
     },
     {
-        "name": "Home Depot",
-        "booleanQuery": "\"Home Depot\" OR @HomeDepot OR #HomeDepot OR \"homedepot.com\" NOT (site:twitter.com)"
+        "marketplace": "HMV",
+        "query": "HMV OR @hmv OR #HMV OR \"hmv.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "House of Watches",
-        "booleanQuery": "\"House of Watches\" OR @HouseOfWatches OR #HouseOfWatches OR \"houseofwatches.co.uk\" NOT (site:twitter.com)"
+        "marketplace": "Hodinkee",
+        "query": "Hodinkee OR @hodinkee OR #Hodinkee OR \"hodinkee.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Idealo",
-        "booleanQuery": "Idealo OR @Idealo OR #Idealo OR \"Idealo.de\" NOT (site:twitter.com)"
+        "marketplace": "Home Depot",
+        "query": "\"Home Depot\" OR @HomeDepot OR #HomeDepot OR \"homedepot.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "IKEA",
-        "booleanQuery": "IKEA OR @IKEA OR #IKEA OR \"ikea.com\" NOT (site:twitter.com)"
+        "marketplace": "House of Watches",
+        "query": "\"House of Watches\" OR @HouseOfWatches OR #HouseOfWatches OR \"houseofwatches.co.uk\" NOT (site:twitter.com)"
     },
     {
-        "name": "J&P Cycles",
-        "booleanQuery": "\"J&P Cycles\" OR @JPCycles OR #JPCycles OR \"jpcycles.com\" NOT (site:twitter.com)"
+        "marketplace": "Idealo",
+        "query": "Idealo OR @Idealo OR #Idealo OR \"Idealo.de\" NOT (site:twitter.com)"
     },
     {
-        "name": "John Lewis",
-        "booleanQuery": "\"John Lewis\" OR @JohnLewisRetail OR #JohnLewis OR \"johnlewis.com\" NOT (site:twitter.com)"
+        "marketplace": "IKEA",
+        "query": "IKEA OR @IKEA OR #IKEA OR \"ikea.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Jomashop",
-        "booleanQuery": "Jomashop OR @Jomashop OR #Jomashop OR \"jomashop.com\" NOT (site:twitter.com)"
+        "marketplace": "J&P Cycles",
+        "query": "\"J&P Cycles\" OR @JPCycles OR #JPCycles OR \"jpcycles.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Kaufland",
-        "booleanQuery": "Kaufland OR @Kaufland OR #Kaufland OR \"Kaufland.de\" NOT (site:twitter.com)"
+        "marketplace": "John Lewis",
+        "query": "\"John Lewis\" OR @JohnLewisRetail OR #JohnLewis OR \"johnlewis.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Kay Jewelers",
-        "booleanQuery": "\"Kay Jewelers\" OR @KayJewelers OR #KayJewelers OR \"kay.com\" NOT (site:twitter.com)"
+        "marketplace": "Jomashop",
+        "query": "Jomashop OR @Jomashop OR #Jomashop OR \"jomashop.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "kfzteile24",
-        "booleanQuery": "kfzteile24 OR @kfzteile24 OR #kfzteile24 OR \"kfzteile24.de\" NOT (site:twitter.com)"
+        "marketplace": "Kaufland",
+        "query": "Kaufland OR @Kaufland OR #Kaufland OR \"Kaufland.de\" NOT (site:twitter.com)"
     },
     {
-        "name": "Kick Game",
-        "booleanQuery": "\"Kick Game\" OR @KickGame OR #KickGame OR \"kickgame.co.uk\" NOT (site:twitter.com)"
+        "marketplace": "Kay Jewelers",
+        "query": "\"Kay Jewelers\" OR @KayJewelers OR #KayJewelers OR \"kay.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Kleinanzeigen",
-        "booleanQuery": "Kleinanzeigen OR @Kleinanzeigen OR #Kleinanzeigen OR \"kleinanzeigen.de\" NOT (site:twitter.com)"
+        "marketplace": "kfzteile24",
+        "query": "kfzteile24 OR @kfzteile24 OR #kfzteile24 OR \"kfzteile24.de\" NOT (site:twitter.com)"
     },
     {
-        "name": "KMART",
-        "booleanQuery": "KMART OR @Kmart OR #Kmart OR \"kmart.com\" NOT (site:twitter.com)"
+        "marketplace": "Kick Game",
+        "query": "\"Kick Game\" OR @KickGame OR #KickGame OR \"kickgame.co.uk\" NOT (site:twitter.com)"
     },
     {
-        "name": "Kogan",
-        "booleanQuery": "Kogan OR @Kogan OR #Kogan OR \"kogan.com\" NOT (site:twitter.com)"
+        "marketplace": "Kleinanzeigen",
+        "query": "Kleinanzeigen OR @Kleinanzeigen OR #Kleinanzeigen OR \"kleinanzeigen.de\" NOT (site:twitter.com)"
     },
     {
-        "name": "kuenker.de",
-        "booleanQuery": "Kuenker OR @Kuenker OR #Kuenker OR \"kuenker.de\" NOT (site:twitter.com)"
+        "marketplace": "KMART",
+        "query": "KMART OR @Kmart OR #Kmart OR \"kmart.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "LCS (Local Comic Shops)",
-        "booleanQuery": "\"Local Comic Shop\" OR \"Comic Shop\" OR LCS OR #LocalComicShop NOT (site:twitter.com)"
+        "marketplace": "Kogan",
+        "query": "Kogan OR @Kogan OR #Kogan OR \"kogan.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Les Schwab",
-        "booleanQuery": "\"Les Schwab\" OR @LesSchwab OR #LesSchwab OR \"lesschwab.com\" NOT (site:twitter.com)"
+        "marketplace": "kuenker.de",
+        "query": "Kuenker OR @Kuenker OR #Kuenker OR \"kuenker.de\" NOT (site:twitter.com)"
     },
     {
-        "name": "Look Fantastic",
-        "booleanQuery": "\"Look Fantastic\" OR @LookFantastic OR #LookFantastic OR \"lookfantastic.com\" NOT (site:twitter.com)"
+        "marketplace": "LCS (Local Comic Shops)",
+        "query": "\"Local Comic Shop\" OR \"Comic Shop\" OR LCS OR #LocalComicShop NOT (site:twitter.com)"
     },
     {
-        "name": "Lowe's",
-        "booleanQuery": "\"Lowe's\" OR @Lowes OR #Lowes OR \"lowes.com\" NOT (site:twitter.com)"
+        "marketplace": "Les Schwab",
+        "query": "\"Les Schwab\" OR @LesSchwab OR #LesSchwab OR \"lesschwab.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Luxury Promise",
-        "booleanQuery": "\"Luxury Promise\" OR @LuxuryPromise OR #LuxuryPromise OR \"luxurypromise.com\" NOT (site:twitter.com)"
+        "marketplace": "Look Fantastic",
+        "query": "\"Look Fantastic\" OR @LookFantastic OR #LookFantastic OR \"lookfantastic.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Ma-shops",
-        "booleanQuery": "\"MA-Shops\" OR @MAShops OR #MAShops OR \"ma-shops.com\" NOT (site:twitter.com)"
+        "marketplace": "Lowe's",
+        "query": "\"Lowe's\" OR @Lowes OR #Lowes OR \"lowes.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Macy's",
-        "booleanQuery": "\"Macy's\" OR @Macys OR #Macys OR \"macys.com\" NOT (site:twitter.com)"
+        "marketplace": "Luxury Promise",
+        "query": "\"Luxury Promise\" OR @LuxuryPromise OR #LuxuryPromise OR \"luxurypromise.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Mercari",
-        "booleanQuery": "Mercari OR @Mercari_app OR #Mercari OR \"Mercari.com\" NOT (site:twitter.com)"
+        "marketplace": "Ma-shops",
+        "query": "\"MA-Shops\" OR @MAShops OR #MAShops OR \"ma-shops.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Method Race Wheels",
-        "booleanQuery": "\"Method Race Wheels\" OR @MethodRaceWheels OR #MethodRaceWheels OR \"methodracewheels.com\" NOT (site:twitter.com)"
+        "marketplace": "Macy's",
+        "query": "\"Macy's\" OR @Macys OR #Macys OR \"macys.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Mobile.de",
-        "booleanQuery": "\"Mobile.de\" OR @mobile_de OR #mobile OR \"mobile.de\" NOT (site:twitter.com)"
+        "marketplace": "Mercari",
+        "query": "Mercari OR @Mercari_app OR #Mercari OR \"Mercari.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Momox",
-        "booleanQuery": "Momox OR @Momox OR #Momox OR \"Momox.de\" NOT (site:twitter.com)"
+        "marketplace": "Method Race Wheels",
+        "query": "\"Method Race Wheels\" OR @MethodRaceWheels OR #MethodRaceWheels OR \"methodracewheels.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Momox Fashion",
-        "booleanQuery": "\"Momox Fashion\" OR @MomoxFashion OR #MomoxFashion OR \"momoxfashion.com\" NOT (site:twitter.com)"
+        "marketplace": "Mobile.de",
+        "query": "\"Mobile.de\" OR @mobile_de OR #mobile OR \"mobile.de\" NOT (site:twitter.com)"
     },
     {
-        "name": "MOTORS.co.uk",
-        "booleanQuery": "Motors OR @Motors OR #Motors OR \"motors.co.uk\" NOT (site:twitter.com)"
+        "marketplace": "Momox",
+        "query": "Momox OR @Momox OR #Momox OR \"Momox.de\" NOT (site:twitter.com)"
     },
     {
-        "name": "NAPA Auto Parts",
-        "booleanQuery": "\"NAPA Auto Parts\" OR @NAPAAutoParts OR #NAPA OR \"napaonline.com\" NOT (site:twitter.com)"
+        "marketplace": "Momox Fashion",
+        "query": "\"Momox Fashion\" OR @MomoxFashion OR #MomoxFashion OR \"momoxfashion.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Newegg",
-        "booleanQuery": "Newegg OR @Newegg OR #Newegg OR \"newegg.com\" NOT (site:twitter.com)"
+        "marketplace": "MOTORS.co.uk",
+        "query": "Motors OR @Motors OR #Motors OR \"motors.co.uk\" NOT (site:twitter.com)"
     },
     {
-        "name": "Niche Beauty",
-        "booleanQuery": "\"Niche Beauty\" OR @NicheBeauty OR #NicheBeauty OR \"nichebeauty.com\" NOT (site:twitter.com)"
+        "marketplace": "NAPA Auto Parts",
+        "query": "\"NAPA Auto Parts\" OR @NAPAAutoParts OR #NAPA OR \"napaonline.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "O'Reilly Auto Parts",
-        "booleanQuery": "\"O'Reilly Auto Parts\" OR @oreillyauto OR #OReilly OR \"oreillyauto.com\" NOT (site:twitter.com)"
+        "marketplace": "Newegg",
+        "query": "Newegg OR @Newegg OR #Newegg OR \"newegg.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Parfumdreams",
-        "booleanQuery": "Parfumdreams OR @Parfumdreams OR #Parfumdreams OR \"parfumdreams.de\" NOT (site:twitter.com)"
+        "marketplace": "Niche Beauty",
+        "query": "\"Niche Beauty\" OR @NicheBeauty OR #NicheBeauty OR \"nichebeauty.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Poshmark",
-        "booleanQuery": "Poshmark OR @Poshmark OR #Poshmark OR \"Poshmark.com\" NOT (site:twitter.com)"
+        "marketplace": "O'Reilly Auto Parts",
+        "query": "\"O'Reilly Auto Parts\" OR @oreillyauto OR #OReilly OR \"oreillyauto.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Poshmark (Posh Show)",
-        "booleanQuery": "\"Posh Show\" OR \"Poshmark Show\" OR #PoshShow OR \"poshmark.com\" NOT (site:twitter.com)"
+        "marketplace": "Parfumdreams",
+        "query": "Parfumdreams OR @Parfumdreams OR #Parfumdreams OR \"parfumdreams.de\" NOT (site:twitter.com)"
     },
     {
-        "name": "Privalia",
-        "booleanQuery": "Privalia OR @Privalia OR #Privalia OR \"privalia.com\" NOT (site:twitter.com)"
+        "marketplace": "Poshmark",
+        "query": "Poshmark OR @Poshmark OR #Poshmark OR \"Poshmark.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Proshop",
-        "booleanQuery": "Proshop OR @Proshop OR #Proshop OR \"proshop.de\" NOT (site:twitter.com)"
+        "marketplace": "Poshmark (Posh Show)",
+        "query": "\"Posh Show\" OR \"Poshmark Show\" OR #PoshShow OR \"poshmark.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "ReBag",
-        "booleanQuery": "ReBag OR @ReBag OR #ReBag OR \"rebag.com\" NOT (site:twitter.com)"
+        "marketplace": "Privalia",
+        "query": "Privalia OR @Privalia OR #Privalia OR \"privalia.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Rebuy",
-        "booleanQuery": "Rebuy OR @Rebuy OR #Rebuy OR \"rebuy.de\" NOT (site:twitter.com)"
+        "marketplace": "Proshop",
+        "query": "Proshop OR @Proshop OR #Proshop OR \"proshop.de\" NOT (site:twitter.com)"
     },
     {
-        "name": "Refurbed",
-        "booleanQuery": "Refurbed OR @Refurbed OR #Refurbed OR \"refurbed.com\" NOT (site:twitter.com)"
+        "marketplace": "ReBag",
+        "query": "ReBag OR @ReBag OR #ReBag OR \"rebag.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Revzilla",
-        "booleanQuery": "Revzilla OR @RevZilla OR #Revzilla OR \"revzilla.com\" NOT (site:twitter.com)"
+        "marketplace": "Rebuy",
+        "query": "Rebuy OR @Rebuy OR #Rebuy OR \"rebuy.de\" NOT (site:twitter.com)"
     },
     {
-        "name": "RockAuto",
-        "booleanQuery": "RockAuto OR @RockAuto OR #RockAuto OR \"RockAuto.com\" NOT (site:twitter.com)"
+        "marketplace": "Refurbed",
+        "query": "Refurbed OR @Refurbed OR #Refurbed OR \"refurbed.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Rocky Mountain ATV/MC",
-        "booleanQuery": "\"Rocky Mountain ATV\" OR @RockyMtnATV OR #RockyMountainATV OR \"rockymountainatv.com\" NOT (site:twitter.com)"
+        "marketplace": "Revzilla",
+        "query": "Revzilla OR @RevZilla OR #Revzilla OR \"revzilla.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Saclab",
-        "booleanQuery": "Saclab OR @Saclab OR #Saclab OR \"saclab.com\" NOT (site:twitter.com)"
+        "marketplace": "RockAuto",
+        "query": "RockAuto OR @RockAuto OR #RockAuto OR \"RockAuto.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Sally Beauty",
-        "booleanQuery": "\"Sally Beauty\" OR @SallyBeauty OR #SallyBeauty OR \"sallybeauty.com\" NOT (site:twitter.com)"
+        "marketplace": "Rocky Mountain ATV/MC",
+        "query": "\"Rocky Mountain ATV\" OR @RockyMtnATV OR #RockyMountainATV OR \"rockymountainatv.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Sellier Knightsbridge",
-        "booleanQuery": "\"Sellier Knightsbridge\" OR @SellierKB OR #SellierKnightsbridge OR \"sellierknightsbridge.com\" NOT (site:twitter.com)"
+        "marketplace": "Saclab",
+        "query": "Saclab OR @Saclab OR #Saclab OR \"saclab.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Sephora",
-        "booleanQuery": "Sephora OR @Sephora OR #Sephora OR \"sephora.com\" NOT (site:twitter.com)"
+        "marketplace": "Sally Beauty",
+        "query": "\"Sally Beauty\" OR @SallyBeauty OR #SallyBeauty OR \"sallybeauty.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "SHEIN",
-        "booleanQuery": "SHEIN OR @shein_official OR #SHEIN OR \"shein.com\" NOT (site:twitter.com)"
+        "marketplace": "Sellier Knightsbridge",
+        "query": "\"Sellier Knightsbridge\" OR @SellierKB OR #SellierKnightsbridge OR \"sellierknightsbridge.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Shein Exchange",
-        "booleanQuery": "\"Shein Exchange\" OR \"SHEIN Exchange\" OR #SheinExchange NOT (site:twitter.com)"
+        "marketplace": "Sephora",
+        "query": "Sephora OR @Sephora OR #Sephora OR \"sephora.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Sign of the Times",
-        "booleanQuery": "\"Sign of the Times\" OR @SignOfTheTimes OR #SignOfTheTimes OR \"signofthetimes.com\" NOT (site:twitter.com)"
+        "marketplace": "SHEIN",
+        "query": "SHEIN OR @shein_official OR #SHEIN OR \"shein.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Signet Jewelers",
-        "booleanQuery": "\"Signet Jewelers\" OR @SignetJewelers OR #SignetJewelers OR \"signetjewelers.com\" NOT (site:twitter.com)"
+        "marketplace": "Shein Exchange",
+        "query": "\"Shein Exchange\" OR \"SHEIN Exchange\" OR #SheinExchange NOT (site:twitter.com)"
     },
     {
-        "name": "Smyths Toys",
-        "booleanQuery": "\"Smyths Toys\" OR @SmythsToys OR #SmythsToys OR \"smythstoys.com\" NOT (site:twitter.com)"
+        "marketplace": "Sign of the Times",
+        "query": "\"Sign of the Times\" OR @SignOfTheTimes OR #SignOfTheTimes OR \"signofthetimes.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Spink & Son",
-        "booleanQuery": "\"Spink & Son\" OR @SpinkAndSon OR #SpinkAndSon OR \"spink.com\" NOT (site:twitter.com)"
+        "marketplace": "Signet Jewelers",
+        "query": "\"Signet Jewelers\" OR @SignetJewelers OR #SignetJewelers OR \"signetjewelers.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "SSENSE",
-        "booleanQuery": "SSENSE OR @SSENSE OR #SSENSE OR \"SSENSE.com\" NOT (site:twitter.com)"
+        "marketplace": "Smyths Toys",
+        "query": "\"Smyths Toys\" OR @SmythsToys OR #SmythsToys OR \"smythstoys.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Stack's Bowers",
-        "booleanQuery": "\"Stack's Bowers\" OR @StacksBowers OR #StacksBowers OR \"stacksbowers.com\" NOT (site:twitter.com)"
+        "marketplace": "Spink & Son",
+        "query": "\"Spink & Son\" OR @SpinkAndSon OR #SpinkAndSon OR \"spink.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Stadium Goods",
-        "booleanQuery": "\"Stadium Goods\" OR @StadiumGoods OR #StadiumGoods OR \"stadiumgoods.com\" NOT (site:twitter.com)"
+        "marketplace": "SSENSE",
+        "query": "SSENSE OR @SSENSE OR #SSENSE OR \"SSENSE.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "StockX",
-        "booleanQuery": "StockX OR @StockX OR #StockX OR \"StockX.com\" NOT (site:twitter.com)"
+        "marketplace": "Stack's Bowers",
+        "query": "\"Stack's Bowers\" OR @StacksBowers OR #StacksBowers OR \"stacksbowers.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Subito",
-        "booleanQuery": "Subito OR @Subito OR #Subito OR \"subito.it\" NOT (site:twitter.com)"
+        "marketplace": "Stadium Goods",
+        "query": "\"Stadium Goods\" OR @StadiumGoods OR #StadiumGoods OR \"stadiumgoods.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "SuperATV",
-        "booleanQuery": "SuperATV OR @SuperATV OR #SuperATV OR \"superatv.com\" NOT (site:twitter.com)"
+        "marketplace": "StockX",
+        "query": "StockX OR @StockX OR #StockX OR \"StockX.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "TAASS.com",
-        "booleanQuery": "TAASS OR @TAASS OR #TAASS OR \"taass.com\" NOT (site:twitter.com)"
+        "marketplace": "Subito",
+        "query": "Subito OR @Subito OR #Subito OR \"subito.it\" NOT (site:twitter.com)"
     },
     {
-        "name": "TCGPlayer",
-        "booleanQuery": "TCGPlayer OR @TCGplayer OR #TCGPlayer OR \"tcgplayer.com\" NOT (site:twitter.com)"
+        "marketplace": "SuperATV",
+        "query": "SuperATV OR @SuperATV OR #SuperATV OR \"superatv.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Temu",
-        "booleanQuery": "Temu OR @Temu_Official OR #Temu OR \"Temu.com\" OR \"shop temu\" NOT (site:twitter.com)"
+        "marketplace": "TAASS.com",
+        "query": "TAASS OR @TAASS OR #TAASS OR \"taass.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Thalia & Hugendubel",
-        "booleanQuery": "Thalia OR Hugendubel OR @Thalia OR @Hugendubel OR #Thalia OR #Hugendubel OR \"thalia.de\" OR \"hugendubel.de\" NOT (site:twitter.com)"
+        "marketplace": "TCGPlayer",
+        "query": "TCGPlayer OR @TCGplayer OR #TCGPlayer OR \"tcgplayer.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "The 1916 Company",
-        "booleanQuery": "\"The 1916 Company\" OR @1916Company OR #1916Company OR \"1916company.com\" NOT (site:twitter.com)"
+        "marketplace": "Temu",
+        "query": "Temu OR @Temu_Official OR #Temu OR \"Temu.com\" OR \"shop temu\" NOT (site:twitter.com)"
     },
     {
-        "name": "The Entertainer",
-        "booleanQuery": "\"The Entertainer\" OR @TheEntertainer OR #TheEntertainer OR \"thetoyshop.com\" NOT (site:twitter.com)"
+        "marketplace": "Thalia & Hugendubel",
+        "query": "Thalia OR Hugendubel OR @Thalia OR @Hugendubel OR #Thalia OR #Hugendubel OR \"thalia.de\" OR \"hugendubel.de\" NOT (site:twitter.com)"
     },
     {
-        "name": "The Handbag Clinic",
-        "booleanQuery": "\"The Handbag Clinic\" OR @HandbagClinic OR #HandbagClinic OR \"thehandbagclinic.co.uk\" NOT (site:twitter.com)"
+        "marketplace": "The 1916 Company",
+        "query": "\"The 1916 Company\" OR @1916Company OR #1916Company OR \"1916company.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "The RealReal",
-        "booleanQuery": "\"The RealReal\" OR @therealreal OR #TheRealReal OR \"therealreal.com\" NOT (site:twitter.com)"
+        "marketplace": "The Entertainer",
+        "query": "\"The Entertainer\" OR @TheEntertainer OR #TheEntertainer OR \"thetoyshop.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "The Royal Mint",
-        "booleanQuery": "\"The Royal Mint\" OR @RoyalMintUK OR #RoyalMint OR \"royalmint.com\" NOT (site:twitter.com)"
+        "marketplace": "The Handbag Clinic",
+        "query": "\"The Handbag Clinic\" OR @HandbagClinic OR #HandbagClinic OR \"thehandbagclinic.co.uk\" NOT (site:twitter.com)"
     },
     {
-        "name": "Thredup",
-        "booleanQuery": "Thredup OR @thredUP OR #thredUP OR \"thredup.com\" NOT (site:twitter.com)"
+        "marketplace": "The RealReal",
+        "query": "\"The RealReal\" OR @therealreal OR #TheRealReal OR \"therealreal.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "TikTok Shop",
-        "booleanQuery": "\"TikTok Shop\" OR \"tiktok shop\" OR @TikTokShop OR #TikTokShop NOT (site:twitter.com)"
+        "marketplace": "The Royal Mint",
+        "query": "\"The Royal Mint\" OR @RoyalMintUK OR #RoyalMint OR \"royalmint.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Tire Rack",
-        "booleanQuery": "\"Tire Rack\" OR @TireRack OR #TireRack OR \"tirerack.com\" NOT (site:twitter.com)"
+        "marketplace": "Thredup",
+        "query": "Thredup OR @thredUP OR #thredUP OR \"thredup.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "TJ Maxx",
-        "booleanQuery": "\"TJ Maxx\" OR @TJMaxx OR #TJMaxx OR \"tjmaxx.com\" NOT (site:twitter.com)"
+        "marketplace": "TikTok Shop",
+        "query": "\"TikTok Shop\" OR \"tiktok shop\" OR @TikTokShop OR #TikTokShop NOT (site:twitter.com)"
     },
     {
-        "name": "TK Maxx",
-        "booleanQuery": "\"TK Maxx\" OR \"TK Max\" OR @tkmaxx OR #TKMaxx OR \"tkmaxx.com\" NOT (site:twitter.com)"
+        "marketplace": "Tire Rack",
+        "query": "\"Tire Rack\" OR @TireRack OR #TireRack OR \"tirerack.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "TrueFacet",
-        "booleanQuery": "TrueFacet OR @TrueFacet OR #TrueFacet OR \"truefacet.com\" NOT (site:twitter.com)"
+        "marketplace": "TJ Maxx",
+        "query": "\"TJ Maxx\" OR @TJMaxx OR #TJMaxx OR \"tjmaxx.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Vestiaire Collective",
-        "booleanQuery": "\"Vestiaire Collective\" OR @VestiaireC OR #VestiaireCollective OR \"vestiairecollective.com\" NOT (site:twitter.com)"
+        "marketplace": "TK Maxx",
+        "query": "\"TK Maxx\" OR \"TK Max\" OR @tkmaxx OR #TKMaxx OR \"tkmaxx.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Vinted",
-        "booleanQuery": "Vinted OR @Vinted OR #Vinted OR \"Vinted.com\" NOT (site:twitter.com)"
+        "marketplace": "TrueFacet",
+        "query": "TrueFacet OR @TrueFacet OR #TrueFacet OR \"truefacet.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Vroom",
-        "booleanQuery": "Vroom OR @Vroom OR #Vroom OR \"vroom.com\" NOT (site:twitter.com)"
+        "marketplace": "Vestiaire Collective",
+        "query": "\"Vestiaire Collective\" OR @VestiaireC OR #VestiaireCollective OR \"vestiairecollective.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Wallapop",
-        "booleanQuery": "Wallapop OR @Wallapop OR #Wallapop OR \"wallapop.com\" NOT (site:twitter.com)"
+        "marketplace": "Vinted",
+        "query": "Vinted OR @Vinted OR #Vinted OR \"Vinted.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Walmart",
-        "booleanQuery": "Walmart OR @Walmart OR #Walmart OR \"Walmart.com\" NOT (site:twitter.com)"
+        "marketplace": "Vroom",
+        "query": "Vroom OR @Vroom OR #Vroom OR \"vroom.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Watches of Switzerland",
-        "booleanQuery": "\"Watches of Switzerland\" OR @WatchesOfSwitz OR #WatchesOfSwitzerland OR \"watchesofswitzerland.co.uk\" NOT (site:twitter.com)"
+        "marketplace": "Wallapop",
+        "query": "Wallapop OR @Wallapop OR #Wallapop OR \"wallapop.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Watchfinder",
-        "booleanQuery": "Watchfinder OR @Watchfinder OR #Watchfinder OR \"watchfinder.co.uk\" NOT (site:twitter.com)"
+        "marketplace": "Walmart",
+        "query": "Walmart OR @Walmart OR #Walmart OR \"Walmart.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Wayfair",
-        "booleanQuery": "Wayfair OR @Wayfair OR #Wayfair OR \"wayfair.com\" NOT (site:twitter.com)"
+        "marketplace": "Watches of Switzerland",
+        "query": "\"Watches of Switzerland\" OR @WatchesOfSwitz OR #WatchesOfSwitzerland OR \"watchesofswitzerland.co.uk\" NOT (site:twitter.com)"
     },
     {
-        "name": "WhatNot",
-        "booleanQuery": "WhatNot OR @WhatNot OR #WhatNot OR \"What Not\" OR Whatnot NOT (site:twitter.com)"
+        "marketplace": "Watchfinder",
+        "query": "Watchfinder OR @Watchfinder OR #Watchfinder OR \"watchfinder.co.uk\" NOT (site:twitter.com)"
     },
     {
-        "name": "Wheel Pros",
-        "booleanQuery": "\"Wheel Pros\" OR @WheelPros OR #WheelPros OR \"wheelpros.com\" NOT (site:twitter.com)"
+        "marketplace": "Wayfair",
+        "query": "Wayfair OR @Wayfair OR #Wayfair OR \"wayfair.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "Zalando",
-        "booleanQuery": "Zalando OR @Zalando OR #Zalando OR \"Zalando.com\" NOT (site:twitter.com)"
+        "marketplace": "WhatNot",
+        "query": "WhatNot OR @WhatNot OR #WhatNot OR \"What Not\" OR Whatnot NOT (site:twitter.com)"
     },
     {
-        "name": "Zales",
-        "booleanQuery": "Zales OR @Zales OR #Zales OR \"zales.com\" NOT (site:twitter.com)"
+        "marketplace": "Wheel Pros",
+        "query": "\"Wheel Pros\" OR @WheelPros OR #WheelPros OR \"wheelpros.com\" NOT (site:twitter.com)"
     },
     {
-        "name": "B&Q",
-        "booleanQuery": "(( \\\"B&Q\\\" OR B&Q OR \\\"B and Q\\\" OR \\\"B + Q\\\" OR BQ OR \\\"B&Q plc\\\" OR \\\"B&Q UK\\\" OR \\\"B&Q DIY\\\" OR \\\"B&Q store\\\" OR \\\"#B&Q\\\" OR #BQDIY OR #BQHome OR \\\"#B&QProjects\\\" ) AND NOT ( (\\\"BQ\\\" NEAR/3 (\\\"before quarantine\\\" OR \\\"before q\\\" OR quarantine)) OR (\\\"B Q\\\" NEAR/3 (\\\"before quarantine\\\")) OR (BQ NEAR/5 (band OR music OR album OR DJ OR festival OR rapper OR singer OR anime OR show)) OR (BQ NEAR/5 (crypto OR coin OR token OR blockchain OR software OR database OR API OR app)) OR (\\\"B.Q.\\\" OR \\\"BQ score\\\" OR \\\"BQ test\\\" OR \\\"body quotient\\\") OR (BQ NEAR/5 (barbecue OR barbeque OR BBQ OR grill)) OR (BQ NEAR/8 (drill* OR drilling OR \\\"drill-core\\\" OR core OR \\\"core samples\\\" OR \\\"diamond drilling\\\" OR \\\"diamond core\\\" OR NQ OR HQ OR AQ OR PQ OR assay OR assays OR ore OR mineral* OR geology OR geologic* OR mining OR exploration OR TSXV OR property OR deposit OR prospect)) OR ((discount* OR coupon* OR promo* OR voucher*) NEAR/5 code*) OR (\\\"best price\\\" OR \\\"best prices\\\" OR \\\"cheap B&Q\\\" OR \\\"B&Q discount code\\\") ) NOT (site:twitter.com))"
+        "marketplace": "Zalando",
+        "query": "Zalando OR @Zalando OR #Zalando OR \"Zalando.com\" NOT (site:twitter.com)"
+    },
+    {
+        "marketplace": "Zales",
+        "query": "Zales OR @Zales OR #Zales OR \"zales.com\" NOT (site:twitter.com)"
+    },
+    {
+        "marketplace": "B&Q",
+        "query": "(( \\\"B&Q\\\" OR B&Q OR \\\"B and Q\\\" OR \\\"B + Q\\\" OR BQ OR \\\"B&Q plc\\\" OR \\\"B&Q UK\\\" OR \\\"B&Q DIY\\\" OR \\\"B&Q store\\\" OR \\\"#B&Q\\\" OR #BQDIY OR #BQHome OR \\\"#B&QProjects\\\" ) AND NOT ( (\\\"BQ\\\" NEAR/3 (\\\"before quarantine\\\" OR \\\"before q\\\" OR quarantine)) OR (\\\"B Q\\\" NEAR/3 (\\\"before quarantine\\\")) OR (BQ NEAR/5 (band OR music OR album OR DJ OR festival OR rapper OR singer OR anime OR show)) OR (BQ NEAR/5 (crypto OR coin OR token OR blockchain OR software OR database OR API OR app)) OR (\\\"B.Q.\\\" OR \\\"BQ score\\\" OR \\\"BQ test\\\" OR \\\"body quotient\\\") OR (BQ NEAR/5 (barbecue OR barbeque OR BBQ OR grill)) OR (BQ NEAR/8 (drill* OR drilling OR \\\"drill-core\\\" OR core OR \\\"core samples\\\" OR \\\"diamond drilling\\\" OR \\\"diamond core\\\" OR NQ OR HQ OR AQ OR PQ OR assay OR assays OR ore OR mineral* OR geology OR geologic* OR mining OR exploration OR TSXV OR property OR deposit OR prospect)) OR ((discount* OR coupon* OR promo* OR voucher*) NEAR/5 code*) OR (\\\"best price\\\" OR \\\"best prices\\\" OR \\\"cheap B&Q\\\" OR \\\"B&Q discount code\\\") ) NOT (site:twitter.com))"
     }, 
     {
-        "name": "Wish",
-        "booleanQuery": "(( (Wish NEAR/5 (app OR \\\"wish app\\\" OR wish.com OR \\\"Wish.com\\\" OR \\\"on wish\\\" OR \\\"from wish\\\" OR \\\"wish haul\\\" OR marketplace OR ecommerc* OR \\\"online shopping\\\" OR package* OR delivery OR shipping OR refund* OR return* OR quality OR scam* OR knockoff* OR Temu OR Shein OR AliExpress OR Amazon OR eBay)) OR \\\"Wish app\\\" OR \\\"Wish.com\\\" OR wish.com OR @WishShopping OR #WishShopping OR #WishHaul OR \\\"Wish order\\\" OR \\\"orders from Wish\\\" OR \\\"ordered on Wish\\\" OR \\\"ordered from Wish\\\" ) AND NOT ( \\\"I wish\\\" OR \\\"you wish\\\" OR \\\"they wish\\\" OR \\\"their wish\\\" OR \\\"we wish\\\" OR (\\\"make a wish\\\" OR \\\"make-a-wish\\\" OR \\\"Make-A-Wish\\\" OR makeawish) OR (Wish NEAR/5 (Disney OR \\\"Wish movie\\\" OR \\\"Wish film\\\")) OR (\\\"wish list\\\" OR \\\"wish-list\\\" OR wishlist* OR \\\"wish lists\\\" OR \\\"wishlists\\\") OR \\\"Wish You Were Here\\\" OR (Wish NEAR/3 (\\\"You Were Here\\\")) ) AND NOT (site:twitter.com) )"
+        "marketplace": "Wish",
+        "query": "(( (Wish NEAR/5 (app OR \\\"wish app\\\" OR wish.com OR \\\"Wish.com\\\" OR \\\"on wish\\\" OR \\\"from wish\\\" OR \\\"wish haul\\\" OR marketplace OR ecommerc* OR \\\"online shopping\\\" OR package* OR delivery OR shipping OR refund* OR return* OR quality OR scam* OR knockoff* OR Temu OR Shein OR AliExpress OR Amazon OR eBay)) OR \\\"Wish app\\\" OR \\\"Wish.com\\\" OR wish.com OR @WishShopping OR #WishShopping OR #WishHaul OR \\\"Wish order\\\" OR \\\"orders from Wish\\\" OR \\\"ordered on Wish\\\" OR \\\"ordered from Wish\\\" ) AND NOT ( \\\"I wish\\\" OR \\\"you wish\\\" OR \\\"they wish\\\" OR \\\"their wish\\\" OR \\\"we wish\\\" OR (\\\"make a wish\\\" OR \\\"make-a-wish\\\" OR \\\"Make-A-Wish\\\" OR makeawish) OR (Wish NEAR/5 (Disney OR \\\"Wish movie\\\" OR \\\"Wish film\\\")) OR (\\\"wish list\\\" OR \\\"wish-list\\\" OR wishlist* OR \\\"wish lists\\\" OR \\\"wishlists\\\") OR \\\"Wish You Were Here\\\" OR (Wish NEAR/3 (\\\"You Were Here\\\")) ) AND NOT (site:twitter.com) )"
     }, 
     {
-        "name": "Panini",
-        "booleanQuery": "((( (\\\"Panini\\\" NEAR/6 (sticker* OR card* OR trading OR \\\"trading card*\\\" OR collectible* OR collection* OR album OR \\\"sticker album\\\" OR packets OR packet* OR pack* OR booster* OR FIFA OR UEFA OR Euro OR \\\"World Cup\\\" OR NBA OR NFL OR MLB OR NHL OR \\\"Panini America\\\" OR \\\"Panini UK\\\" OR \\\"Panini International\\\" OR Topps OR UpperDeck OR \\\"sports cards\\\" OR \\\"sports collectibles\\\")) OR \\\"Panini America\\\" OR \\\"Panini stickers\\\" OR \\\"Panini cards\\\" OR \\\"Panini trading cards\\\" OR \\\"Panini sticker album\\\" OR \\\"Panini FIFA\\\" OR \\\"Panini World Cup\\\" OR \\\"Panini NBA\\\" OR \\\"Panini NFL\\\" OR paniniamerica.net )) AND NOT ((\\\"panini\\\" NEAR/3 (sandwich OR food OR cafe OR restaurant OR bread OR grilled OR toasted OR ciabatta)) OR (\\\"Panini\\\" NEAR/5 (\\\"Lil Nas X\\\" OR song OR track OR music OR album OR remix)) OR (\\\"panini maker\\\" OR \\\"panini press\\\" OR \\\"panini grill\\\"))AND NOT (site:twitter.com) )"
+        "marketplace": "Panini",
+        "query": "((( (\\\"Panini\\\" NEAR/6 (sticker* OR card* OR trading OR \\\"trading card*\\\" OR collectible* OR collection* OR album OR \\\"sticker album\\\" OR packets OR packet* OR pack* OR booster* OR FIFA OR UEFA OR Euro OR \\\"World Cup\\\" OR NBA OR NFL OR MLB OR NHL OR \\\"Panini America\\\" OR \\\"Panini UK\\\" OR \\\"Panini International\\\" OR Topps OR UpperDeck OR \\\"sports cards\\\" OR \\\"sports collectibles\\\")) OR \\\"Panini America\\\" OR \\\"Panini stickers\\\" OR \\\"Panini cards\\\" OR \\\"Panini trading cards\\\" OR \\\"Panini sticker album\\\" OR \\\"Panini FIFA\\\" OR \\\"Panini World Cup\\\" OR \\\"Panini NBA\\\" OR \\\"Panini NFL\\\" OR paniniamerica.net )) AND NOT ((\\\"panini\\\" NEAR/3 (sandwich OR food OR cafe OR restaurant OR bread OR grilled OR toasted OR ciabatta)) OR (\\\"Panini\\\" NEAR/5 (\\\"Lil Nas X\\\" OR song OR track OR music OR album OR remix)) OR (\\\"panini maker\\\" OR \\\"panini press\\\" OR \\\"panini grill\\\"))AND NOT (site:twitter.com) )"
     },
     {
-        "name": "Phillips",
-        "booleanQuery": "(( Philips OR \\\"Philips\\\" OR PHILIPS OR \\\"Royal Philips\\\" OR \\\"Koninklijke Philips\\\" OR \\\"Philips Healthcare\\\" OR \\\"Philips Medical\\\" OR \\\"Philips Hue\\\" OR Hue OR \\\"Philips Avent\\\" OR Avent OR \\\"Philips Sonicare\\\" OR Sonicare OR \\\"Philips Airfryer\\\" OR Airfryer OR \\\"Philips OneBlade\\\" OR OneBlade OR \\\"Philips TV\\\" OR \\\"Philips OLED\\\" OR \\\"Philips monitor*\\\" OR \\\"Philips headphones\\\" OR \\\"Philips shaver*\\\" OR philips.com OR \\\"philips.com\\\" OR @Philips OR @PhilipsHue OR @PhilipsAvent OR @PhilipsSonicare OR (Phillips NEAR/4 (Philips OR Hue OR Avent OR Sonicare OR Airfryer OR OneBlade OR tv OR OLED OR monitor* OR headphone* OR shaver* OR toothbrush* OR healthcare OR medical OR ultrasound OR MRI OR CT OR appliance* OR kitchen* OR vacuum* OR blender* OR coffee OR espresso)) ) AND NOT ( \\\"Phillips 66\\\" OR \\\"Phillips66\\\" OR (\\\"Phillips\\\" NEAR/3 (screw* OR screwdriver* OR \\\"head screw\\\" OR crosshead OR PH1 OR PH2)) OR (\\\"Phillips\\\" NEAR/4 (curve OR \\\"Phillips curve\\\")) OR (\\\"Phillips\\\" NEAR/4 (academy OR exeter OR \\\"Phillips Academy\\\" OR \\\"Phillips Exeter\\\")) OR \\\"The Phillips Collection\\\" OR \\\"Phillips Collection\\\" OR \\\"Homer G. Phillips\\\" OR \\\"Homer G Phillips\\\" OR (Phillips NEAR/3 (Collection OR Museum OR Hospital)) ) AND NOT (site:twitter.com) )"
+        "marketplace": "Phillips",
+        "query": "(( Philips OR \\\"Philips\\\" OR PHILIPS OR \\\"Royal Philips\\\" OR \\\"Koninklijke Philips\\\" OR \\\"Philips Healthcare\\\" OR \\\"Philips Medical\\\" OR \\\"Philips Hue\\\" OR Hue OR \\\"Philips Avent\\\" OR Avent OR \\\"Philips Sonicare\\\" OR Sonicare OR \\\"Philips Airfryer\\\" OR Airfryer OR \\\"Philips OneBlade\\\" OR OneBlade OR \\\"Philips TV\\\" OR \\\"Philips OLED\\\" OR \\\"Philips monitor*\\\" OR \\\"Philips headphones\\\" OR \\\"Philips shaver*\\\" OR philips.com OR \\\"philips.com\\\" OR @Philips OR @PhilipsHue OR @PhilipsAvent OR @PhilipsSonicare OR (Phillips NEAR/4 (Philips OR Hue OR Avent OR Sonicare OR Airfryer OR OneBlade OR tv OR OLED OR monitor* OR headphone* OR shaver* OR toothbrush* OR healthcare OR medical OR ultrasound OR MRI OR CT OR appliance* OR kitchen* OR vacuum* OR blender* OR coffee OR espresso)) ) AND NOT ( \\\"Phillips 66\\\" OR \\\"Phillips66\\\" OR (\\\"Phillips\\\" NEAR/3 (screw* OR screwdriver* OR \\\"head screw\\\" OR crosshead OR PH1 OR PH2)) OR (\\\"Phillips\\\" NEAR/4 (curve OR \\\"Phillips curve\\\")) OR (\\\"Phillips\\\" NEAR/4 (academy OR exeter OR \\\"Phillips Academy\\\" OR \\\"Phillips Exeter\\\")) OR \\\"The Phillips Collection\\\" OR \\\"Phillips Collection\\\" OR \\\"Homer G. Phillips\\\" OR \\\"Homer G Phillips\\\" OR (Phillips NEAR/3 (Collection OR Museum OR Hospital)) ) AND NOT (site:twitter.com) )"
     }
 ]
  
