@@ -1,5 +1,5 @@
 x-classification-agent-common: &classification-agent-common
-  image: registry.stopstaringatme.org/insights-genie/classification-agent:build
+  image: registry.stopstaringatme.org/insights-genie/classification-agent:v1.11.3
   volumes:
     - ./config.yaml:/opt/genie-flow-agent/config.yaml
     - ./template-override/json_llm/meta.yaml:/opt/genie-flow-agent/classification_agent/templates/json_llm/meta.yaml:ro
@@ -66,11 +66,13 @@ services:
 
   classification_agent_worker_tagging:
     <<: *classification-agent-common
-    entrypoint: [".venv/bin/celery", "--app", "main.celery_app", "worker", "--hostname=worker-tagging@%h", "--concurrency=${TAGGING_WORKER_CONCURRENCY:-2}", "-Q", "tagging"]
+    entrypoint: [".venv/bin/celery", "--app", "main.celery_app", "worker", "--hostname=worker-tagging@%h", "--concurrency=${TAGGING_WORKER_CONCURRENCY:-2}", "--prefetch-multiplier=1", "-Q", "tagging"]
+    deploy:
+      replicas: ${TAGGING_WORKER_REPLICAS:-1}
 
   classification_agent_worker_embedding:
     <<: *classification-agent-common
-    entrypoint: [".venv/bin/celery", "--app", "main.celery_app", "worker", "--hostname=worker-embedding@%h", "--concurrency=${EMBEDDING_WORKER_CONCURRENCY:-1}", "-Q", "embedding"]
+    entrypoint: [".venv/bin/celery", "--app", "main.celery_app", "worker", "--hostname=worker-embedding@%h", "--concurrency=${EMBEDDING_WORKER_CONCURRENCY:-1}", "--prefetch-multiplier=1", "-Q", "embedding"]
 
 networks:
   pulse-net:

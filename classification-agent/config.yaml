@@ -4,18 +4,21 @@ persistence:
     host: redis
     port: 6379
     db: 1
+    max_connections: 600
     object_compression: true
     expiration_seconds: 86400
   lock_store:
     host: redis
     port: 6379
     db: 2
-    expiration_seconds: 120
+    max_connections: 600
+    expiration_seconds: 1200
   progress_store:
     host: redis
     port: 6379
     db: 3
-    expiration_seconds: 120
+    max_connections: 600
+    expiration_seconds: 1200
 celery:
   broker: redis://redis:6379
   backend: redis://redis:6379
@@ -26,7 +29,7 @@ api:
   root_path: /api/v1
 genie_environment:
   template_root_path: .
-  pool_size: 1
+  pool_size: 42
 invokers:
 cors:
   allow_origins:
