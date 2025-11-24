@@ -221,7 +221,6 @@ def pipeline(
         for extracted_batch in extracted_batches:
             # submit tagging jobs
             tagged_batch_future = tag_posts.submit(
-                out_path=out_path,
                 config_file_hash=config_file_hash,
                 posts_file=extracted_batch,
                 tagging_cluster_weights=tagging_cluster_weights,
