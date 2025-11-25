@@ -152,7 +152,7 @@ def query_and_tag(
     extracted_batches_futures: List[PrefectFuture[List[Path]]] = []
     for i, query_definition in enumerate(query_definitions):
         extracted_batches_future = extract_query.submit(
-            f"Query '{query_definition.marketplace}' for {run_date.isoformat()}",
+            f"Query '{query_definition.unique_query_name}' for {run_date.isoformat()}",
             out_path=output_dir,
             config_file_hash=config_file_hash,
             query_definition=query_definition,
@@ -160,6 +160,8 @@ def query_and_tag(
             end_date=run_date + datetime.timedelta(days=1),
         )
         extracted_batches_futures.append(extracted_batches_future)
+
+        # prevent overwhelming the infrastructure
         if i % 50 == 0:
             time.sleep(1)
 
@@ -193,6 +195,7 @@ def query_and_tag(
             ingested_batch_future = ingest_tagged_posts.submit(tagged_batch_future, extracted_batch)
             ingested_batch_futures.append(ingested_batch_future)
 
+            # prevent overwhelming the infrastructure
             if i % 20 == 0:
                 time.sleep(1)
 
@@ -263,6 +266,7 @@ def pipeline(
             embedding_cluster_weights=embedding_cluster_weights,
         )
         all_ingested_batches.extend(ingested_batches)
+        run_date -= datetime.timedelta(days=1)
 
     embedding_servers = embedding_cluster.result()
     tagging_servers = tagging_cluster.result()
