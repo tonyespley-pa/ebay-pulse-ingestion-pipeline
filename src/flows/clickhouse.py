@@ -67,13 +67,14 @@ def persist_to_clickhouse_from_google(
         chunked_documents.chunked_documents,
         clickhouse_columns,
     )
-    persist_into_clickhouse(data, clickhouse_columns)
+    query_summary = persist_into_clickhouse(data, clickhouse_columns)
     persisting_summary = DatabaseInsertSummary(
         source_file=blob_name,
-        nr_rows=len(data),
+        nr_rows=query_summary.written_rows,
         duration_seconds=(
             datetime.datetime.now(datetime.timezone.utc) - start_time
         ).total_seconds(),
+        summary=query_summary.summary,
     )
     logger.info(
         "Persisting {nr_rows} rows from '{source_file}' "
