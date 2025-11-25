@@ -152,7 +152,8 @@ def query_and_tag(
     extracted_batches_futures: List[PrefectFuture[List[Path]]] = []
     for i, query_definition in enumerate(query_definitions):
         extracted_batches_future = extract_query.submit(
-            f"Query '{query_definition.unique_query_name}' for {run_date.isoformat()}",
+            f"Query '{query_definition.unique_query_name}'"
+            f" for {run_date.date().isoformat()}",
             out_path=output_dir,
             config_file_hash=config_file_hash,
             query_definition=query_definition,
