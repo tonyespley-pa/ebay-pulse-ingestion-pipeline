@@ -136,6 +136,82 @@ def read_query_configs(
     return config_file_hash, query_definitions
 
 
+def query_and_tag(
+    run_date: datetime.datetime,
+    output_dir: Path,
+    query_definitions: List[QueryDefinition],
+    config_file_hash: str,
+    tagging_cluster_weights,
+    embedding_cluster_weights,
+) -> List[IngestionSummary]:
+    logger.info(
+        "Submitting queries for {run_date}, storing at {output_dir}",
+        run_date=run_date,
+        output_dir=output_dir,
+    )
+    extracted_batches_futures: List[PrefectFuture[List[Path]]] = []
+    for i, query_definition in enumerate(query_definitions):
+        extracted_batches_future = extract_query.submit(
+            f"Query '{query_definition.unique_query_name}'"
+            f" for {run_date.date().isoformat()}",
+            out_path=output_dir,
+            config_file_hash=config_file_hash,
+            query_definition=query_definition,
+            start_date=run_date,
+            end_date=run_date + datetime.timedelta(days=1),
+        )
+        extracted_batches_futures.append(extracted_batches_future)
+
+        # prevent overwhelming the infrastructure
+        if i % 50 == 0:
+            time.sleep(1)
+
+    # Tag and ingest
+    ingested_batch_futures: List[PrefectFuture[IngestionSummary]] = []
+    tagged_batch_futures: List[PrefectFuture[Path]] = []
+    ingested_batches: List[IngestionSummary] = []
+    for extracted_batches_future in as_completed(extracted_batches_futures):
+        try:
+            extracted_batches = extracted_batches_future.result()
+        except Exception:
+            logger.error("Failed to extract batches; ignoring")
+            continue
+
+        logger.debug(
+            "Starting tagging for files: {extracted_batches_files}",
+            extracted_batches_files=", ".join(str(file) for file in extracted_batches),
+        )
+
+        for i, extracted_batch in enumerate(extracted_batches):
+            # submit tagging jobs
+            tagged_batch_future = tag_posts.submit(
+                config_file_hash=config_file_hash,
+                posts_file=extracted_batch,
+                tagging_cluster_weights=tagging_cluster_weights,
+                embedding_cluster_weights=embedding_cluster_weights,
+            )
+            tagged_batch_futures.append(tagged_batch_future)
+
+            # submit ingestion jobs
+            ingested_batch_future = ingest_tagged_posts.submit(tagged_batch_future, extracted_batch)
+            ingested_batch_futures.append(ingested_batch_future)
+
+            # prevent overwhelming the infrastructure
+            if i % 20 == 0:
+                time.sleep(1)
+
+    for ingested_batch_future in as_completed(ingested_batch_futures):
+        try:
+            ingested_batch = ingested_batch_future.result()
+        except Exception:
+            logger.error("Failed to ingest batch; ignoring")
+            continue
+
+        ingested_batches.append(ingested_batch)
+
+    return ingested_batches
+
+
 @flow(task_runner=ConcurrentTaskRunner())
 def pipeline(
     config_filepath: Path,
@@ -172,81 +248,26 @@ def pipeline(
     )
     embedding_cluster_weights = configure_embedding_backend.submit(embedding_cluster)
 
-    with open(config_filepath) as f:
-        file_content = f.read()
-
     config_file_hash, query_definitions = read_query_configs(config_filepath, start_date)
 
     # Extract batches from the Brandwatch queries
     clear_queries.fn()
 
-    extracted_batches_futures: List[PrefectFuture[List[Path]]] = []
+    all_ingested_batches: List[IngestionSummary] = []
     run_date = end_date - datetime.timedelta(days=1)
     while run_date >= start_date:
         out_path_date = out_path.joinpath(run_date.date().isoformat())
         out_path_date.mkdir(exist_ok=False)
-
-        logger.info(
-            "Submitting queries for {run_date}, storing at {out_path_date}",
+        ingested_batches = query_and_tag(
             run_date=run_date,
-            out_path_date=out_path_date,
+            output_dir=out_path_date,
+            config_file_hash=config_file_hash,
+            query_definitions=query_definitions,
+            tagging_cluster_weights=tagging_cluster_weights,
+            embedding_cluster_weights=embedding_cluster_weights,
         )
-        for i, query_definition in enumerate(query_definitions):
-            extracted_batches_future = extract_query.submit(
-                f"Query '{query_definition.marketplace}' for {run_date.isoformat()}",
-                out_path=out_path_date,
-                config_file_hash=config_file_hash,
-                query_definition=query_definition,
-                start_date=run_date,
-                end_date=run_date + datetime.timedelta(days=1),
-            )
-            extracted_batches_futures.append(extracted_batches_future)
-            if i % 50 == 0:
-                time.sleep(1)
-
+        all_ingested_batches.extend(ingested_batches)
         run_date -= datetime.timedelta(days=1)
-
-    # Tag and ingest
-    ingested_batch_futures: List[PrefectFuture[IngestionSummary]] = []
-    tagged_batch_futures: List[PrefectFuture[Path]] = []
-    ingested_batches: List[IngestionSummary] = []
-    for extracted_batches_future in as_completed(extracted_batches_futures):
-        try:
-            extracted_batches = extracted_batches_future.result()
-        except Exception:
-            logger.error("Failed to extract batches; ignoring")
-            continue
-
-        logger.debug(
-            "Starting tagging for files: {extracted_batches_files}",
-            extracted_batches_files=", ".join(str(file) for file in extracted_batches),
-        )
-
-        for i, extracted_batch in enumerate(extracted_batches):
-            # submit tagging jobs
-            tagged_batch_future = tag_posts.submit(
-                config_file_hash=config_file_hash,
-                posts_file=extracted_batch,
-                tagging_cluster_weights=tagging_cluster_weights,
-                embedding_cluster_weights=embedding_cluster_weights,
-            )
-            tagged_batch_futures.append(tagged_batch_future)
-
-            # submit ingestion jobs
-            ingested_batch_future = ingest_tagged_posts.submit(tagged_batch_future, extracted_batch)
-            ingested_batch_futures.append(ingested_batch_future)
-
-            if i % 20 == 0:
-                time.sleep(1)
-
-    for ingested_batch_future in as_completed(ingested_batch_futures):
-        try:
-            ingested_batch = ingested_batch_future.result()
-        except Exception:
-            logger.error("Failed to ingest batch; ignoring")
-            continue
-
-        ingested_batches.append(ingested_batch)
 
     embedding_servers = embedding_cluster.result()
     tagging_servers = tagging_cluster.result()
@@ -256,7 +277,7 @@ def pipeline(
     remove_tagging_backend.submit(tagging_servers).result()
     teardown_processing_cluster.submit(tagging_servers).result()
 
-    return ingested_batches
+    return all_ingested_batches
 
 
 if __name__ == "__main__":# in main
