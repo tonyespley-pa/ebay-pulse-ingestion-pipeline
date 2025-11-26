@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 
 class ProgramParameters(BaseModel):
     query_only: bool = Field(description="only download the queries")
+    tag_ingest_only: bool = Field(description="only tag and ingest downloaded queries")
     from_date: datetime.datetime = Field(description="start date of the query")
     to_date: datetime.datetime = Field(description="end date of the query")
     query_definition_path: Path = Field(description="path to query definitions")
@@ -35,6 +36,12 @@ Examples:
         "--query-only",
         action="store_true",
         help="Indicates to only run the query part, not tagging and ingesting",
+    )
+
+    parser.add_argument(
+        "--tag-ingest-only",
+        action="store_true",
+        help="Indicates to only run the tagging and ingestion part, not query",
     )
 
     parser.add_argument(
@@ -123,6 +130,11 @@ Examples:
     if to_date - from_date < datetime.timedelta(days=1):
         parser.error(
             f"from date and to date must be at least one day apart"
+        )
+
+    if parsed_args.query_only and parsed_args.tag_ingest_only:
+        parser.error(
+            "--query_only and --tag_ingest_only cannot be combined"
         )
 
     return ProgramParameters(

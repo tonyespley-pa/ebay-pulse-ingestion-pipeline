@@ -4,7 +4,7 @@ import json
 import time
 from pathlib import Path
 import sys
-from typing import List, Tuple
+from typing import List, Tuple, Dict
 
 from loguru import logger
 from prefect import flow
@@ -46,14 +46,59 @@ def read_query_configs(
     return config_file_hash, query_definitions
 
 
-def query_and_tag(
+def start_vast_clusters(
+    vast_filters_path: Path,
+) -> tuple[PrefectFuture[Dict], PrefectFuture[Dict]]:
+    with open(vast_filters_path) as f:
+        vast_filters = json.load(f)
+
+    tagging_cluster = start_processing_cluster.submit(
+        "tagging",
+        vast_filters["tagging"],
+        settings.NR_TAGGING_GPUS,
+        settings.TAGGER_IMAGE,
+        "Tagging",
+    )
+    tagging_cluster_weights = configure_tagging_backend.submit(tagging_cluster)
+
+    embedding_cluster = start_processing_cluster.submit(
+        "embedding",
+        vast_filters["embedding"],
+        settings.NR_EMBEDDING_GPUS,
+        settings.EMBEDDER_IMAGE,
+        "Embedding",
+    )
+    embedding_cluster_weights = configure_embedding_backend.submit(embedding_cluster)
+
+    return tagging_cluster_weights, embedding_cluster_weights
+
+
+def teardown_vast_clusters(
+        tagging_cluster: PrefectFuture[Dict],
+        embedding_cluster: PrefectFuture[Dict],
+):
+    embedding_servers = embedding_cluster.result()
+    tagging_servers = tagging_cluster.result()
+
+    remove_embedding_backend.submit(embedding_servers).result()
+    teardown_processing_cluster.submit(embedding_servers).result()
+    remove_tagging_backend.submit(tagging_servers).result()
+    teardown_processing_cluster.submit(tagging_servers).result()
+
+
+def submit_day_queries(
     run_date: datetime.datetime,
     output_dir: Path,
     query_definitions: List[QueryDefinition],
     config_file_hash: str,
-    tagging_cluster_weights,
-    embedding_cluster_weights,
-) -> List[IngestionSummary]:
+) -> List[PrefectFuture[List[Path]]]:
+    """
+    Submit queries for all the query definitions given, for the given run_date.
+    Batched data will be stored into the given output_dir with the prefix "posts".
+
+    Returns a list of PrefectFuture[List[Path]] as futures for where the query
+    batches data will be stored.
+    """
     logger.info(
         "Submitting queries for {run_date}, storing at {output_dir}",
         run_date=run_date,
@@ -71,15 +116,21 @@ def query_and_tag(
             end_date=run_date + datetime.timedelta(days=1),
         )
         extracted_batches_futures.append(extracted_batches_future)
-
         # prevent overwhelming the infrastructure
         if i % 50 == 0:
             time.sleep(1)
 
-    # Tag and ingest
+    return extracted_batches_futures
+
+
+def submit_tag_and_ingest(
+    extracted_batches_futures: List[PrefectFuture[List[Path]]],
+    tagging_cluster,
+    embedding_cluster,
+) -> List[PrefectFuture[IngestionSummary]]:
     ingested_batch_futures: List[PrefectFuture[IngestionSummary]] = []
     tagged_batch_futures: List[PrefectFuture[Path]] = []
-    ingested_batches: List[IngestionSummary] = []
+
     for extracted_batches_future in as_completed(extracted_batches_futures):
         try:
             extracted_batches = extracted_batches_future.result()
@@ -95,21 +146,30 @@ def query_and_tag(
         for i, extracted_batch in enumerate(extracted_batches):
             # submit tagging jobs
             tagged_batch_future = tag_posts.submit(
-                config_file_hash=config_file_hash,
                 posts_file=extracted_batch,
-                tagging_cluster_weights=tagging_cluster_weights,
-                embedding_cluster_weights=embedding_cluster_weights,
+                tagging_cluster_weights=tagging_cluster,
+                embedding_cluster_weights=embedding_cluster,
             )
             tagged_batch_futures.append(tagged_batch_future)
 
             # submit ingestion jobs
-            ingested_batch_future = ingest_tagged_posts.submit(tagged_batch_future, extracted_batch)
+            ingested_batch_future = ingest_tagged_posts.submit(
+                tagged_batch_future,
+                extracted_batch,
+            )
             ingested_batch_futures.append(ingested_batch_future)
 
             # prevent overwhelming the infrastructure
             if i % 20 == 0:
                 time.sleep(1)
 
+    return ingested_batch_futures
+
+
+def wait_for_ingested_batched(
+    ingested_batch_futures: List[PrefectFuture[IngestionSummary]]
+) -> List[IngestionSummary]:
+    ingested_batches: List[IngestionSummary] = []
     for ingested_batch_future in as_completed(ingested_batch_futures):
         try:
             ingested_batch = ingested_batch_future.result()
@@ -122,6 +182,38 @@ def query_and_tag(
     return ingested_batches
 
 
+def query_and_tag(
+    run_date: datetime.datetime,
+    output_dir: Path,
+    query_definitions: List[QueryDefinition],
+    config_file_hash: str,
+    tagging_cluster_weights,
+    embedding_cluster_weights,
+) -> List[IngestionSummary]:
+    logger.info(
+        "Submitting queries for {run_date}, storing at {output_dir}",
+        run_date=run_date,
+        output_dir=output_dir,
+    )
+    extracted_batches_futures = submit_day_queries(
+        run_date,
+        output_dir,
+        query_definitions,
+        config_file_hash,
+    )
+
+
+    # Tag and ingest
+    ingested_batch_futures = submit_tag_and_ingest(
+        config_file_hash,
+        extracted_batches_futures,
+        tagging_cluster_weights,
+        embedding_cluster_weights,
+    )
+
+    return wait_for_ingested_batched(ingested_batch_futures)
+
+
 @flow(task_runner=ConcurrentTaskRunner())
 def query_pipeline(
     config_filepath: Path,
@@ -129,6 +221,17 @@ def query_pipeline(
     start_date: datetime.datetime,
     end_date: datetime.datetime,
 ) -> List[Path]:
+    """
+    This flow takes in a path to a query definition file, a start and end date and
+    an output directory path. It then iterates over the query definitions, creates
+    a directory for each of these and starts pulling in that query into that directory
+    for all the posts between start_date (inclusive) and end_date (exclusive).
+
+    The end result is a set of directories, each with the unique name of a query
+    definition, with batches of downloaded posts inside it.
+
+    The pipeline returns a list of file paths of the downloaded queries.
+    """
     logger.info(
         "Starting QUERY PIPELINE reading from {config_filepath} "
         "between {start_date} and {end_date}",
@@ -179,12 +282,71 @@ def query_pipeline(
 
 
 @flow(task_runner=ConcurrentTaskRunner())
+def tag_ingest_pipeline(
+    in_path: Path,
+    start_date: datetime.datetime,
+    end_date: datetime.datetime,
+) -> List[IngestionSummary]:
+    """
+    This pipeline reads posts from directories in the given in_path directory. It
+    expects these directories to have the ISO name of a date and contain posts for
+    different marketplaces that are published on that date.
+
+    These posts are then tagged and ingested. The resulting tagged ChunkedDocuments
+    are stored next to their source file, with the prefix 'tagged'. Ingestion is done
+    into Clickhouse, Weaviate and the Google Bucket. Also, the raw posts files are
+    stored into that Google Bucket.
+
+    This function returns a list of IngestionSummary objects, one for each batch.
+    """
+    logger.info(
+        "Starting TAG INGEST PIPELINE reading from {in_path} "
+        "between {from_date} and {to_date}",
+        in_path=in_path,
+        from_date=start_date,
+        to_date=end_date,
+    )
+    tagging_cluster, embedding_cluster = start_processing_cluster(Path("vast-filters.json"))
+
+    all_ingested_batches: List[IngestionSummary] = []
+
+    ingested_batch_futures: List[PrefectFuture[IngestionSummary]]
+
+    run_date = end_date - datetime.timedelta(days=1)
+    while run_date >= start_date:
+        source_path = in_path.joinpath(run_date.isoformat())
+        for file in source_path.glob("*.json.zst"):
+            if not file.is_file():
+                continue
+            ingested_batch_future =
+
+
+
+@flow(task_runner=ConcurrentTaskRunner())
 def query_tag_ingest_pipeline(
     config_filepath: Path,
     out_path: Path,
     start_date: datetime.datetime,
     end_date: datetime.datetime,
 ) -> List[IngestionSummary]:
+    """
+    This flow expects a path to a query definition file, a start and end date and
+    a directory to store data into. It then iterates over the days between start
+    date (including) and end date (excluding). For every day, it will create a
+    directory inside the output path, with the date of that day. Then, for each of
+    these days, it will download the queries from the query definition file, and
+    store them in that day's directory as posts.
+
+    These files are also passed into the tagging and ingestion pipeline. Tagging
+    will produce tagging files (next to their original posts files) that will
+    have the ChunkedDocuments with meta-data and embeddings.
+
+    Finally, these Chunked Documents are ingested into Clickhouse, Weaviate and
+    stored into a Google bucket. Also, the raw posts files are stored into that
+    Google bucket.
+
+    The pipeline returns a list of IngestionSummary objects.
+    """
     logger.info(
         "Starting pipeline reading from {config_filepath} "
         "between {start_date} and {end_date}",
@@ -193,27 +355,7 @@ def query_tag_ingest_pipeline(
         end_date=end_date,
     )
 
-    with open("vast-filters.json") as f:
-        vast_filters = json.load(f)
-
-    tagging_cluster = start_processing_cluster.submit(
-        "tagging",
-        vast_filters["tagging"],
-        settings.NR_TAGGING_GPUS,
-        settings.TAGGER_IMAGE,
-        "Tagging",
-    )
-    tagging_cluster_weights = configure_tagging_backend.submit(tagging_cluster)
-
-    embedding_cluster = start_processing_cluster.submit(
-        "embedding",
-        vast_filters["embedding"],
-        settings.NR_EMBEDDING_GPUS,
-        settings.EMBEDDER_IMAGE,
-        "Embedding",
-    )
-    embedding_cluster_weights = configure_embedding_backend.submit(embedding_cluster)
-
+    tagging_cluster, embedding_cluster = start_processing_cluster(Path("vast-filters.json"))
     config_file_hash, query_definitions = read_query_configs(config_filepath, start_date)
 
     # Extract batches from the Brandwatch queries
@@ -229,19 +371,13 @@ def query_tag_ingest_pipeline(
             output_dir=out_path_date,
             config_file_hash=config_file_hash,
             query_definitions=query_definitions,
-            tagging_cluster_weights=tagging_cluster_weights,
-            embedding_cluster_weights=embedding_cluster_weights,
+            tagging_cluster_weights=tagging_cluster,
+            embedding_cluster_weights=embedding_cluster,
         )
         all_ingested_batches.extend(ingested_batches)
         run_date -= datetime.timedelta(days=1)
 
-    embedding_servers = embedding_cluster.result()
-    tagging_servers = tagging_cluster.result()
-    
-    remove_embedding_backend.submit(embedding_servers).result()
-    teardown_processing_cluster.submit(embedding_servers).result()
-    remove_tagging_backend.submit(tagging_servers).result()
-    teardown_processing_cluster.submit(tagging_servers).result()
+    teardown_vast_clusters(tagging_cluster, embedding_cluster)
 
     return all_ingested_batches
 
