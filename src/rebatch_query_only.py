@@ -79,7 +79,11 @@ def transform(
     with Pool(concurrency) as p:
         new_path_lists = p.map(rebatch, input_files(source))
 
-    return [new_path for new_path in new_paths for new_paths in new_path_lists]
+    return [
+        new_path
+        for new_paths_list in new_path_lists
+        for new_path in new_paths_list
+    ]
 
 
 if __name__ == '__main__':
