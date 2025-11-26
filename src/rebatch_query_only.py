@@ -40,7 +40,7 @@ def write_new_batches(
         dated_batches[post.publication_timestamp.date()].append(post)
 
     # save posts to new files in directories called after publication date
-    new_batch_nr = 1000 + 1000 * post_batch.batch_nr
+    new_batch_nr = 100000 + 100000 * post_batch.batch_nr
     for run_date in sorted(dated_batches.keys()):
         target_dir = destination.joinpath(run_date.isoformat())
         target_dir.mkdir(parents=True, exist_ok=True)

@@ -22,7 +22,7 @@ def _create_filepath(
     filename = (
         f"{prefix}-{query_config_file_hash}-"
         f"{query_definition.unique_query_name}-"
-        f"{batch_number:03}.json"
+        f"{batch_number:05}.json"
     )
     return path / filename
 
