@@ -241,11 +241,9 @@ def query_pipeline(
     # Extract batches from the Brandwatch queries
     clear_queries.fn()
 
-    download_path = out_path.joinpath("query_only")
-
     extracted_batches_futures: List[PrefectFuture[List[Path]]] = []
     for i, query_definition in enumerate(query_definitions):
-        query_definition_path = download_path.joinpath(query_definition.unique_query_name)
+        query_definition_path = out_path.joinpath(query_definition.unique_query_name)
         query_definition_path.mkdir(parents=True, exist_ok=False)
         extracted_batches_future = extract_query.submit(
             f"DOWNLOAD QUERY '{query_definition.unique_query_name}'"
@@ -354,7 +352,7 @@ if __name__ == "__main__":# in main
     if query_only:
         post_paths = query_pipeline(
             Path("query_list_all.json"),
-            Path("output"),
+            Path("query_only"),
             from_date,
             to_date,
         )
