@@ -61,7 +61,7 @@ def extract_query(
         )
         try:
             retriever.delete_query()
-        except Exception
+        except Exception:
             pass
         raise e
 

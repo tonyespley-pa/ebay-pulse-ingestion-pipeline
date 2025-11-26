@@ -146,14 +146,18 @@ def query_pipeline(
     for i, query_definition in enumerate(query_definitions):
         query_definition_path = out_path.joinpath(query_definition.unique_query_name)
         query_definition_path.mkdir(parents=True, exist_ok=False)
-        extracted_batches_future = extract_query.submit(
-            f"DOWNLOAD QUERY '{query_definition.unique_query_name}'"
-            f" {start_date.date().isoformat()} - {end_date.date().isoformat()}",
-            out_path=query_definition_path,
-            config_file_hash=config_file_hash,
-            query_definition=query_definition,
-            start_date=start_date,
-            end_date=end_date,
+        extracted_batches_future = (
+            extract_query
+            .with_options(retries=3, retry_delay_seconds=15)
+            .submit(
+                f"DOWNLOAD QUERY '{query_definition.unique_query_name}'"
+                f" {start_date.date().isoformat()} - {end_date.date().isoformat()}",
+                out_path=query_definition_path,
+                config_file_hash=config_file_hash,
+                query_definition=query_definition,
+                start_date=start_date,
+                end_date=end_date,
+            )
         )
         extracted_batches_futures.append(extracted_batches_future)
 
