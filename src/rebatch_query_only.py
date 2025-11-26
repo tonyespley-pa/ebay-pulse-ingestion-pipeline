@@ -100,7 +100,7 @@ if __name__ == '__main__':
         "--batch-size",
         type=int,
         default=200,
-        help="new batch size for transformed files",
+        help="new batch size for transformed files, defaults to 200",
     )
     parser.add_argument(
         "--concurrency",
