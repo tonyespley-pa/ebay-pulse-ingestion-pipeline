@@ -1,14 +1,11 @@
-import argparse
 import datetime
 import hashlib
 import json
 import time
-from enum import Enum
 from pathlib import Path
 import sys
-from typing import List, Dict, Optional, Tuple, Sequence
+from typing import List, Tuple
 
-import pytimeparse
 from loguru import logger
 from prefect import flow
 from prefect.futures import as_completed, PrefectFuture
@@ -25,104 +22,8 @@ from flows.ingest import extract_query, ingest_tagged_posts
 from flows.tag import tag_posts
 from flows.vast import start_processing_cluster, teardown_processing_cluster
 from models import QueryDefinition, IngestionSummary
+from params import parse_params
 from settings import settings
-
-
-def parse_date_args(args: Sequence[str]) -> Tuple[bool, datetime.datetime, datetime.datetime]:
-    """Parse and validate date range command-line arguments."""
-    parser = argparse.ArgumentParser(
-        description="Process data within a date range.",
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog="""
-Examples:
-  %(prog)s --since "2 weeks"
-  %(prog)s --query_only --since "2 weeks"
-  %(prog)s --since "3 days"
-  %(prog)s --from 2024-01-01
-  %(prog)s --from 2024-01-01 --to 2024-01-31
-  %(prog)s --query_only --from 2024-01-01 --to 2024-01-31
-        """
-    )
-
-    parser.add_argument(
-        "--query_only",
-        action="store_true",
-        help="Indicates to only run the query part, not tagging and ingesting",
-    )
-
-    parser.add_argument(
-        '--since',
-        type=str,
-        help='Time period before today (e.g., "2 weeks", "3 days", "1 month"). '
-             'Cannot be combined with --from or --to.'
-    )
-
-    parser.add_argument(
-        '--from',
-        dest='from_date',
-        type=str,
-        help='Start date in YYYY-MM-DD format. If specified without --to, '
-             'end date defaults to today.'
-    )
-
-    parser.add_argument(
-        '--to',
-        dest='to_date',
-        type=str,
-        help='End date in YYYY-MM-DD format. Requires --from to be specified.'
-    )
-
-    parsed_args = parser.parse_args(args)
-
-    if not any([parsed_args.since, parsed_args.from_date]):
-        parser.error("You must specify either --since or --from")
-
-    if parsed_args.since and (parsed_args.from_date or parsed_args.to_date):
-        parser.error("--since cannot be combined with --from or --to")
-
-    if parsed_args.to_date and not parsed_args.from_date:
-        parser.error("--to requires --from to be specified")
-
-    today = datetime.datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
-
-    from_date: datetime.datetime
-    to_date: datetime.datetime
-
-    if parsed_args.since:
-        seconds = pytimeparse.parse(parsed_args.since)
-        if seconds is None:
-            parser.error(f"Invalid time format for --since: '{parsed_args.since}'")
-
-        from_date = today - datetime.timedelta(seconds=seconds)
-        to_date = today
-
-    elif parsed_args.from_date:
-        try:
-            from_date = datetime.datetime.strptime(parsed_args.from_date, '%Y-%m-%d')
-        except ValueError:
-            parser.error(f"Invalid date format for --from: '{parsed_args.from_date}'. Use YYYY-MM-DD")
-
-        if parsed_args.to_date:
-            try:
-                to_date = datetime.datetime.strptime(parsed_args.to_date, '%Y-%m-%d')
-            except ValueError:
-                parser.error(f"Invalid date format for --to: '{parsed_args.to_date}'. Use YYYY-MM-DD")
-        else:
-            to_date = today
-    else:
-        # This should never happen due to validation above, but satisfies type checker
-        raise ValueError("Invalid argument combination")
-
-    if from_date > to_date:
-        parser.error(
-            f"--from date ({from_date.date()}) must be before --to date ({to_date.date()})")
-
-    if to_date - from_date < datetime.timedelta(days=1):
-        parser.error(
-            f"from date and to date must be at least one day apart"
-        )
-
-    return parsed_args.query_only, from_date, to_date
 
 
 def read_query_configs(
@@ -342,33 +243,38 @@ def query_tag_ingest_pipeline(
 
 
 if __name__ == "__main__":# in main
-    query_only, from_date, to_date = parse_date_args(sys.argv[1:])
+    prog_pars = parse_params(sys.argv[1:])
 
     logger.info(
         "Starting a data ingestion pipeline between {from_date} to {to_date}",
-        from_date=from_date.isoformat(),
-        to_date=to_date.isoformat(),
+        from_date=prog_pars.from_date.isoformat(),
+        to_date=prog_pars.to_date.isoformat(),
     )
-    if query_only:
+    if prog_pars.query_only:
         post_paths = query_pipeline(
-            Path("query_list_all.json"),
-            Path("query_only"),
-            from_date,
-            to_date,
+            prog_pars.query_definition_path,
+            prog_pars.output_path,
+            prog_pars.from_date,
+            prog_pars.to_date,
+        )
+        logger.info(
+            "Finished the query download pipeline between {from_date} to {to_date}",
+            from_date=prog_pars.from_date.isoformat(),
+            to_date=prog_pars.to_date.isoformat(),
         )
         for post_path in post_paths:
             print(post_path)
     else:
         ingestion_summaries = query_tag_ingest_pipeline(
-            Path("query_list_all.json"),
-            Path("output"),
-            from_date,
-            to_date,
+            prog_pars.query_definition_path,
+            prog_pars.output_path,
+            prog_pars.from_date,
+            prog_pars.to_date,
         )
         logger.info(
             "Finished the data ingestion pipeline between {from_date} to {to_date}",
-            from_date=from_date.isoformat(),
-            to_date=to_date.isoformat(),
+            from_date=prog_pars.from_date.isoformat(),
+            to_date=prog_pars.to_date.isoformat(),
         )
         for summary in ingestion_summaries:
             print(summary.model_dump_json(indent=2))
