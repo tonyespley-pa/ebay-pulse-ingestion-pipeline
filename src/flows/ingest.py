@@ -43,8 +43,9 @@ def extract_query(
         )
     except Exception as e:
         logger.error(
-            "Failed setting up query {query_name}",
+            "Failed setting up query {query_name} with error {error}",
             query_name=query_definition.unique_query_name,
+            error=f"{e.__class__.__name__}: {e}",
         )
         try:
             retriever.delete_query()
@@ -56,8 +57,9 @@ def extract_query(
         retriever.wait_for_query_completion()
     except Exception as e:
         logger.error(
-            "Failed to wait for query {query_name} completion",
+            "Failed to wait for query {query_name} completion with error {error}",
             query_name=query_definition.unique_query_name,
+            error=f"{e.__class__.__name__}: {e}",
         )
         try:
             retriever.delete_query()
@@ -78,8 +80,9 @@ def extract_query(
             return extracted_posts_files
         except Exception as e:
             logger.error(
-                "Failed downloading a batch from {query_name}",
+                "Failed downloading a batch from {query_name} with error {error}",
                 query_name=query_definition.unique_query_name,
+                error=f"{e.__class__.__name__}: {e}",
             )
             try:
                 retriever.delete_query()
