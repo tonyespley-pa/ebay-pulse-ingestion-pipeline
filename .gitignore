@@ -5,6 +5,7 @@ downloads/
 .venv/
 tokens.txt
 output/
+query_only/
 prefect/postgres_data
 haproxy/dataplane/
 haproxy/general/

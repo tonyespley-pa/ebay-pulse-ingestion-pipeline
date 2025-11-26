@@ -64,6 +64,7 @@ class QueryDefinition(BaseModel):
     )
 
     @computed_field
+    @property
     def unique_query_name(self) -> str:
         marketplace_safe = re.sub(r"[^A-Za-z0-9]+", "_", self.marketplace)
         query_hash = hashlib.md5(
