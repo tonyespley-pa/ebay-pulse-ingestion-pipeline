@@ -148,7 +148,7 @@ def query_pipeline(
         query_definition_path.mkdir(parents=True, exist_ok=False)
         extracted_batches_future = extract_query.submit(
             f"DOWNLOAD QUERY '{query_definition.unique_query_name}'"
-            f" {start_date.date().isoformat()} - {to_date.date().isoformat()}",
+            f" {start_date.date().isoformat()} - {end_date.date().isoformat()}",
             out_path=query_definition_path,
             config_file_hash=config_file_hash,
             query_definition=query_definition,
