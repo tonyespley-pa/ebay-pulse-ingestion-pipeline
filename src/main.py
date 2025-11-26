@@ -3,6 +3,7 @@ import datetime
 import hashlib
 import json
 import time
+from enum import Enum
 from pathlib import Path
 import sys
 from typing import List, Dict, Optional, Tuple, Sequence
@@ -27,7 +28,7 @@ from models import QueryDefinition, IngestionSummary
 from settings import settings
 
 
-def parse_date_args(args: Sequence[str]) -> Tuple[datetime.datetime, datetime.datetime]:
+def parse_date_args(args: Sequence[str]) -> Tuple[bool, datetime.datetime, datetime.datetime]:
     """Parse and validate date range command-line arguments."""
     parser = argparse.ArgumentParser(
         description="Process data within a date range.",
@@ -35,10 +36,18 @@ def parse_date_args(args: Sequence[str]) -> Tuple[datetime.datetime, datetime.da
         epilog="""
 Examples:
   %(prog)s --since "2 weeks"
+  %(prog)s --query_only --since "2 weeks"
   %(prog)s --since "3 days"
   %(prog)s --from 2024-01-01
   %(prog)s --from 2024-01-01 --to 2024-01-31
+  %(prog)s --query_only --from 2024-01-01 --to 2024-01-31
         """
+    )
+
+    parser.add_argument(
+        "--query_only",
+        action="store_true",
+        help="Indicates to only run the query part, not tagging and ingesting",
     )
 
     parser.add_argument(
@@ -113,7 +122,7 @@ Examples:
             f"from date and to date must be at least one day apart"
         )
 
-    return from_date, to_date
+    return parsed_args.query_only, from_date, to_date
 
 
 def read_query_configs(
@@ -213,7 +222,61 @@ def query_and_tag(
 
 
 @flow(task_runner=ConcurrentTaskRunner())
-def pipeline(
+def query_pipeline(
+    config_filepath: Path,
+    out_path: Path,
+    start_date: datetime.datetime,
+    end_date: datetime.datetime,
+) -> List[Path]:
+    logger.info(
+        "Starting QUERY PIPELINE reading from {config_filepath} "
+        "between {start_date} and {end_date}",
+        config_filepath=config_filepath,
+        start_date=start_date,
+        end_date=end_date,
+    )
+
+    config_file_hash, query_definitions = read_query_configs(config_filepath, start_date)
+
+    # Extract batches from the Brandwatch queries
+    clear_queries.fn()
+
+    download_path = out_path.joinpath("query_only")
+
+    extracted_batches_futures: List[PrefectFuture[List[Path]]] = []
+    for i, query_definition in enumerate(query_definitions):
+        query_definition_path = download_path.joinpath(query_definition.unique_query_name)
+        query_definition_path.mkdir(parents=True, exist_ok=False)
+        extracted_batches_future = extract_query.submit(
+            f"DOWNLOAD QUERY '{query_definition.unique_query_name}'"
+            f" {start_date.date().isoformat()} - {to_date.date().isoformat()}",
+            out_path=query_definition_path,
+            config_file_hash=config_file_hash,
+            query_definition=query_definition,
+            start_date=start_date,
+            end_date=end_date,
+        )
+        extracted_batches_futures.append(extracted_batches_future)
+
+        # prevent overwhelming the infrastructure
+        if i % 50 == 0:
+            time.sleep(1)
+
+    extracted_batches: List[Path] = []
+    for extracted_batch_future in as_completed(extracted_batches_futures):
+        try:
+            extracted_batch = extracted_batch_future.result()
+        except Exception:
+            logger.error("Failed to extract batch; ignoring")
+            continue
+        else:
+            extracted_batches.extend(extracted_batch)
+
+    return extracted_batches
+
+
+@flow(task_runner=ConcurrentTaskRunner())
+def query_tag_ingest_pipeline(
     config_filepath: Path,
     out_path: Path,
     start_date: datetime.datetime,
@@ -281,23 +344,33 @@ def pipeline(
 
 
 if __name__ == "__main__":# in main
-    from_date, to_date = parse_date_args(sys.argv[1:])
+    query_only, from_date, to_date = parse_date_args(sys.argv[1:])
 
     logger.info(
         "Starting a data ingestion pipeline between {from_date} to {to_date}",
         from_date=from_date.isoformat(),
         to_date=to_date.isoformat(),
     )
-    ingestion_summaries = pipeline(
-        Path("query_list_all.json"),
-        Path("output"),
-        from_date,
-        to_date,
-    )
-    logger.info(
-        "Finished the data ingestion pipeline between {from_date} to {to_date}",
-        from_date=from_date.isoformat(),
-        to_date=to_date.isoformat(),
-    )
-    for summary in ingestion_summaries:
-        print(summary.model_dump_json(indent=2))
+    if query_only:
+        post_paths = query_pipeline(
+            Path("query_list_all.json"),
+            Path("output"),
+            from_date,
+            to_date,
+        )
+        for post_path in post_paths:
+            print(post_path)
+    else:
+        ingestion_summaries = query_tag_ingest_pipeline(
+            Path("query_list_all.json"),
+            Path("output"),
+            from_date,
+            to_date,
+        )
+        logger.info(
+            "Finished the data ingestion pipeline between {from_date} to {to_date}",
+            from_date=from_date.isoformat(),
+            to_date=to_date.isoformat(),
+        )
+        for summary in ingestion_summaries:
+            print(summary.model_dump_json(indent=2))
