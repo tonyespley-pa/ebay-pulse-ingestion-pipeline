@@ -29,18 +29,41 @@ def extract_query(
         marketplace=query_definition.marketplace,
     )
 
-    retriever = BrandwatchRetriever(
-        settings.BRANDWATCH_USERNAME,
-        settings.BRANDWATCH_PASSWORD,
-        settings.BRANDWATCH_TOKEN,
-        settings.BRANDWATCH_PROJECT,
-        settings.BRANDWATCH_QUERY_NAME,
-        settings.BATCH_SIZE,
-        query_definition,
-        start_date,
-        end_date,
-    )
-    retriever.wait_for_query_completion()
+    try:
+        retriever = BrandwatchRetriever(
+            settings.BRANDWATCH_USERNAME,
+            settings.BRANDWATCH_PASSWORD,
+            settings.BRANDWATCH_TOKEN,
+            settings.BRANDWATCH_PROJECT,
+            settings.BRANDWATCH_QUERY_NAME,
+            settings.BATCH_SIZE,
+            query_definition,
+            start_date,
+            end_date,
+        )
+    except Exception as e:
+        logger.error(
+            "Failed setting up query {query_name}",
+            query_name=query_definition.unique_query_name,
+        )
+        try:
+            retriever.delete_query()
+        except Exception as e:
+            pass
+        raise e
+
+    try:
+        retriever.wait_for_query_completion()
+    except Exception as e:
+        logger.error(
+            "Failed to wait for query {query_name} completion",
+            query_name=query_definition.unique_query_name,
+        )
+        try:
+            retriever.delete_query()
+        except Exception
+            pass
+        raise e
 
     extracted_posts_files: List[Path] = []
     while True:
@@ -53,6 +76,16 @@ def extract_query(
                 marketplace=retriever.query_definition.marketplace,
             )
             return extracted_posts_files
+        except Exception as e:
+            logger.error(
+                "Failed downloading a batch from {query_name}",
+                query_name=query_definition.unique_query_name,
+            )
+            try:
+                retriever.delete_query()
+            except Exception:
+                pass
+            raise e
 
         posts_batch_file = write_post_batch(
             out_path,
