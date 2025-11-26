@@ -74,7 +74,6 @@ def transform(
         concurrency=concurrency,
     )
 
-    new_paths: List[Path] = []
     rebatch = partial(write_new_batches, destination, batch_size)
     with Pool(concurrency) as p:
         new_path_lists = p.map(rebatch, input_files(source))
