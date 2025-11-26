@@ -7,6 +7,8 @@ from multiprocessing import Pool
 from pathlib import Path
 from typing import Generator, List, Dict
 
+from loguru import logger
+
 from models import Post, QueryResultsBatch
 from services.file_storage import read_post_batch, write_post_batch
 
@@ -31,6 +33,7 @@ def write_new_batches(
     post_batch = read_post_batch(input_file)
 
     new_paths: List[Path] = []
+
     # split posts into dated lists
     dated_batches: Dict[datetime.date, List[Post]] = defaultdict(list)
     for post in post_batch.posts:
@@ -60,11 +63,20 @@ def transform(
         source: Path,
         destination: Path,
         batch_size: int,
+        concurrency: int,
 ) -> List[Path]:
-    new_paths: List[Path] = []
+    logger.info(
+        "Starting rebatching from {source} into {destination} "
+        "with batch size {batch_size} and concurrency {concurrency}",
+        source=source,
+        destination=destination,
+        batch_size=batch_size,
+        concurrency=concurrency,
+    )
 
+    new_paths: List[Path] = []
     rebatch = partial(write_new_batches, destination, batch_size)
-    with Pool(4) as p:
+    with Pool(concurrency) as p:
         new_path_lists = p.map(rebatch, input_files(source))
 
     return [new_path for new_path in new_paths for new_paths in new_path_lists]
@@ -113,6 +125,7 @@ if __name__ == '__main__':
         args.in_directory,
         args.out_directory,
         args.batch_size,
+        args.concurrency,
     )
     for new_file in new_files:
         print(new_file)
