@@ -76,7 +76,7 @@ Examples:
     )
 
     parser.add_argument(
-        "--input_path",
+        "--input",
         dest='input_path',
         type=Path,
         default=Path("./input"),
@@ -148,6 +148,7 @@ Examples:
 
     return ProgramParameters(
         query_only=parsed_args.query_only,
+        tag_ingest_only=parsed_args.tag_ingest_only,
         from_date=from_date,
         to_date=to_date,
         query_definition_path=parsed_args.query_definition_path,
