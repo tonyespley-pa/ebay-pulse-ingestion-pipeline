@@ -46,9 +46,7 @@ def read_query_configs(
     return config_file_hash, query_definitions
 
 
-def start_vast_clusters(
-    vast_filters_path: Path,
-) -> tuple[PrefectFuture[Dict], PrefectFuture[Dict]]:
+def start_vast_clusters(vast_filters_path: Path) -> tuple[PrefectFuture[Dict], PrefectFuture[Dict]]:
     """
     Submit the start a farm of Vast.ai servers, as defined in the settings.
     Returns a tuple of futures for both the tagging and embeddings weight dictionaries.
@@ -279,7 +277,7 @@ def tag_ingest_pipeline(
         from_date=start_date,
         to_date=end_date,
     )
-    tagging_cluster, embedding_cluster = start_processing_cluster(Path("vast-filters.json"))
+    tagging_cluster, embedding_cluster = start_vast_clusters(Path("vast-filters.json"))
 
     ingested_batches: List[IngestionSummary] = []
 
@@ -349,7 +347,7 @@ def query_tag_ingest_pipeline(
         end_date=end_date,
     )
 
-    tagging_cluster, embedding_cluster = start_processing_cluster(Path("vast-filters.json"))
+    tagging_cluster, embedding_cluster = start_vast_clusters(Path("vast-filters.json"))
     config_file_hash, query_definitions = read_query_configs(config_filepath, start_date)
 
     # Extract batches from the Brandwatch queries
