@@ -86,7 +86,6 @@ Examples:
     parser.add_argument(
         "--query-definition",
         dest='query_definition_path',
-        required=True,
         type=Path,
         help="Path to a query definition file.",
     )
@@ -145,6 +144,9 @@ Examples:
         parser.error(
             "--query_only and --tag_ingest_only cannot be combined"
         )
+
+    if not parsed_args.tag_ingest_only and not parsed_args.query_definition_path:
+        parser.error("Need to specify path to query definition file using --query-definition")
 
     return ProgramParameters(
         query_only=parsed_args.query_only,
