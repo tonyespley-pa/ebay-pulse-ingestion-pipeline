@@ -14,6 +14,7 @@ class ProgramParameters(BaseModel):
     to_date: datetime.datetime = Field(description="end date of the query")
     query_definition_path: Path = Field(description="path to query definitions")
     output_path: Path = Field(description="output path")
+    input_path: Path = Field(description="input path")
 
 
 def parse_params(args: Sequence[str]) -> ProgramParameters:
@@ -72,6 +73,14 @@ Examples:
         type=Path,
         default=Path("./output"),
         help="Output path. Defaults to 'output'",
+    )
+
+    parser.add_argument(
+        "--input_path",
+        dest='input_path',
+        type=Path,
+        default=Path("./input"),
+        help="Input path for tag and ingest only jobs. Defaults to 'input'",
     )
 
     parser.add_argument(
@@ -143,4 +152,5 @@ Examples:
         to_date=to_date,
         query_definition_path=parsed_args.query_definition_path,
         output_path=parsed_args.output_path,
+        input_path=parsed_args.input_path,
     )

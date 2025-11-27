@@ -49,6 +49,10 @@ def read_query_configs(
 def start_vast_clusters(
     vast_filters_path: Path,
 ) -> tuple[PrefectFuture[Dict], PrefectFuture[Dict]]:
+    """
+    Submit the start a farm of Vast.ai servers, as defined in the settings.
+    Returns a tuple of futures for both the tagging and embeddings weight dictionaries.
+    """
     with open(vast_filters_path) as f:
         vast_filters = json.load(f)
 
@@ -77,6 +81,9 @@ def teardown_vast_clusters(
         tagging_cluster: PrefectFuture[Dict],
         embedding_cluster: PrefectFuture[Dict],
 ):
+    """
+    Tear down the vast servers. Needs the weights for both tagging and embedding servers.
+    """
     embedding_servers = embedding_cluster.result()
     tagging_servers = tagging_cluster.result()
 
@@ -128,10 +135,16 @@ def submit_tag_and_ingest(
     tagging_cluster,
     embedding_cluster,
 ) -> List[PrefectFuture[IngestionSummary]]:
+    """
+    Submit tagging and subsequent ingestion tasks for all given extracted batches.
+
+    Returns a list of PrefectFuture[IngestionSummary] which will complete one by one,
+    when tagging and ingestion of that batch has completed.
+    """
     ingested_batch_futures: List[PrefectFuture[IngestionSummary]] = []
 
     logger.info(
-        "Starting tagging for files: {nr_files}",
+        "Starting tagging and ingesting for {nr_files} files",
         nr_files=len(extracted_batches),
     )
 
@@ -158,6 +171,9 @@ def submit_tag_and_ingest(
 def wait_for_ingested_batched(
     ingested_batch_futures: List[PrefectFuture[IngestionSummary]]
 ) -> List[IngestionSummary]:
+    """
+    Wait for ingestion tasks to complete. Returns a list of IngestionSummary objects.
+    """
     ingested_batches: List[IngestionSummary] = []
     for ingested_batch_future in as_completed(ingested_batch_futures):
         try:
@@ -265,17 +281,37 @@ def tag_ingest_pipeline(
     )
     tagging_cluster, embedding_cluster = start_processing_cluster(Path("vast-filters.json"))
 
-    all_ingested_batches: List[IngestionSummary] = []
-
-    ingested_batch_futures: List[PrefectFuture[IngestionSummary]]
+    ingested_batches: List[IngestionSummary] = []
 
     run_date = end_date - datetime.timedelta(days=1)
     while run_date >= start_date:
+        logger.info(
+            "Starting tagging and ingesting posts from {run_date}",
+            run_date=run_date.isoformat(),
+        )
         source_path = in_path.joinpath(run_date.isoformat())
-        for file in source_path.glob("*.json.zst"):
-            if not file.is_file():
-                continue
-            ingested_batch_future =
+        if not source_path.exists():
+            logger.warning(
+                "There are no source files in {source_path} for {run_date}; ignoring",
+                source_path=source_path,
+                run_date=run_date.isoformat(),
+            )
+            continue
+
+        extracted_batches = [
+            file
+            for file in source_path.glob("*.json.zst")
+            if file.is_file()
+        ]
+        ingested_batch_futures = submit_tag_and_ingest(
+            extracted_batches,
+            tagging_cluster,
+            embedding_cluster,
+        )
+        ingested_batches.extend(wait_for_ingested_batched(ingested_batch_futures))
+        run_date -= datetime.timedelta(days=1)
+
+    return ingested_batches
 
 
 
@@ -368,6 +404,13 @@ if __name__ == "__main__":# in main
         to_date=prog_pars.to_date.isoformat(),
     )
     if prog_pars.query_only:
+        logger.info(
+            "Starting a Query Only flow "
+            "reading query definitions from {query_definition_path} "
+            "writing output to {output_path}",
+            query_definition_path=prog_pars.query_definition_path,
+            output_path=prog_pars.output_path,
+        )
         post_paths = query_pipeline(
             prog_pars.query_definition_path,
             prog_pars.output_path,
@@ -381,6 +424,19 @@ if __name__ == "__main__":# in main
         )
         for post_path in post_paths:
             print(post_path)
+    elif prog_pars.tag_ingest_only:
+        logger.info(
+            "Starting a Tag Ingest Only flow "
+            "reading extracted posts from {extracted_posts_path}",
+            extracted_posts_path=prog_pars.input_path,
+        )
+        ingestion_summaries = tag_ingest_pipeline(
+            prog_pars.input_path,
+            prog_pars.from_date,
+            prog_pars.to_date,
+        )
+        for summary in ingestion_summaries:
+            print(summary.model_dump_json(indent=2))
     else:
         ingestion_summaries = query_tag_ingest_pipeline(
             prog_pars.query_definition_path,
