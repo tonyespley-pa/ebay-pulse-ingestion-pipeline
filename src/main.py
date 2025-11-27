@@ -306,6 +306,10 @@ def tag_ingest_pipeline(
         ingested_batches_futures.append(ingested_batches_future)
         run_date -= datetime.timedelta(days=1)
 
+        # prevent stampeding
+        if (run_date.date().weekday() % 2) == 0:
+            time.sleep(1)
+
     ingested_batches: List[IngestionSummary] = []
     for ingested_batch_future in as_completed(ingested_batches_futures):
         try:

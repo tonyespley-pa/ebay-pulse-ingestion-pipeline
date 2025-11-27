@@ -34,8 +34,8 @@ def tag_ingest_directory(
         ingestion_summaries_futures.append(ingested_summary_future)
 
         # prevent overwhelming infra
-        if (i % 20) == 0:
-            time.sleep(1)
+        if (i % 5) == 0:
+            time.sleep(2)
 
     ingestion_summaries: List[IngestionSummary] = []
     for ingested_summary_future in as_completed(ingestion_summaries_futures):
