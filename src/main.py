@@ -304,6 +304,7 @@ def tag_ingest_pipeline(
             embedding_cluster,
         )
         ingested_batches_futures.append(ingested_batches_future)
+        run_date -= datetime.timedelta(days=1)
 
     ingested_batches: List[IngestionSummary] = []
     for ingested_batch_future in as_completed(ingested_batches_futures):
