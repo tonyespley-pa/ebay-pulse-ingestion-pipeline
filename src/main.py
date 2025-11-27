@@ -320,6 +320,8 @@ def tag_ingest_pipeline(
         else:
             ingested_batches.extend(ingested_batch)
 
+    teardown_vast_clusters(tagging_cluster, embedding_cluster)
+
     return ingested_batches
 
 
