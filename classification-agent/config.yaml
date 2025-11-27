@@ -6,7 +6,7 @@ persistence:
     db: 1
     max_connections: 600
     object_compression: true
-    expiration_seconds: 86400
+    expiration_seconds: 7200
   lock_store:
     host: redis
     port: 6379

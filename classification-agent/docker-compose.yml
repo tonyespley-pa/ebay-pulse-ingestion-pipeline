@@ -18,6 +18,8 @@ services:
   redis:
     image: redis:latest
     restart: on-failure
+    volumes:
+      - /var/lib/insights_genie/redis-data:/data
     networks:
       - pulse-net
 
