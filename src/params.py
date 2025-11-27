@@ -1,7 +1,7 @@
 import argparse
 import datetime
 from pathlib import Path
-from typing import Sequence, Tuple
+from typing import Sequence, Tuple, Optional
 
 import pytimeparse
 from pydantic import BaseModel, Field
@@ -12,7 +12,7 @@ class ProgramParameters(BaseModel):
     tag_ingest_only: bool = Field(description="only tag and ingest downloaded queries")
     from_date: datetime.datetime = Field(description="start date of the query")
     to_date: datetime.datetime = Field(description="end date of the query")
-    query_definition_path: Path = Field(description="path to query definitions")
+    query_definition_path: Optional[Path] = Field(description="path to query definitions")
     output_path: Path = Field(description="output path")
     input_path: Path = Field(description="input path")
 
@@ -87,6 +87,7 @@ Examples:
         "--query-definition",
         dest='query_definition_path',
         type=Path,
+        default=None,
         help="Path to a query definition file.",
     )
 
