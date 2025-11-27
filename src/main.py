@@ -287,12 +287,12 @@ def tag_ingest_pipeline(
             "Starting tagging and ingesting posts from {run_date}",
             run_date=run_date.isoformat(),
         )
-        source_path = in_path.joinpath(run_date.isoformat())
+        source_path = in_path.joinpath(run_date.date().isoformat())
         if not source_path.exists():
             logger.warning(
-                "There are no source files in {source_path} for {run_date}; ignoring",
+                "Directory {source_path} for {run_date} does not exist; ignoring",
                 source_path=source_path,
-                run_date=run_date.isoformat(),
+                run_date=run_date.date().isoformat(),
             )
             continue
 
