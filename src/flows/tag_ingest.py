@@ -1,3 +1,4 @@
+import time
 from pathlib import Path
 from typing import Dict, List
 
@@ -17,7 +18,7 @@ def tag_ingest_directory(
         embedding_cluster: Dict[str, int],
 ) -> List[IngestionSummary]:
     ingestion_summaries_futures: List[PrefectFuture[IngestionSummary]] = []
-    for posts_file in input_dir.glob("*.json.zst"):
+    for i, posts_file in enumerate(input_dir.glob("*.json.zst")):
         if not posts_file.is_file():
             continue
 
@@ -31,6 +32,10 @@ def tag_ingest_directory(
             posts_file,
         )
         ingestion_summaries_futures.append(ingested_summary_future)
+
+        # prevent overwhelming infra
+        if (i % 20) == 0:
+            time.sleep(1)
 
     ingestion_summaries: List[IngestionSummary] = []
     for ingested_summary_future in as_completed(ingestion_summaries_futures):
