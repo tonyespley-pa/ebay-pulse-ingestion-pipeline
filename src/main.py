@@ -18,8 +18,10 @@ from flows.ha_proxy import (
     remove_embedding_backend,
     remove_tagging_backend,
 )
-from flows.ingest import extract_query, ingest_tagged_posts
+from flows.ingest import ingest_tagged_posts
+from flows.extract import extract_query
 from flows.tag import tag_posts
+from flows.tag_ingest import tag_ingest_directory
 from flows.vast import start_processing_cluster, teardown_processing_cluster
 from models import QueryDefinition, IngestionSummary
 from params import parse_params
@@ -279,12 +281,12 @@ def tag_ingest_pipeline(
     )
     tagging_cluster, embedding_cluster = start_vast_clusters(Path("vast-filters.json"))
 
-    ingested_batches: List[IngestionSummary] = []
+    ingested_batches_futures: List[PrefectFuture[List[IngestionSummary]]] = []
 
     run_date = end_date - datetime.timedelta(days=1)
     while run_date >= start_date:
         logger.info(
-            "Starting tagging and ingesting posts from {run_date}",
+            "Submitting tagging and ingesting posts from {run_date}",
             run_date=run_date.isoformat(),
         )
         source_path = in_path.joinpath(run_date.date().isoformat())
@@ -296,21 +298,24 @@ def tag_ingest_pipeline(
             )
             continue
 
-        extracted_batches = [
-            file
-            for file in source_path.glob("*.json.zst")
-            if file.is_file()
-        ]
-        ingested_batch_futures = submit_tag_and_ingest(
-            extracted_batches,
+        ingested_batches_future = tag_ingest_directory.submit(
+            source_path,
             tagging_cluster,
             embedding_cluster,
         )
-        ingested_batches.extend(wait_for_ingested_batched(ingested_batch_futures))
-        run_date -= datetime.timedelta(days=1)
+        ingested_batches_futures.append(ingested_batches_future)
+
+    ingested_batches: List[IngestionSummary] = []
+    for ingested_batch_future in as_completed(ingested_batches_futures):
+        try:
+            ingested_batch = ingested_batch_future.result()
+        except Exception:
+            logger.error("Failed to ingest directory; ignoring")
+            continue
+        else:
+            ingested_batches.extend(ingested_batch)
 
     return ingested_batches
-
 
 
 @flow(task_runner=ConcurrentTaskRunner())
