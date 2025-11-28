@@ -134,4 +134,18 @@ prefect concurrency-limit create tagging 16
 
 
 # running observability
-go to localhost:4400 
+to check influxdb go to localhost:4400 
+To check prefect go to localhost:4200
+to check flow go to localhost:4300
+
+check if there are any prefect jobs:
+prefect flow-run ls 
+
+
+# canceling a prefect job requires refreshing haproxy.cfg
+cd haproxy
+docker compose down
+sudo vi haproxy.cfg 
+
+remove the servers from the last run in the file
+

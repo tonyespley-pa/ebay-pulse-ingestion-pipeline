@@ -3,6 +3,7 @@ from typing import List, Optional, Tuple
 import multiprocessing as mp
 import clickhouse_connect
 from clickhouse_connect.driver.client import Client
+from clickhouse_connect.driver.summary import QuerySummary
 from genie_flow_invoker.doc_proc import ChunkedDocument
 
 from settings import settings
@@ -51,8 +52,9 @@ def get_clickhouse_client() -> Client:
     return _CLICKHOUSE_CLIENT
 
 
-def persist_into_clickhouse(data: List[Tuple], clickhouse_columns: Tuple):
+def persist_into_clickhouse(data: List[Tuple], clickhouse_columns: Tuple) -> QuerySummary:
     client = get_clickhouse_client()
-    client.insert(
+    query_summary = client.insert(
         table=settings.CLICKHOUSE_TABLE, data=data, column_names=clickhouse_columns
     )
+    return query_summary

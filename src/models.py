@@ -187,7 +187,7 @@ class AbstractInsertSummary(BaseModel):
 
 class DatabaseInsertSummary(AbstractInsertSummary):
     nr_rows: int
-
+    summary: Optional[dict] = None
 
 class BucketStorageSummary(AbstractInsertSummary):
     size: int
