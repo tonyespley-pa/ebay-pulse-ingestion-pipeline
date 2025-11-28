@@ -37,6 +37,16 @@ services:
     networks:
       - pulse-net
 
+  celery_exporter:
+    image: danihodovic/celery-exporter
+    environment:
+      - CE_BROKER_URL=redis://redis:6379/0
+      - CE_ENABLE_EVENTS=true  # Enable Celery events
+    depends_on:
+      - redis
+    networks:
+      - pulse-net
+
   genie_telegraf:
     image: telegraf:latest
     depends_on:
@@ -60,7 +70,7 @@ services:
 
   classification_agent_worker:
     <<: *classification-agent-common
-    entrypoint: [".venv/bin/celery", "--app", "main.celery_app", "worker", "--hostname=worker@%h", "--concurrency=1", "-Q", "celery"]
+    entrypoint: [".venv/bin/celery", "--app", "main.celery_app", "worker", "--hostname=worker@%h", "--concurrency=1", "-Q", "celery", "-E"]
     deploy:
       replicas: ${WORKER_CONCURRENCY:-4}
     cpus: 1.0
@@ -68,13 +78,13 @@ services:
 
   classification_agent_worker_tagging:
     <<: *classification-agent-common
-    entrypoint: [".venv/bin/celery", "--app", "main.celery_app", "worker", "--hostname=worker-tagging@%h", "--concurrency=${TAGGING_WORKER_CONCURRENCY:-2}", "--prefetch-multiplier=1", "-Q", "tagging"]
+    entrypoint: [".venv/bin/celery", "--app", "main.celery_app", "worker", "--hostname=worker-tagging@%h", "--concurrency=${TAGGING_WORKER_CONCURRENCY:-2}", "--prefetch-multiplier=1", "-Q", "tagging", "-E"]
     deploy:
       replicas: ${TAGGING_WORKER_REPLICAS:-1}
 
   classification_agent_worker_embedding:
     <<: *classification-agent-common
-    entrypoint: [".venv/bin/celery", "--app", "main.celery_app", "worker", "--hostname=worker-embedding@%h", "--concurrency=${EMBEDDING_WORKER_CONCURRENCY:-1}", "--prefetch-multiplier=1", "-Q", "embedding"]
+    entrypoint: [".venv/bin/celery", "--app", "main.celery_app", "worker", "--hostname=worker-embedding@%h", "--concurrency=${EMBEDDING_WORKER_CONCURRENCY:-1}", "--prefetch-multiplier=1", "-Q", "embedding", "-E"]
 
 networks:
   pulse-net:
