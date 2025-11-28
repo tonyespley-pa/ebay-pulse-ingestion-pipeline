@@ -70,9 +70,10 @@ def tag_ingest_directory(
     logger.info(
         "Directory {input_dir} complete: "
         "{completed_count} succeeded, {failed_count} failed, "
-        "{len(ingestion_summaries_futures)} total",
+        "{total_count} total",
         input_dir=input_dir,
         completed_count=completed_count,
         failed_count=failed_count,
+        total_count=len(ingestion_summaries_futures),
     )
     return ingestion_summaries
