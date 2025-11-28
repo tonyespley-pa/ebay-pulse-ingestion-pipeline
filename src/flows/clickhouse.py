@@ -38,13 +38,14 @@ def persist_to_clickhouse_from_file(
     start_time = datetime.datetime.now(datetime.timezone.utc)
     chunked_documents = read_chunked_documents(chunked_documents_filepath)
     data = transform_to_dataframe(chunked_documents.chunked_documents, clickhouse_columns)
-    persist_into_clickhouse(data, clickhouse_columns)
+    query_summary = persist_into_clickhouse(data, clickhouse_columns)
     persisting_summary = DatabaseInsertSummary(
         source_file=chunked_documents_filepath,
         nr_rows=len(data),
         duration_seconds=(
             datetime.datetime.now(datetime.timezone.utc) - start_time
         ).total_seconds(),
+        summary=query_summary.summary,
     )
     logger.info(
         "Persisting {nr_rows} rows from '{source_file}' "
@@ -67,13 +68,14 @@ def persist_to_clickhouse_from_google(
         chunked_documents.chunked_documents,
         clickhouse_columns,
     )
-    persist_into_clickhouse(data, clickhouse_columns)
+    query_summary = persist_into_clickhouse(data, clickhouse_columns)
     persisting_summary = DatabaseInsertSummary(
         source_file=blob_name,
-        nr_rows=len(data),
+        nr_rows=query_summary.written_rows,
         duration_seconds=(
             datetime.datetime.now(datetime.timezone.utc) - start_time
         ).total_seconds(),
+        summary=query_summary.summary,
     )
     logger.info(
         "Persisting {nr_rows} rows from '{source_file}' "

@@ -26,6 +26,10 @@ if __name__ == "__main__":
         sys.exit(0)
     # 2025-11-10/05-transformed_old_schema/
     for blob_name in tqdm(blob_names, desc="Processing blobs"):
-        persist_to_clickhouse_from_google.fn(
-            blob_name=blob_name,
-        )
+        try:
+            summary = persist_to_clickhouse_from_google.fn(
+                blob_name=blob_name,
+            )
+            print(f"Persisted blob '{blob_name}' to ClickHouse: {summary.nr_rows} rows in {summary.duration_seconds} seconds, with summary: {summary.summary}")
+        except Exception as e:
+            print(f"Error processing blob '{blob_name}': {e}")
