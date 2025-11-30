@@ -17,6 +17,11 @@ x-classification-agent-common: &classification-agent-common
 services:
   redis:
     image: redis:latest
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
     restart: on-failure
     volumes:
       - /var/lib/insights_genie/redis-data:/data
@@ -42,8 +47,10 @@ services:
     environment:
       - CE_BROKER_URL=redis://redis:6379/0
       - CE_ENABLE_EVENTS=true  # Enable Celery events
+    restart: on-failure
     depends_on:
-      - redis
+      redis:
+        condition: service_healthy
     networks:
       - pulse-net
 
