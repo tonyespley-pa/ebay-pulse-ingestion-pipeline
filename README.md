@@ -149,7 +149,7 @@ sudo vi haproxy.cfg
 
 remove the servers from the last run in the file
 
-## Visibility Panes
+## Observability Panes
 
 These are the consoles available for view. These are published ports on the machine.
 

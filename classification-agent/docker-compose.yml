@@ -125,8 +125,6 @@ services:
       - -Q
       - celery
       - -E
-      - --without-gossip
-      - --without-mingle
     deploy:
       replicas: ${WORKER_CONCURRENCY:-4}
     cpus: 1.0
@@ -145,8 +143,6 @@ services:
       - -Q
       - tagging
       - -E
-      - --without-gossip
-      - --without-mingle
     deploy:
       replicas: ${TAGGING_WORKER_REPLICAS:-1}
 
@@ -163,8 +159,6 @@ services:
       - -Q
       - embedding
       - -E
-      - --without-gossip
-      - --without-mingle
 
 networks:
   pulse-net:
