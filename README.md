@@ -149,3 +149,16 @@ sudo vi haproxy.cfg
 
 remove the servers from the last run in the file
 
+## Visibility Panes
+
+These are the consoles available for view. These are published ports on the machine.
+
+* port 4200 - the Prefect UI, showing flows and tasks and stuff
+* port 4300 - the Flower UI, showing Celery workers
+* port 4400 - the InfluxDB UI, showing metrics of all moving parts
+* port 4500 - the RabbitMQ UI, showing queues
+
+Easy way to get access to these from remote:
+```bash
+ssh -L4300:localhost:4300 -L4200:localhost:4200 -L4400:localhost:4400 -L4500:localhost:4500 genie@20.39.221.98
+```
