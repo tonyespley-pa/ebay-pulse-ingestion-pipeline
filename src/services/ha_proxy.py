@@ -1,4 +1,5 @@
 import math
+import time
 from http.client import responses
 from typing import List, Dict
 
@@ -85,6 +86,38 @@ def _get_version() -> int:
         version=version,
     )
     return version
+
+
+def _clear_backend(backend_name: str):
+    """Remove all servers from a backend"""
+    version = _get_version()
+
+    # Get existing servers
+    response = get_session().get(
+        url=settings.LB_DATA_PLANE_URL + f"configuration/backends/{backend_name}/servers",
+        params={"version": version},
+        auth=(settings.LB_USERNAME, settings.LB_PASSWORD),
+    )
+    response.raise_for_status()
+    existing_servers = response.json()
+
+    # Delete each server
+    for i, server in enumerate(existing_servers):
+        version = _get_version()
+        force_reload = (i == len(existing_servers) - 1)
+
+        response = get_session().delete(
+            url=settings.LB_DATA_PLANE_URL + f"configuration/backends/{backend_name}/servers/{server['name']}",
+            params={"version": version, "force_reload": force_reload},
+            auth=(settings.LB_USERNAME, settings.LB_PASSWORD),
+        )
+        response.raise_for_status()
+
+    logger.info(
+        "Cleared {nr_servers} servers from {backend_name}",
+        nr_servers=len(existing_servers),
+        backend_name=backend_name,
+    )
 
 
 def _setup_server(
@@ -184,6 +217,9 @@ def setup_servers(
         )
         for s in servers
     ]
+    _clear_backend(backend_name)
+    time.sleep(1)
+
     for i, server in enumerate(start_metrics):
         force_reload = i == len(start_metrics) - 1
         _setup_server(backend_name, server, internal_port, force_reload=force_reload)
