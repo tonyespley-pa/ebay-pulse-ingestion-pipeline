@@ -130,7 +130,7 @@ def _setup_server(
 
 def _delete_server(
     backend_name: str,
-    server: GPUServer,
+    server_name: str,
     force_reload: bool = False,
 ):
     version = _get_version()
@@ -138,7 +138,7 @@ def _delete_server(
     response = get_session().delete(
         url=(
             settings.LB_DATA_PLANE_URL
-            + f"configuration/backends/{backend_name}/servers/{server.server_name}"
+            + f"configuration/backends/{backend_name}/servers/{server_name}"
         ),
         params={
             "version": version,
@@ -153,11 +153,9 @@ def _delete_server(
         raise
 
     logger.debug(
-        "Deleted server {server_name} from backend {backend_name}, "
-        "with address {address}",
-        server_name=server.server_name,
+        "Deleted server {server_name} from backend {backend_name}",
+        server_name=server_name,
         backend_name=backend_name,
-        address=server.public_ipaddr,
     )
 
 
@@ -195,7 +193,7 @@ def setup_servers(
 
 def remove_servers(
     backend_name: str,
-    servers: List[GPUServer],
+    servers: List[str],
 ):
     for i, server in enumerate(servers):
         force_reload = i == len(servers) - 1

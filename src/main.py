@@ -49,9 +49,9 @@ def teardown_vast_cluster(gpu_cluster: GPUCluster):
     """
     Tear down the vast cluster.
     """
-    remove_embedding_backend.submit(gpu_cluster.embedding_weights).result()
+    remove_embedding_backend.submit(list(gpu_cluster.embedding_weights.keys())).result()
     teardown_processing_cluster.submit(gpu_cluster.embedding_servers).result()
-    remove_tagging_backend.submit(gpu_cluster.tagging_weights).result()
+    remove_tagging_backend.submit(list(gpu_cluster.tagging_weights.keys())).result()
     teardown_processing_cluster.submit(gpu_cluster.tagging_servers).result()
 
 
