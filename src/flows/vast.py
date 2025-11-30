@@ -126,26 +126,26 @@ def start_vast_clusters(vast_filters_path: Path) -> GPUCluster:
     with open(vast_filters_path) as f:
         vast_filters = json.load(f)
 
-    tagging_cluster_future = start_processing_cluster.submit(
+    tagging_servers_future = start_processing_cluster.submit(
         "tagging",
         vast_filters["tagging"],
         settings.NR_TAGGING_GPUS,
         settings.TAGGER_IMAGE,
         "Tagging",
     )
-    tagging_cluster_weights_future = configure_tagging_backend.submit(tagging_cluster_future)
+    tagging_server_weights_future = configure_tagging_backend.submit(tagging_servers_future)
 
-    embedding_cluster_future = start_processing_cluster.submit(
+    embedding_servers_future = start_processing_cluster.submit(
         "embedding",
         vast_filters["embedding"],
         settings.NR_EMBEDDING_GPUS,
         settings.EMBEDDER_IMAGE,
         "Embedding",
     )
-    embedding_cluster_weights_future = configure_embedding_backend.submit(embedding_cluster_future)
+    embedding_server_weights_future = configure_embedding_backend.submit(embedding_servers_future)
 
     try:
-        tagging_servers = tagging_cluster_future.result()
+        tagging_servers = tagging_servers_future.result()
     except Exception as e:
         logger.error(
             "Failed to start tagging cluster, error {error}",
@@ -154,7 +154,7 @@ def start_vast_clusters(vast_filters_path: Path) -> GPUCluster:
         raise e
 
     try:
-        embedding_servers = embedding_cluster_weights_future.result()
+        embedding_servers = embedding_servers_future.result()
     except Exception as e:
         logger.error(
             "Failed to start embedding cluster, error {error}",
@@ -163,7 +163,7 @@ def start_vast_clusters(vast_filters_path: Path) -> GPUCluster:
         raise e
 
     try:
-        tagging_weights = tagging_cluster_weights_future.result()
+        tagging_weights = tagging_server_weights_future.result()
     except Exception as e:
         logger.error(
             "Failed to configure tagging cluster, error {error}",
@@ -172,7 +172,7 @@ def start_vast_clusters(vast_filters_path: Path) -> GPUCluster:
         raise e
 
     try:
-        embedding_weights = embedding_cluster_weights_future.result()
+        embedding_weights = embedding_server_weights_future.result()
     except Exception as e:
         logger.error(
             "Failed to configure embedding cluster, error {error}",
