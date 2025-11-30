@@ -242,7 +242,7 @@ def tag_ingest_pipeline(
         from_date=start_date,
         to_date=end_date,
     )
-    gpu_cluster = start_vast_clusters.submit(Path("vast-filters.json"))
+    gpu_cluster_future = start_vast_clusters.submit(Path("vast-filters.json"))
 
     ingested_batches_futures: List[PrefectFuture[List[IngestionSummary]]] = []
 
@@ -261,7 +261,7 @@ def tag_ingest_pipeline(
             )
             continue
 
-        ingested_batches_future = tag_ingest_directory.submit(source_path, gpu_cluster)
+        ingested_batches_future = tag_ingest_directory.submit(source_path, gpu_cluster_future)
         ingested_batches_futures.append(ingested_batches_future)
         run_date -= datetime.timedelta(days=1)
 
@@ -277,6 +277,15 @@ def tag_ingest_pipeline(
             continue
         else:
             ingested_batches.extend(ingested_batch)
+
+    try:
+        gpu_cluster = gpu_cluster_future.result()
+    except Exception as e:
+        logger.error(
+            "Failed to start GPU cluster with error {error}; ignoring",
+            error=f"{type(e).__name__}: {e}",
+        )
+        return ingested_batches
 
     teardown_vast_cluster(gpu_cluster)
 
