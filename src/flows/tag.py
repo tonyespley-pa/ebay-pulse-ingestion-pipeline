@@ -10,7 +10,7 @@ from services.tag import TaggingProcessor
 from settings import settings
 
 
-@task(tags=["tagging"], task_run_name="Tagging {posts_file}")
+@task(tags=["tagging"], task_run_name="Tagging {posts_file}", retries=2)
 def tag_posts(posts_file: Path, gpu_cluster: GPUCluster) -> Path:
     posts_batch = read_post_batch(posts_file)
     if len(posts_batch.posts) == 0:
