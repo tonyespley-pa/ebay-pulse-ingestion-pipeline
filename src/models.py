@@ -8,6 +8,7 @@ from typing import List, Dict, Optional, Literal
 
 from genie_flow_invoker.doc_proc import ChunkedDocument
 from loguru import logger
+from prefect.futures import PrefectFuture
 from pydantic import BaseModel, Field, model_validator, computed_field
 
 
@@ -236,3 +237,10 @@ class GPUServer(GPUServerOffer):
             )
             raise ValueError("Unknown internal port")
         return f"http://{self.public_ipaddr}:{self.public_ports[internal_port]}/"
+
+
+class GPUCluster(BaseModel):
+    embedding_servers: List[GPUServer]
+    embedding_weights: Dict[str, int]
+    tagging_servers: List[GPUServer]
+    tagging_weights: Dict[str, int]

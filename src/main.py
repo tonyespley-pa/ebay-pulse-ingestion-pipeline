@@ -4,7 +4,7 @@ import json
 import time
 from pathlib import Path
 import sys
-from typing import List, Tuple, Dict
+from typing import List, Tuple
 
 from loguru import logger
 from prefect import flow
@@ -13,8 +13,6 @@ from prefect.task_runners import ConcurrentTaskRunner
 
 from flows.brandwatch import clear_queries
 from flows.ha_proxy import (
-    configure_tagging_backend,
-    configure_embedding_backend,
     remove_embedding_backend,
     remove_tagging_backend,
 )
@@ -22,10 +20,9 @@ from flows.ingest import ingest_tagged_posts
 from flows.extract import extract_query
 from flows.tag import tag_posts
 from flows.tag_ingest import tag_ingest_directory
-from flows.vast import start_processing_cluster, teardown_processing_cluster
-from models import QueryDefinition, IngestionSummary
+from flows.vast import teardown_processing_cluster, start_vast_clusters
+from models import QueryDefinition, IngestionSummary, GPUCluster
 from params import parse_params
-from settings import settings
 
 
 def read_query_configs(
@@ -48,49 +45,14 @@ def read_query_configs(
     return config_file_hash, query_definitions
 
 
-def start_vast_clusters(vast_filters_path: Path) -> tuple[PrefectFuture[Dict], PrefectFuture[Dict]]:
+def teardown_vast_cluster(gpu_cluster: GPUCluster):
     """
-    Submit the start a farm of Vast.ai servers, as defined in the settings.
-    Returns a tuple of futures for both the tagging and embeddings weight dictionaries.
+    Tear down the vast cluster.
     """
-    with open(vast_filters_path) as f:
-        vast_filters = json.load(f)
-
-    tagging_cluster = start_processing_cluster.submit(
-        "tagging",
-        vast_filters["tagging"],
-        settings.NR_TAGGING_GPUS,
-        settings.TAGGER_IMAGE,
-        "Tagging",
-    )
-    tagging_cluster_weights = configure_tagging_backend.submit(tagging_cluster)
-
-    embedding_cluster = start_processing_cluster.submit(
-        "embedding",
-        vast_filters["embedding"],
-        settings.NR_EMBEDDING_GPUS,
-        settings.EMBEDDER_IMAGE,
-        "Embedding",
-    )
-    embedding_cluster_weights = configure_embedding_backend.submit(embedding_cluster)
-
-    return tagging_cluster_weights, embedding_cluster_weights
-
-
-def teardown_vast_clusters(
-        tagging_cluster: PrefectFuture[Dict],
-        embedding_cluster: PrefectFuture[Dict],
-):
-    """
-    Tear down the vast servers. Needs the weights for both tagging and embedding servers.
-    """
-    embedding_servers = embedding_cluster.result()
-    tagging_servers = tagging_cluster.result()
-
-    remove_embedding_backend.submit(embedding_servers).result()
-    teardown_processing_cluster.submit(embedding_servers).result()
-    remove_tagging_backend.submit(tagging_servers).result()
-    teardown_processing_cluster.submit(tagging_servers).result()
+    remove_embedding_backend.submit(gpu_cluster.embedding_weights).result()
+    teardown_processing_cluster.submit(gpu_cluster.embedding_servers).result()
+    remove_tagging_backend.submit(gpu_cluster.tagging_weights).result()
+    teardown_processing_cluster.submit(gpu_cluster.tagging_servers).result()
 
 
 def submit_day_queries(
@@ -132,8 +94,7 @@ def submit_day_queries(
 
 def submit_tag_and_ingest(
     extracted_batches: List[Path],
-    tagging_cluster,
-    embedding_cluster,
+    gpu_cluster: GPUCluster
 ) -> List[PrefectFuture[IngestionSummary]]:
     """
     Submit tagging and subsequent ingestion tasks for all given extracted batches.
@@ -149,11 +110,7 @@ def submit_tag_and_ingest(
     )
 
     for i, extracted_batch in enumerate(extracted_batches):
-        tagged_batch_future = tag_posts.submit(
-            posts_file=extracted_batch,
-            tagging_cluster_weights=tagging_cluster,
-            embedding_cluster_weights=embedding_cluster,
-        )
+        tagged_batch_future = tag_posts.submit(extracted_batch, gpu_cluster)
 
         ingested_batch_future = ingest_tagged_posts.submit(
             tagged_batch_future,
@@ -178,8 +135,11 @@ def wait_for_ingested_batched(
     for ingested_batch_future in as_completed(ingested_batch_futures):
         try:
             ingested_batch = ingested_batch_future.result()
-        except Exception:
-            logger.error("Failed to ingest batch; ignoring")
+        except Exception as e:
+            logger.error(
+                "Failed to ingest batch with error: {error}; ignoring",
+                error=f"{type(e).__name__}: {e}",
+            )
             continue
 
         ingested_batches.append(ingested_batch)
@@ -245,8 +205,11 @@ def query_pipeline(
     for extracted_batch_future in as_completed(extracted_batches_futures):
         try:
             extracted_batch = extracted_batch_future.result()
-        except Exception:
-            logger.error("Failed to extract batch; ignoring")
+        except Exception as e:
+            logger.error(
+                "Failed to extract batch with error {error}; ignoring",
+                error=f"{type(e).__name__}: {e}",
+            )
             continue
         else:
             extracted_batches.extend(extracted_batch)
@@ -279,7 +242,7 @@ def tag_ingest_pipeline(
         from_date=start_date,
         to_date=end_date,
     )
-    tagging_cluster, embedding_cluster = start_vast_clusters(Path("vast-filters.json"))
+    gpu_cluster = start_vast_clusters.submit(Path("vast-filters.json"))
 
     ingested_batches_futures: List[PrefectFuture[List[IngestionSummary]]] = []
 
@@ -298,11 +261,7 @@ def tag_ingest_pipeline(
             )
             continue
 
-        ingested_batches_future = tag_ingest_directory.submit(
-            source_path,
-            tagging_cluster,
-            embedding_cluster,
-        )
+        ingested_batches_future = tag_ingest_directory.submit(source_path, gpu_cluster)
         ingested_batches_futures.append(ingested_batches_future)
         run_date -= datetime.timedelta(days=1)
 
@@ -310,13 +269,16 @@ def tag_ingest_pipeline(
     for ingested_batch_future in as_completed(ingested_batches_futures):
         try:
             ingested_batch = ingested_batch_future.result()
-        except Exception:
-            logger.error("Failed to ingest directory; ignoring")
+        except Exception as e:
+            logger.error(
+                "Failed to ingest directory with error {error}; ignoring",
+                error=f"{type(e).__name__}: {e}",
+            )
             continue
         else:
             ingested_batches.extend(ingested_batch)
 
-    teardown_vast_clusters(tagging_cluster, embedding_cluster)
+    teardown_vast_cluster(gpu_cluster)
 
     return ingested_batches
 
@@ -355,7 +317,7 @@ def query_tag_ingest_pipeline(
         end_date=end_date,
     )
 
-    tagging_cluster, embedding_cluster = start_vast_clusters(Path("vast-filters.json"))
+    gpu_cluster = start_vast_clusters.submit(Path("vast-filters.json"))
     config_file_hash, query_definitions = read_query_configs(config_filepath, start_date)
 
     # Extract batches from the Brandwatch queries
@@ -379,16 +341,15 @@ def query_tag_ingest_pipeline(
         for extracted_batches_future in as_completed(extracted_batches_futures):
             try:
                 extracted_batches = extracted_batches_future.result()
-            except Exception:
-                logger.error("Failed to extract batches; ignoring")
+            except Exception as e:
+                logger.error(
+                    "Failed to extract batches with error {error}; ignoring",
+                    error=f"{type(e).__name__}: {e}",
+                )
                 continue
 
             ingested_batch_futures.extend(
-                submit_tag_and_ingest(
-                    extracted_batches,
-                    tagging_cluster,
-                    embedding_cluster,
-                )
+                submit_tag_and_ingest(extracted_batches, gpu_cluster)
             )
 
         ingested_batches = wait_for_ingested_batched(ingested_batch_futures)
@@ -396,7 +357,7 @@ def query_tag_ingest_pipeline(
 
         run_date -= datetime.timedelta(days=1)
 
-    teardown_vast_clusters(tagging_cluster, embedding_cluster)
+    teardown_vast_cluster(gpu_cluster)
 
     return all_ingested_batches
 

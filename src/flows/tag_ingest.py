@@ -8,15 +8,11 @@ from prefect.futures import PrefectFuture, as_completed
 
 from flows.ingest import ingest_tagged_posts
 from flows.tag import tag_posts
-from models import IngestionSummary
+from models import IngestionSummary, GPUCluster
 
 
 @task(tags=["tagging-directory"], task_run_name="Tagging directory {input_dir}")
-def tag_ingest_directory(
-        input_dir: Path,
-        tagging_cluster: Dict[str, int],
-        embedding_cluster: Dict[str, int],
-) -> List[IngestionSummary]:
+def tag_ingest_directory(input_dir: Path, gpu_cluster: GPUCluster) -> List[IngestionSummary]:
     files = list(input_dir.glob("*.json.zst"))
     logger.info(
         "Starting directory {input_dir} with {nr_files} files",
@@ -29,11 +25,7 @@ def tag_ingest_directory(
         if not posts_file.is_file():
             continue
 
-        tagged_posts_future = tag_posts.submit(
-            posts_file,
-            tagging_cluster,
-            embedding_cluster,
-        )
+        tagged_posts_future = tag_posts.submit(posts_file, gpu_cluster)
         ingested_summary_future = ingest_tagged_posts.submit(
             tagged_posts_future,
             posts_file,
