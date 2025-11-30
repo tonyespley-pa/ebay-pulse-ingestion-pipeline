@@ -23,7 +23,7 @@ services:
     image: rabbitmq:3.13-management-alpine
     hostname: rabbitmq
     ports:
-      - "4500:15672"
+      - "4600:15672"
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-genie}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-genie123}

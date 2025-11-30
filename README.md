@@ -153,10 +153,11 @@ remove the servers from the last run in the file
 
 These are the consoles available for view. These are published ports on the machine.
 
-* port 4200 - the Prefect UI, showing flows and tasks and stuff
-* port 4300 - the Flower UI, showing Celery workers
-* port 4400 - the InfluxDB UI, showing metrics of all moving parts
-* port 4500 - the RabbitMQ UI, showing queues
+* port 4200 - Prefect UI, showing flows and tasks and stuff
+* port 4300 - Flower UI, showing Celery workers
+* port 4400 - InfluxDB UI, showing metrics of all moving parts
+* port 4500 - Grafana UI, for advanced dashboards on top of InfluxDB
+* port 4600 - RabbitMQ UI, showing queues
 
 Easy way to get access to these from remote:
 ```bash
