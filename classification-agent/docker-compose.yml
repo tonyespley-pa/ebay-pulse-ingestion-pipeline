@@ -67,6 +67,7 @@ services:
     environment:
       CELERY_BROKER_URL: amqp://${RABBITMQ_USER:-genie}:${RABBITMQ_PASSWORD:-genie123}@rabbitmq:5672//
       CELERY_RESULT_BACKEND: redis://redis:6379/0
+      FLOWER_UNAUTHENTICATED_API: "true"
     command: celery --broker=amqp://${RABBITMQ_USER:-genie}:${RABBITMQ_PASSWORD:-genie123}@rabbitmq:5672// flower --port=5555 --persistent=false --max_tasks=5000
     depends_on:
       rabbitmq:
