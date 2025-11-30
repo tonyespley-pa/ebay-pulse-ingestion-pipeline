@@ -14,6 +14,12 @@ x-classification-agent-common: &classification-agent-common
     redis:
       condition: service_healthy
   restart: on-failure
+  logging:
+    driver: "local"
+    options:
+      max-size: "10m"
+      max-file: "2"
+      compress: "true"
   networks:
     - pulse-net
 
