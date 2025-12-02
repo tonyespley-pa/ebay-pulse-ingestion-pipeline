@@ -1,12 +1,15 @@
 import datetime
+import json
 import time
+from pathlib import Path
 from typing import Dict, List
 
 from loguru import logger
 from prefect import task
 from prefect.futures import as_completed, PrefectFuture
 
-from models import GPUServerOffer, GPUServer
+from flows.ha_proxy import configure_tagging_backend, configure_embedding_backend
+from models import GPUServerOffer, GPUServer, GPUCluster
 from services.vast import create_instance, update_status, get_offers, delete_instance
 from services.vast.optimizer import select_optimal_offers
 from settings import settings
@@ -112,3 +115,74 @@ def start_processing_cluster(
 def teardown_processing_cluster(servers: List[GPUServer]) -> None:
     for server in servers:
         delete_instance(server)
+
+
+@task
+def start_vast_clusters(vast_filters_path: Path) -> GPUCluster:
+    """
+    Start a farm of Vast.ai servers, as defined in the settings.
+    Returns a GPUCluster, containing both the tagging and embeddings information.
+    """
+    with open(vast_filters_path) as f:
+        vast_filters = json.load(f)
+
+    tagging_servers_future = start_processing_cluster.submit(
+        "tagging",
+        vast_filters["tagging"],
+        settings.NR_TAGGING_GPUS,
+        settings.TAGGER_IMAGE,
+        "Tagging",
+    )
+    tagging_server_weights_future = configure_tagging_backend.submit(tagging_servers_future)
+
+    embedding_servers_future = start_processing_cluster.submit(
+        "embedding",
+        vast_filters["embedding"],
+        settings.NR_EMBEDDING_GPUS,
+        settings.EMBEDDER_IMAGE,
+        "Embedding",
+    )
+    embedding_server_weights_future = configure_embedding_backend.submit(embedding_servers_future)
+
+    try:
+        tagging_servers = tagging_servers_future.result()
+    except Exception as e:
+        logger.error(
+            "Failed to start tagging cluster, error {error}",
+            error=f"{type(e).__name__}: {e}",
+        )
+        raise e
+
+    try:
+        embedding_servers = embedding_servers_future.result()
+    except Exception as e:
+        logger.error(
+            "Failed to start embedding cluster, error {error}",
+            error=f"{type(e).__name__}: {e}",
+        )
+        raise e
+
+    try:
+        tagging_weights = tagging_server_weights_future.result()
+    except Exception as e:
+        logger.error(
+            "Failed to configure tagging cluster, error {error}",
+            error=f"{type(e).__name__}: {e}",
+        )
+        raise e
+
+    try:
+        embedding_weights = embedding_server_weights_future.result()
+    except Exception as e:
+        logger.error(
+            "Failed to configure embedding cluster, error {error}",
+            error=f"{type(e).__name__}: {e}",
+        )
+        raise e
+
+    return GPUCluster(
+        embedding_servers=embedding_servers,
+        embedding_weights=embedding_weights,
+        tagging_servers=tagging_servers,
+        tagging_weights=tagging_weights,
+    )

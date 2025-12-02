@@ -6,7 +6,7 @@ persistence:
     db: 1
     max_connections: 600
     object_compression: true
-    expiration_seconds: 86400
+    expiration_seconds: 7200
   lock_store:
     host: redis
     port: 6379
@@ -20,8 +20,8 @@ persistence:
     max_connections: 600
     expiration_seconds: 1200
 celery:
-  broker: redis://redis:6379
-  backend: redis://redis:6379
+  broker: amqp://genie:genie123@rabbitmq:5672//
+  backend: redis://redis:6379/0
   redis_socket_timeout: 4.0
   redis_socket_connect_timeout: 4.0
 api:

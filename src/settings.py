@@ -1,3 +1,5 @@
+from typing import Optional
+
 from pydantic_settings import BaseSettings
 
 
@@ -58,6 +60,7 @@ class AppSettings(BaseSettings):
     )
 
     # clickhouse settings
+    CLICKHOUSE_INTERFACE: str = "http"
     CLICKHOUSE_HOST: str = "clickhouse"
     CLICKHOUSE_PORT: int = 8123
     CLICKHOUSE_PASSWORD: str = "defaultpassword"
@@ -73,6 +76,7 @@ class AppSettings(BaseSettings):
     WEAVIATE_GRPC_PORT: int = 50051
     WEAVIATE_GRPC_SECURE: bool = False
     WEAVIATE_COLLECTION: str = "PostCollection"
+    WEAVIATE_API_KEY: Optional[str] = None
 
     # google cloud settings
     GOOGLE_APPLICATION_CREDENTIALS: str = "ebay_sandbox_credentials.json"

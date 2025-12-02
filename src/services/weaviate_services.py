@@ -25,6 +25,7 @@ def get_weaviate_client_persistor() -> WeaviatePersistor:
                         "grpc_host": settings.WEAVIATE_GRPC_HOST,
                         "grpc_port": settings.WEAVIATE_GRPC_PORT,
                         "grpc_secure": settings.WEAVIATE_GRPC_SECURE,
+                        "api_key": settings.WEAVIATE_API_KEY,
                     }
                 ),
                 processor_params={"collection_name": settings.WEAVIATE_COLLECTION},

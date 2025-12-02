@@ -17,7 +17,7 @@ def configure_embedding_backend(embedding_servers: List[GPUServer]) -> Dict[str,
 
 
 @task
-def remove_tagging_backend(tagging_servers: List[GPUServer]):
+def remove_tagging_backend(tagging_servers: List[str]):
     return remove_servers("vllm_backend", tagging_servers)
 
 

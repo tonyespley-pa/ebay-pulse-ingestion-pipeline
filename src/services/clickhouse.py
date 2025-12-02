@@ -41,6 +41,7 @@ def get_clickhouse_client() -> Client:
         if _CLICKHOUSE_CLIENT is None:
             _CLICKHOUSE_CLIENT = clickhouse_connect.get_client(
                 # get from pydantic settings
+                interface=settings.CLICKHOUSE_INTERFACE,
                 host=settings.CLICKHOUSE_HOST,
                 port=settings.CLICKHOUSE_PORT,
                 password=settings.CLICKHOUSE_PASSWORD,

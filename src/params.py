@@ -1,7 +1,7 @@
 import argparse
 import datetime
 from pathlib import Path
-from typing import Sequence, Tuple
+from typing import Sequence, Tuple, Optional
 
 import pytimeparse
 from pydantic import BaseModel, Field
@@ -9,10 +9,12 @@ from pydantic import BaseModel, Field
 
 class ProgramParameters(BaseModel):
     query_only: bool = Field(description="only download the queries")
+    tag_ingest_only: bool = Field(description="only tag and ingest downloaded queries")
     from_date: datetime.datetime = Field(description="start date of the query")
     to_date: datetime.datetime = Field(description="end date of the query")
-    query_definition_path: Path = Field(description="path to query definitions")
+    query_definition_path: Optional[Path] = Field(description="path to query definitions")
     output_path: Path = Field(description="output path")
+    input_path: Path = Field(description="input path")
 
 
 def parse_params(args: Sequence[str]) -> ProgramParameters:
@@ -35,6 +37,12 @@ Examples:
         "--query-only",
         action="store_true",
         help="Indicates to only run the query part, not tagging and ingesting",
+    )
+
+    parser.add_argument(
+        "--tag-ingest-only",
+        action="store_true",
+        help="Indicates to only run the tagging and ingestion part, not query",
     )
 
     parser.add_argument(
@@ -68,10 +76,18 @@ Examples:
     )
 
     parser.add_argument(
+        "--input",
+        dest='input_path',
+        type=Path,
+        default=Path("./input"),
+        help="Input path for tag and ingest only jobs. Defaults to 'input'",
+    )
+
+    parser.add_argument(
         "--query-definition",
         dest='query_definition_path',
-        required=True,
         type=Path,
+        default=None,
         help="Path to a query definition file.",
     )
 
@@ -125,10 +141,20 @@ Examples:
             f"from date and to date must be at least one day apart"
         )
 
+    if parsed_args.query_only and parsed_args.tag_ingest_only:
+        parser.error(
+            "--query_only and --tag_ingest_only cannot be combined"
+        )
+
+    if not parsed_args.tag_ingest_only and not parsed_args.query_definition_path:
+        parser.error("Need to specify path to query definition file using --query-definition")
+
     return ProgramParameters(
         query_only=parsed_args.query_only,
+        tag_ingest_only=parsed_args.tag_ingest_only,
         from_date=from_date,
         to_date=to_date,
         query_definition_path=parsed_args.query_definition_path,
         output_path=parsed_args.output_path,
+        input_path=parsed_args.input_path,
     )

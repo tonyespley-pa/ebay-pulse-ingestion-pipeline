@@ -1,5 +1,5 @@
 x-classification-agent-common: &classification-agent-common
-  image: registry.stopstaringatme.org/insights-genie/classification-agent:v1.12.0
+  image: registry.stopstaringatme.org/insights-genie/classification-agent:v1.12.1
   volumes:
     - ./config.yaml:/opt/genie-flow-agent/config.yaml
     - ./template-override/json_llm/meta.yaml:/opt/genie-flow-agent/classification_agent/templates/json_llm/meta.yaml:ro
@@ -9,15 +9,64 @@ x-classification-agent-common: &classification-agent-common
     OPENAI_BASE_URL:  http://load_balancer:8000/v1
     OLLAMA_URL: http://load_balancer:8001
   depends_on:
-    - redis
+    rabbitmq:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
   restart: on-failure
+  logging:
+    driver: "local"
+    options:
+      max-size: "10m"
+      max-file: "2"
+      compress: "true"
   networks:
     - pulse-net
 
 services:
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    hostname: rabbitmq
+    ports:
+      - "4600:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-genie}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-genie123}
+      RABBITMQ_DEFAULT_VHOST: /
+      # Performance tuning for high connection count
+      RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS: >-
+        +P 1048576
+        +Q 1048576
+        +A 128
+        +K true
+    healthcheck:
+      test: rabbitmq-diagnostics -q ping
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+    volumes:
+      - /var/lib/insights_genie/rabbitmq-data:/var/lib/rabbitmq
+      - ./rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+    networks:
+      - pulse-net
+    restart: on-failure
+
   redis:
     image: redis:latest
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
     restart: on-failure
+    volumes:
+      - /var/lib/insights_genie/redis-data:/data
     networks:
       - pulse-net
 
@@ -26,12 +75,28 @@ services:
     ports:
       - "4300:5555"
     environment:
-      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: amqp://${RABBITMQ_USER:-genie}:${RABBITMQ_PASSWORD:-genie123}@rabbitmq:5672//
       CELERY_RESULT_BACKEND: redis://redis:6379/0
-    command: celery --broker=redis://redis:6379/0 flower --port=5555
+      FLOWER_UNAUTHENTICATED_API: "true"
+    command: celery --broker=amqp://${RABBITMQ_USER:-genie}:${RABBITMQ_PASSWORD:-genie123}@rabbitmq:5672// flower --port=5555 --persistent=false --max_tasks=5000
     depends_on:
-      - redis
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     restart: on-failure
+    networks:
+      - pulse-net
+
+  celery_exporter:
+    image: danihodovic/celery-exporter
+    environment:
+      - CE_BROKER_URL=amqp://${RABBITMQ_USER:-genie}:${RABBITMQ_PASSWORD:-genie123}@rabbitmq:5672//
+      - CE_ENABLE_EVENTS=true
+    restart: on-failure
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
     networks:
       - pulse-net
 
@@ -40,6 +105,7 @@ services:
     depends_on:
       - flower
       - redis
+      - rabbitmq
     volumes:
       - ./genie-telegraf.conf:/etc/telegraf/telegraf.conf:ro
     environment:
@@ -47,6 +113,8 @@ services:
       - INFLUXDB_TOKEN=${INFLUXDB_TOKEN}
       - INFLUXDB_ORG=${INFLUXDB_ORG}
       - INFLUXDB_BUCKET=${INFLUXDB_BUCKET}
+      - RABBITMQ_USER=${RABBITMQ_USER}
+      - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD}
     networks:
       - pulse-net
 
@@ -58,7 +126,16 @@ services:
 
   classification_agent_worker:
     <<: *classification-agent-common
-    entrypoint: [".venv/bin/celery", "--app", "main.celery_app", "worker", "--hostname=worker@%h", "--concurrency=1", "-Q", "celery"]
+    entrypoint:
+      - .venv/bin/celery
+      - --app
+      - main.celery_app
+      - worker
+      - --hostname=worker@%h
+      - --concurrency=1
+      - -Q
+      - celery
+      - -E
     deploy:
       replicas: ${WORKER_CONCURRENCY:-4}
     cpus: 1.0
@@ -66,13 +143,33 @@ services:
 
   classification_agent_worker_tagging:
     <<: *classification-agent-common
-    entrypoint: [".venv/bin/celery", "--app", "main.celery_app", "worker", "--hostname=worker-tagging@%h", "--concurrency=${TAGGING_WORKER_CONCURRENCY:-2}", "--prefetch-multiplier=1", "-Q", "tagging"]
+    entrypoint:
+      - .venv/bin/celery
+      - --app
+      - main.celery_app
+      - worker
+      - --hostname=worker-tagging@%h
+      - --concurrency=${TAGGING_WORKER_CONCURRENCY:-2}
+      - --prefetch-multiplier=1
+      - -Q
+      - tagging
+      - -E
     deploy:
       replicas: ${TAGGING_WORKER_REPLICAS:-1}
 
   classification_agent_worker_embedding:
     <<: *classification-agent-common
-    entrypoint: [".venv/bin/celery", "--app", "main.celery_app", "worker", "--hostname=worker-embedding@%h", "--concurrency=${EMBEDDING_WORKER_CONCURRENCY:-1}", "--prefetch-multiplier=1", "-Q", "embedding"]
+    entrypoint:
+      - .venv/bin/celery
+      - --app
+      - main.celery_app
+      - worker
+      - --hostname=worker-embedding@%h
+      - --concurrency=${EMBEDDING_WORKER_CONCURRENCY:-1}
+      - --prefetch-multiplier=1
+      - -Q
+      - embedding
+      - -E
 
 networks:
   pulse-net:
