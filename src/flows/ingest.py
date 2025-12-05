@@ -18,60 +18,42 @@ def ingest_tagged_posts(
     databases: set[DataBasesLiteral] = {"clickhouse", "weaviate", "google_bucket_tagged", "google_bucket_raw"},
 ) -> IngestionSummary:
 
-    clickhouse_future = persist_to_clickhouse_from_file.submit(tagged_posts_file)
-    weaviate_future = persist_to_weaviate_from_file.submit(tagged_posts_file)
-    google_tagged_files_future = persist_to_google.submit(tagged_posts_file)
-    
-    google_raw_files_future = None
-    if raw_posts_file is not None:
-        if "google_bucket_raw" in databases:
-            raise ValueError("raw_posts_file must be provided when ingesting to google_bucket_raw")
-        google_raw_files_future = persist_to_google.submit(raw_posts_file)
+    task_runs = {
+        "clickhouse": (persist_to_clickhouse_from_file, tagged_posts_file),
+        "weaviate": (persist_to_weaviate_from_file, tagged_posts_file),
+        "google_bucket_tagged": (persist_to_google, tagged_posts_file),
+        "google_bucket_raw": (persist_to_google, raw_posts_file),
+    }
 
-    clickhouse_summary = None
-    if "clickhouse" in databases:
-        try:
-            clickhouse_summary = clickhouse_future.result()
-        except Exception:
-            logger.error(
-                "Clickhouse ingestion failed for tagged posts file {posts_file}",
-                posts_file=tagged_posts_file,
-            )
+    ingestion_futures = {}
+    for db_name, task in task_runs.items():
+        if db_name in databases:
+            func, file_path = task
+            if file_path is None:
+                raise ValueError(f"{db_name} ingestion requires a valid file path instead of: {file_path}.")
+            ingestion_futures[db_name] = func.submit(file_path)
+        else:
+            ingestion_futures[db_name] = None
 
-    weaviate_summary = None
-    if "weaviate" in databases:
-        try:
-            weaviate_summary = weaviate_future.result()
-        except Exception:
-            logger.error(
-                "Weaviate ingestion failed for tagged posts file {posts_file}",
-                posts_file=tagged_posts_file,
-            )
-
-    google_tagged_summary = None
-    if "google_bucket_tagged" in databases:
-        try:
-            google_tagged_summary = google_tagged_files_future.result()
-        except Exception:
-            logger.error(
-                "Google ingestion failed for tagged posts file {posts_file}",
-                posts_file=tagged_posts_file,
-            )
-
-    google_raw_summary = None
-    if "google_bucket_raw" in databases and google_raw_files_future is not None:
-        try:
-            google_raw_summary = google_raw_files_future.result()
-        except Exception:
-            logger.error(
-                "Google ingestion failed for raw posts file {posts_file}",
-                posts_file=raw_posts_file,
-            )
+    ingestion_results = {}
+    for db_name, future in ingestion_futures.items():
+        if future is not None:
+            try:
+                ingestion_results[db_name] = future.result()
+            except Exception:
+                logger.error(
+                    "{db_name} ingestion failed for file {file}",
+                    db_name=db_name,
+                    file=task_runs[db_name][1],
+                )
+                ingestion_results[db_name] = None
+        else:
+            ingestion_results[db_name] = None
 
     return IngestionSummary(
         tagged_file=tagged_posts_file,
-        clickhouse_summary=clickhouse_summary,
-        weaviate_summary=weaviate_summary,
-        google_tagged_bucket_summary=google_tagged_summary,
-        google_raw_bucket_summary=google_raw_summary,
+        clickhouse_summary=ingestion_results.get("clickhouse"),
+        weaviate_summary=ingestion_results.get("weaviate"),
+        google_tagged_bucket_summary=ingestion_results.get("google_bucket_tagged"),
+        google_raw_bucket_summary=ingestion_results.get("google_bucket_raw"),
     )
