@@ -4,7 +4,7 @@ import json
 import time
 from pathlib import Path
 import sys
-from typing import List, Tuple
+from typing import List, Literal, Tuple
 
 from loguru import logger
 from prefect import flow
@@ -22,7 +22,7 @@ from flows.tag import tag_posts
 from flows.tag_ingest import tag_ingest_directory
 from flows.vast import teardown_processing_cluster, start_vast_clusters
 from models import QueryDefinition, IngestionSummary, GPUCluster
-from params import parse_params
+from params import DataBasesLiteral, parse_params
 
 
 def read_query_configs(
@@ -371,6 +371,88 @@ def query_tag_ingest_pipeline(
     return all_ingested_batches
 
 
+@flow(task_runner=ConcurrentTaskRunner())
+def ingest_pipeline(
+    in_path: Path,
+    start_date: datetime.datetime,
+    end_date: datetime.datetime,
+    databases: set[DataBasesLiteral],
+) -> List[IngestionSummary]:
+    """
+    This pipeline reads tagged posts from directories in the given in_path directory. 
+    It expects these directories to have the ISO name of a date and contain tagged posts for
+    different marketplaces that are published on that date.
+
+    These tagged posts are then ingested. Ingestion is done
+    into Clickhouse, Weaviate and or the Google Bucket. Also, the raw posts files are
+    stored into that Google Bucket.
+
+    This function returns a list of IngestionSummary objects, one for each batch.
+    """
+    logger.info(
+        "Starting INGEST PIPELINE reading from {in_path} "
+        "between {from_date} and {to_date}",
+        in_path=in_path,
+        from_date=start_date,
+        to_date=end_date,
+    )
+    ingested_batches_futures: List[PrefectFuture[IngestionSummary]] = []
+
+    run_date = end_date - datetime.timedelta(days=1)
+    while run_date >= start_date:
+        logger.info(
+            "Submitting ingesting tagged posts from {run_date} to databases {databases}",
+            run_date=run_date.isoformat(),
+            databases=", ".join(databases),
+        )
+        source_path = in_path.joinpath(run_date.date().isoformat())
+        if not source_path.exists():
+            logger.warning(
+                "Directory {source_path} for {run_date} does not exist; ignoring",
+                source_path=source_path,
+                run_date=run_date.date().isoformat(),
+            )
+            continue
+
+        for i, tagged_posts_file in enumerate(source_path.glob("tagged_*.json.zst")):
+            raw_posts_file = None
+            if "google_bucket_raw" in databases:
+                raw_posts_file = source_path.joinpath(tagged_posts_file.name.replace("tagged_", "posts_"))
+                if not raw_posts_file.exists():
+                    logger.warning(
+                        "Raw posts file {raw_posts_file} for tagged file {tagged_posts_file} does not exist; ignoring",
+                        raw_posts_file=raw_posts_file,
+                        tagged_posts_file=tagged_posts_file,
+                    )
+                    continue
+            ingested_batches_future = ingest_tagged_posts.submit(
+                tagged_posts_file,
+                raw_posts_file,
+                databases,
+            )
+            ingested_batches_futures.append(ingested_batches_future)
+            # prevent overwhelming infra
+            if (i % 5) == 0:
+                time.sleep(1)
+
+        run_date -= datetime.timedelta(days=1)
+
+    ingested_batches: List[IngestionSummary] = []
+    for ingested_batch_future in as_completed(ingested_batches_futures):
+        try:
+            ingested_batch = ingested_batch_future.result()
+        except Exception as e:
+            logger.error(
+                "Failed to ingest directory with error {error}; ignoring",
+                error=f"{type(e).__name__}: {e}",
+            )
+            continue
+        else:
+            ingested_batches.append(ingested_batch)
+
+    return ingested_batches
+
+
 if __name__ == "__main__":# in main
     prog_pars = parse_params(sys.argv[1:])
 
@@ -413,7 +495,25 @@ if __name__ == "__main__":# in main
         )
         for summary in ingestion_summaries:
             print(summary.model_dump_json(indent=2))
+    elif prog_pars.ingest_only:
+        if not prog_pars.ingestion_database:
+            raise ValueError("Need to specify ingestion database using --ingestion-database")
+        logger.info(
+            "Starting an Ingest Only flow "
+            "reading tagged posts from {tagged_posts_path}",
+            tagged_posts_path=prog_pars.input_path,
+        )
+        ingestion_summaries = ingest_pipeline(
+            prog_pars.input_path,
+            prog_pars.from_date,
+            prog_pars.to_date,
+            prog_pars.ingestion_database,
+        )
+        for summary in ingestion_summaries:
+            print(summary.model_dump_json(indent=2))
     else:
+        if not prog_pars.query_definition_path:
+            raise ValueError("Need to specify path to query definition file using --query-definition")
         ingestion_summaries = query_tag_ingest_pipeline(
             prog_pars.query_definition_path,
             prog_pars.output_path,
