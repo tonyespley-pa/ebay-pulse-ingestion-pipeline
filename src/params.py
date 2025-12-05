@@ -177,8 +177,8 @@ Examples:
 
         if parsed_args.ingestion_database - {'clickhouse', 'weaviate', 'google_bucket_tagged', 'google_bucket_raw'}:
             parser.error(
-                "Invalid value for --ingestion-database. Allowed values are 'clickhouse',"
-                " 'weaviate', 'google_bucket_tagged', and 'google_bucket_raw'."
+                f"Invalid value for --ingestion-database. Allowed values are 'clickhouse',"
+                " 'weaviate', 'google_bucket_tagged', and 'google_bucket_raw'. Your input was: {parsed_args.ingestion_database}."
             )
 
         if not parsed_args.input_path:
