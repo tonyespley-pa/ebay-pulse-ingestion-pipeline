@@ -57,7 +57,7 @@ Examples:
 
     parser.add_argument(
         "--ingestion-database",
-        type=set,
+        action="append",
         help="Database to use for ingestion: 'clickhouse', 'weaviate', 'google_bucket_tagged',"
         " 'google_bucket_raw', for multiple databases specify each separately.",
     )
@@ -175,7 +175,7 @@ Examples:
         if not parsed_args.ingestion_database:
             parser.error("Need to specify ingestion database using --ingestion-database")
 
-        if parsed_args.ingestion_database - {'clickhouse', 'weaviate', 'google_bucket_tagged', 'google_bucket_raw'}:
+        if set(parsed_args.ingestion_database) - {'clickhouse', 'weaviate', 'google_bucket_tagged', 'google_bucket_raw'}:
             parser.error(
                 f"Invalid value for --ingestion-database. Allowed values are 'clickhouse',"
                 f" 'weaviate', 'google_bucket_tagged', and 'google_bucket_raw'. Your input was: {parsed_args.ingestion_database}."
@@ -188,7 +188,7 @@ Examples:
         query_only=parsed_args.query_only,
         tag_ingest_only=parsed_args.tag_ingest_only,
         ingest_only=parsed_args.ingest_only,
-        ingestion_database=parsed_args.ingestion_database,
+        ingestion_database=set(parsed_args.ingestion_database),
         from_date=from_date,
         to_date=to_date,
         query_definition_path=parsed_args.query_definition_path,
