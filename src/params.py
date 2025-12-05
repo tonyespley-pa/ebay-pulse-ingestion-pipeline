@@ -58,7 +58,8 @@ Examples:
     parser.add_argument(
         "--ingestion-database",
         type=set,
-        help="Database to use for ingestion: 'clickhouse' or 'weaviate', for both databases specify each separately.",
+        help="Database to use for ingestion: 'clickhouse', 'weaviate', 'google_bucket_tagged',"
+        " 'google_bucket_raw', for multiple databases specify each separately.",
     )
 
     parser.add_argument(
@@ -167,7 +168,7 @@ Examples:
             "Only one of --query_only, --tag_ingest_only, or --ingest_only can be specified"
         )
 
-    if not parsed_args.tag_ingest_only and not parsed_args.query_definition_path:
+    if not any([parsed_args.tag_ingest_only, parsed_args.ingest_only]) and not parsed_args.query_definition_path:
         parser.error("Need to specify path to query definition file using --query-definition")
 
     if parsed_args.ingest_only:
