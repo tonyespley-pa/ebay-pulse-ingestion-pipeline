@@ -414,10 +414,10 @@ def ingest_pipeline(
             )
             continue
 
-        for i, tagged_posts_file in enumerate(source_path.glob("tagged_*.json.zst")):
+        for i, tagged_posts_file in enumerate(source_path.glob("tagged-*.json.zst")):
             raw_posts_file = None
             if "google_bucket_raw" in databases:
-                raw_posts_file = source_path.joinpath(tagged_posts_file.name.replace("tagged_", "posts_"))
+                raw_posts_file = source_path.joinpath(tagged_posts_file.name.replace("tagged-", "posts-"))
                 if not raw_posts_file.exists():
                     logger.warning(
                         "Raw posts file {raw_posts_file} for tagged file {tagged_posts_file} does not exist; ignoring",
