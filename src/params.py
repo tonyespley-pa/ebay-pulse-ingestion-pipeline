@@ -1,15 +1,19 @@
 import argparse
 import datetime
 from pathlib import Path
-from typing import Sequence, Tuple, Optional
+from typing import Literal, Sequence, Tuple, Optional
 
 import pytimeparse
 from pydantic import BaseModel, Field
 
 
+DataBasesLiteral = Literal["clickhouse", "weaviate", "google_bucket_tagged", "google_bucket_raw"]
+
 class ProgramParameters(BaseModel):
     query_only: bool = Field(description="only download the queries")
     tag_ingest_only: bool = Field(description="only tag and ingest downloaded queries")
+    ingest_only: bool = Field(description="only ingest downloaded queries")
+    ingestion_database: Optional[set[DataBasesLiteral]] = Field(description="database to use for ingestion: 'clickhouse', 'weaviate' or 'both'.")
     from_date: datetime.datetime = Field(description="start date of the query")
     to_date: datetime.datetime = Field(description="end date of the query")
     query_definition_path: Optional[Path] = Field(description="path to query definitions")
@@ -43,6 +47,19 @@ Examples:
         "--tag-ingest-only",
         action="store_true",
         help="Indicates to only run the tagging and ingestion part, not query",
+    )
+
+    parser.add_argument(
+        "--ingest-only",
+        action="store_true",
+        help="Indicates to only run the ingestion part, not query or tagging",
+    )
+
+    parser.add_argument(
+        "--ingestion-database",
+        action="append",
+        help="Database to use for ingestion: 'clickhouse', 'weaviate', 'google_bucket_tagged',"
+        " 'google_bucket_raw', for multiple databases specify each separately.",
     )
 
     parser.add_argument(
@@ -141,17 +158,37 @@ Examples:
             f"from date and to date must be at least one day apart"
         )
 
-    if parsed_args.query_only and parsed_args.tag_ingest_only:
+    mode_flags = [
+        parsed_args.query_only,
+        parsed_args.tag_ingest_only,
+        parsed_args.ingest_only
+    ]
+    if sum(mode_flags) > 1:
         parser.error(
-            "--query_only and --tag_ingest_only cannot be combined"
+            "Only one of --query_only, --tag_ingest_only, or --ingest_only can be specified"
         )
 
-    if not parsed_args.tag_ingest_only and not parsed_args.query_definition_path:
+    if not any([parsed_args.tag_ingest_only, parsed_args.ingest_only]) and not parsed_args.query_definition_path:
         parser.error("Need to specify path to query definition file using --query-definition")
+
+    if parsed_args.ingest_only:
+        if not parsed_args.ingestion_database:
+            parser.error("Need to specify ingestion database using --ingestion-database")
+
+        if set(parsed_args.ingestion_database) - {'clickhouse', 'weaviate', 'google_bucket_tagged', 'google_bucket_raw'}:
+            parser.error(
+                f"Invalid value for --ingestion-database. Allowed values are 'clickhouse',"
+                f" 'weaviate', 'google_bucket_tagged', and 'google_bucket_raw'. Your input was: {parsed_args.ingestion_database}."
+            )
+
+        if not parsed_args.input_path:
+            parser.error(f"Input path is required for ingestion only mode")
 
     return ProgramParameters(
         query_only=parsed_args.query_only,
         tag_ingest_only=parsed_args.tag_ingest_only,
+        ingest_only=parsed_args.ingest_only,
+        ingestion_database=set(parsed_args.ingestion_database),
         from_date=from_date,
         to_date=to_date,
         query_definition_path=parsed_args.query_definition_path,
