@@ -13,7 +13,10 @@ class ProgramParameters(BaseModel):
     query_only: bool = Field(description="only download the queries")
     tag_ingest_only: bool = Field(description="only tag and ingest downloaded queries")
     ingest_only: bool = Field(description="only ingest downloaded queries")
-    ingestion_database: Optional[set[DataBasesLiteral]] = Field(description="database to use for ingestion: 'clickhouse', 'weaviate' or 'both'.")
+    ingestion_database: Optional[set[DataBasesLiteral]] = Field(
+        default=None, 
+        description="database to use for ingestion: 'clickhouse', 'weaviate' or 'both'."
+    )
     from_date: datetime.datetime = Field(description="start date of the query")
     to_date: datetime.datetime = Field(description="end date of the query")
     query_definition_path: Optional[Path] = Field(description="path to query definitions")
@@ -58,6 +61,7 @@ Examples:
     parser.add_argument(
         "--ingestion-database",
         action="append",
+        default=None,
         help="Database to use for ingestion: 'clickhouse', 'weaviate', 'google_bucket_tagged',"
         " 'google_bucket_raw', for multiple databases specify each separately.",
     )
@@ -188,7 +192,7 @@ Examples:
         query_only=parsed_args.query_only,
         tag_ingest_only=parsed_args.tag_ingest_only,
         ingest_only=parsed_args.ingest_only,
-        ingestion_database=set(parsed_args.ingestion_database),
+        ingestion_database=set(parsed_args.ingestion_database) if parsed_args.ingestion_database else None,
         from_date=from_date,
         to_date=to_date,
         query_definition_path=parsed_args.query_definition_path,
