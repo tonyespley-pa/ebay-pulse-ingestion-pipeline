@@ -1,0 +1,103 @@
+[
+    {
+        "marketplace": "Amazon",
+        "query": "(Amazon OR \"amazon.com\" OR @amazon OR #Amazon) AND NOT (Amazon NEAR/5 (Forest OR Rainforest OR Amazonas OR Jungle))",
+        "content_sources": ["reddit"]
+    },
+    {
+        "marketplace": "Amazon",
+        "query": "(Amazon OR \"amazon.com\" OR @amazon OR #Amazon) AND NOT(site:yahoo.com OR site:newsbreak.com OR site:marketminute.com OR site:newsatw.com OR site:financialcontent.com OR site:indiatimes.com OR site:einnews.com OR site:royalroad.com OR site:msn.com OR site:beritaja.com OR site:iheart.com OR site:bensbargains.com OR site:marketbeat.com OR site:thestockobserver.com OR site:pressbee.net OR site:wordpress.com OR site:marketscreener.com OR site:newschannelnebraska.com OR site:dealigg.com OR site:minstercommunitypost.com OR site:decaturdailydemocrat.com OR site:chroniclejournal.com OR site:dealsofamerica.com OR site:am-news.com OR site:kanerepublican.com OR site:thepilotnews.com OR site:investing.com OR site:blogarama.com OR site:ridgwayrecord.com OR site:amnews.com OR site:streetinsider.com OR site:inkl.com OR site:dailyvoice.com OR site:truthinamericaneducation.com OR site:starkvilledailynews.com OR site:kenbridgevictoriadispatch.com) AND NOT (Amazon NEAR/5 (Forest OR Rainforest OR Amazonas OR Jungle))",
+        "content_sources": ["news"]
+    },
+    {
+        "marketplace": "Bob's Watches",
+        "query": "\"Bob's Watches\" OR @BobsWatches OR #BobsWatches OR \"bobswatches.com\" NOT (site:twitter.com)"
+    },
+    {
+        "marketplace": "Catawiki",
+        "query": "Catawiki OR @Catawiki OR #Catawiki OR \"catawiki.com\" NOT (site:twitter.com)"
+    },
+    {
+        "marketplace": "Classic Trader",
+        "query": "\"Classic Trader\" OR @ClassicTrader OR #ClassicTrader OR \"classic-trader.com\" NOT (site:twitter.com)"
+    },
+    {
+        "marketplace": "Facebook Groups",
+        "query": "\"Facebook Groups\" OR \"Facebook Group\" OR #FacebookGroups NOT (site:twitter.com)"
+    },
+    {
+        "marketplace": "Flaconi",
+        "query": "Flaconi OR @Flaconi OR #Flaconi OR \"flaconi.de\" NOT (site:twitter.com)"
+    },
+    {
+        "marketplace": "Goldin Auctions",
+        "query": "\"Goldin Auctions\" OR @GoldinAuctions OR #GoldinAuctions OR \"goldinauctions.com\" NOT (site:twitter.com)"
+    },
+    {
+        "marketplace": "Goldsmiths",
+        "query": "Goldsmiths OR @Goldsmiths OR #Goldsmiths OR \"goldsmiths.co.uk\" NOT (site:twitter.com)"
+    },
+    {
+        "marketplace": "Hamleys",
+        "query": "Hamleys OR @Hamleys OR #Hamleys OR \"hamleys.com\" NOT (site:twitter.com)"
+    },
+    {
+        "marketplace": "IKEA",
+        "query": "IKEA OR @IKEA OR #IKEA OR \"ikea.com\" NOT (site:twitter.com)"
+    },
+    {
+        "marketplace": "Ma-shops",
+        "query": "\"MA-Shops\" OR @MAShops OR #MAShops OR \"ma-shops.com\" NOT (site:twitter.com)"
+    },
+    {
+        "marketplace": "Mobile.de",
+        "query": "\"Mobile.de\" OR @mobile_de OR #mobile OR \"mobile.de\" NOT (site:twitter.com)"
+    },
+    {
+        "marketplace": "Newegg",
+        "query": "Newegg OR @Newegg OR #Newegg OR \"newegg.com\" NOT (site:twitter.com)"
+    },
+    {
+        "marketplace": "Signet Jewelers",
+        "query": "\"Signet Jewelers\" OR @SignetJewelers OR #SignetJewelers OR \"signetjewelers.com\" NOT (site:twitter.com)"
+    },
+    {
+        "marketplace": "Spink & Son",
+        "query": "\"Spink & Son\" OR @SpinkAndSon OR #SpinkAndSon OR \"spink.com\" NOT (site:twitter.com)"
+    },
+    {
+        "marketplace": "TAASS.com",
+        "query": "TAASS OR @TAASS OR #TAASS OR \"taass.com\" NOT (site:twitter.com)"
+    },
+    {
+        "marketplace": "Target",
+        "query": "(Target OR \"Target store\" OR \"Target stores\" OR \"Target run\" OR \"Target-run\" OR \"Target haul\" OR \"SuperTarget\" OR \"Super Target\" OR \"Target Drive Up\" OR \"Target pickup\" OR \"Target Circle\" OR \"Target RedCard\" OR RedCard OR Target.com OR \"target.com\" OR @Target OR #Target OR #TargetRun OR #TargetFinds OR #TargetHaul OR #TargetStyle OR #TargetDeals OR #TargetLife OR #TargetShopping OR \"tgtt\" OR \"trgt\") AND (site:a*.com OR site:b*.com OR site:c*.com OR site:d*.com OR site:e*.com) AND NOT (target NEAR/5 (goal OR goals OR aim OR aims OR objective OR objectives OR KPI OR KPIs OR marketing OR campaign OR shooting OR archery OR targetting OR \"bullseye target\" OR \"shooting target\"))",
+        "content_sources": ["news"]
+    },
+    {
+        "marketplace": "Target",
+        "query": "(Target OR \"Target store\" OR \"Target stores\" OR \"Target run\" OR \"Target-run\" OR \"Target haul\" OR \"SuperTarget\" OR \"Super Target\" OR \"Target Drive Up\" OR \"Target pickup\" OR \"Target Circle\" OR \"Target RedCard\" OR RedCard OR Target.com OR \"target.com\" OR @Target OR #Target OR #TargetRun OR #TargetFinds OR #TargetHaul OR #TargetStyle OR #TargetDeals OR #TargetLife OR #TargetShopping OR \"tgtt\" OR \"trgt\") AND (site:k*.com OR site:l*.com OR site:m*.com OR site:n*.com OR site:o*.com) AND NOT (target NEAR/5 (goal OR goals OR aim OR aims OR objective OR objectives OR KPI OR KPIs OR marketing OR campaign OR shooting OR archery OR targetting OR \"bullseye target\" OR \"shooting target\"))",
+        "content_sources": ["news"]
+    },
+    {
+        "marketplace": "Target",
+        "query": "(Target OR \"Target store\" OR \"Target stores\" OR \"Target run\" OR \"Target-run\" OR \"Target haul\" OR \"SuperTarget\" OR \"Super Target\" OR \"Target Drive Up\" OR \"Target pickup\" OR \"Target Circle\" OR \"Target RedCard\" OR RedCard OR Target.com OR \"target.com\" OR @Target OR #Target OR #TargetRun OR #TargetFinds OR #TargetHaul OR #TargetStyle OR #TargetDeals OR #TargetLife OR #TargetShopping OR \"tgtt\" OR \"trgt\") AND (site:1*.com OR site:2*.com OR site:3*.com OR site:4*.com OR site:5*.com) AND NOT (target NEAR/5 (goal OR goals OR aim OR aims OR objective OR objectives OR KPI OR KPIs OR marketing OR campaign OR shooting OR archery OR targetting OR \"bullseye target\" OR \"shooting target\"))",
+        "content_sources": ["news"]
+    },
+    {
+        "marketplace": "The Handbag Clinic",
+        "query": "\"The Handbag Clinic\" OR @HandbagClinic OR #HandbagClinic OR \"thehandbagclinic.co.uk\" NOT (site:twitter.com)"
+    },
+    {
+        "marketplace": "TJ Maxx",
+        "query": "\"TJ Maxx\" OR @TJMaxx OR #TJMaxx OR \"tjmaxx.com\" NOT (site:twitter.com)"
+    },
+    {
+        "marketplace": "Walmart",
+        "query": "Walmart OR @Walmart OR #Walmart OR \"Walmart.com\" NOT (site:twitter.com)"
+    }
+]
+ 
+
+
+
