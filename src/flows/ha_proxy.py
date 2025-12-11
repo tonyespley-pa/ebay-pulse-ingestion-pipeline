@@ -22,5 +22,5 @@ def remove_tagging_backend(tagging_servers: List[str]):
 
 
 @task
-def remove_embedding_backend(embedding_servers: List[GPUServer]):
+def remove_embedding_backend(embedding_servers: List[str]):
     return remove_servers("ollama_backend", embedding_servers)

@@ -326,7 +326,7 @@ def query_tag_ingest_pipeline(
         end_date=end_date,
     )
 
-    gpu_cluster = start_vast_clusters.submit(Path("vast-filters.json"))
+    gpu_cluster_future = start_vast_clusters.submit(Path("vast-filters.json"))
     config_file_hash, query_definitions = read_query_configs(config_filepath, start_date)
 
     # Extract batches from the Brandwatch queries
@@ -358,13 +358,22 @@ def query_tag_ingest_pipeline(
                 continue
 
             ingested_batch_futures.extend(
-                submit_tag_and_ingest(extracted_batches, gpu_cluster)
+                submit_tag_and_ingest(extracted_batches, gpu_cluster_future)
             )
 
         ingested_batches = wait_for_ingested_batched(ingested_batch_futures)
         all_ingested_batches.extend(ingested_batches)
 
         run_date -= datetime.timedelta(days=1)
+
+    try:
+        gpu_cluster = gpu_cluster_future.result()
+    except Exception as e:
+        logger.error(
+            "Failed to start GPU cluster with error {error}; ignoring",
+            error=f"{type(e).__name__}: {e}",
+        )
+        return all_ingested_batches
 
     teardown_vast_cluster(gpu_cluster)
 
