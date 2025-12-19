@@ -87,7 +87,7 @@ fi
 # Run the Python script
 cd "$PROJECT_DIR"
 log_it "Running Python extraction..."
-python3 src/main.py --since 2d --query-definition query_list_all.json --output /var/lib/pulse/daily_runs >> "$LOG_FILE" 2>&1
+python3 src/main.py --since 1d --query-definition query_list_all.json --output /var/lib/pulse/daily_runs >> "$LOG_FILE" 2>&1
 
 # Check if Python script succeeded
 if [ $? -eq 0 ]; then
