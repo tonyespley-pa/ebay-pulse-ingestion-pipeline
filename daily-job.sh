@@ -10,7 +10,7 @@ cd "$PROJECT_DIR" || exit 1
 mkdir -p daily_logs
 
 # Generate log filename with today's date
-LOG_FILE="daily_logs/$(date +%Y-%m-%d)-extract-tag.log"
+LOG_FILE="$PROJECT_DIR/daily_logs/$(date +%Y-%m-%d)-extract-tag.log"
 
 # Record start time
 START_TIME=$(date +%s)
@@ -28,11 +28,40 @@ source .env
 source cloud-credentials
 set +a
 
+# Restart Prefect containers using docker-compose
+echo "Restarting prefect containers..." | tee -a "$LOG_FILE"
+cd "$PROJECT_DIR/prefect" || exit 1
+
+docker compose down >> "$LOG_FILE" 2>&1
+
+if docker compose up -d >> "$LOG_FILE" 2>&1; then
+    echo "prefect containers restarted successfully" | tee -a "$LOG_FILE"
+else
+    echo "ERROR: Failed to restart prefect containers" | tee -a "$LOG_FILE"
+    exit 1
+fi
+
+
+# Restart monitor containers using docker-compose
+echo "Restarting monitor containers..." | tee -a "$LOG_FILE"
+cd "$PROJECT_DIR/monitor" || exit 1
+
+docker compose down >> "$LOG_FILE" 2>&1
+
+if docker compose up -d >> "$LOG_FILE" 2>&1; then
+    echo "monitor containers restarted successfully" | tee -a "$LOG_FILE"
+else
+    echo "ERROR: Failed to restart monitor containers" | tee -a "$LOG_FILE"
+    exit 1
+fi
+
 # Restart Docker containers using docker-compose
 echo "Restarting classification-agent containers..." | tee -a "$LOG_FILE"
 cd "$PROJECT_DIR/classification-agent" || exit 1
-docker compose down > /dev/null 2>&1
-if docker compose up -d > /dev/null 2>&1; then
+
+docker compose down >> "$LOG_FILE" 2>&1
+
+if docker compose up -d >> "$LOG_FILE" 2>&1; then
     echo "Classification-agent containers restarted successfully" | tee -a "$LOG_FILE"
 else
     echo "ERROR: Failed to restart classification-agent containers" | tee -a "$LOG_FILE"
@@ -41,8 +70,10 @@ fi
 
 echo "Restarting haproxy containers..." | tee -a "$LOG_FILE"
 cd "$PROJECT_DIR/haproxy" || exit 1
-docker compose down > /dev/null 2>&1
-if docker compose up -d > /dev/null 2>&1; then
+
+docker compose down >> "$LOG_FILE" 2>&1
+
+if docker compose up -d >> "$LOG_FILE" 2>&1; then
     echo "Haproxy containers restarted successfully" | tee -a "$LOG_FILE"
 else
     echo "ERROR: Failed to restart haproxy containers" | tee -a "$LOG_FILE"
@@ -52,7 +83,7 @@ fi
 # Run the Python script
 cd "$PROJECT_DIR"
 echo "Running Python extraction..." | tee -a "$LOG_FILE"
-python3 src/main.py --since 1d --query-definition query_list_all.json >> "$LOG_FILE" 2>&1
+python3 src/main.py --since 2d --query-definition query_list_all.json --output /var/lib/pulse/daily_runs >> "$LOG_FILE" 2>&1
 
 # Check if Python script succeeded
 if [ $? -eq 0 ]; then
