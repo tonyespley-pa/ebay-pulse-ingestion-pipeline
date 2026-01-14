@@ -4,6 +4,7 @@ from http import HTTPStatus
 from typing import Optional, List, Dict, Tuple
 
 from loguru import logger
+from pydantic import ValidationError
 from requests import HTTPError
 
 from models import Post, QueryDefinition
@@ -260,7 +261,18 @@ class BrandwatchRetriever(BrandwatchProjectManager):
             for mention in mentions_result["results"]
             if is_valid_mention(mention)
         ]
-        posts = [Post.model_validate(post_fields) for post_fields in posts_fields]
+
+        posts = []
+        for post_fields in posts_fields:
+            try:
+                posts.append(Post.model_validate(post_fields))
+            except ValidationError as e:
+                logger.error(
+                    "Failed to validate post fields from Brandwatch mention: "
+                    "{post_fields}. Error: {error}",
+                    post_fields=post_fields,
+                    error=e,
+                )
         batch_number = self.batch_number
         self.batch_number += 1
 
