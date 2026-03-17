@@ -44,10 +44,6 @@ def extract_query(
             query_name=query_definition.unique_query_name,
             error=f"{e.__class__.__name__}: {e}",
         )
-        try:
-            retriever.delete_query()
-        except Exception as e:
-            pass
         raise e
 
     try:
